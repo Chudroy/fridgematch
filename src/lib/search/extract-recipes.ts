@@ -1,0 +1,166 @@
+import { generateObject } from "ai";
+import { createOpenAI } from "@ai-sdk/openai";
+import { env, serviceModes } from "@/env";
+import { logger } from "@/lib/logger";
+import { UpstreamServiceError } from "@/lib/errors";
+import {
+  extractedRecipesSchema,
+  type DietaryFilter,
+  type RecipeResult,
+} from "@/lib/types";
+import type { WebSearchSnippet } from "@/lib/search/web-search";
+import { extractDomain } from "@/lib/search/normalize";
+
+export interface ExtractionOutput {
+  aiProvider: "openai" | "mock";
+  recipes: RecipeResult[];
+}
+
+export function rankRecipes(recipes: RecipeResult[]): RecipeResult[] {
+  return [...recipes].sort((a, b) => {
+    // Primary: fewest missing ingredients first
+    if (a.missingIngredients.length !== b.missingIngredients.length) {
+      return a.missingIngredients.length - b.missingIngredients.length;
+    }
+
+    // Secondary: highest match ratio
+    const ratioA =
+      a.matchedIngredients.length /
+      Math.max(1, a.matchedIngredients.length + a.missingIngredients.length);
+    const ratioB =
+      b.matchedIngredients.length /
+      Math.max(1, b.matchedIngredients.length + b.missingIngredients.length);
+    if (Math.abs(ratioB - ratioA) > 0.001) {
+      return ratioB - ratioA;
+    }
+
+    // Tertiary: highest rating
+    return (b.rating ?? 0) - (a.rating ?? 0);
+  });
+}
+
+function mockExtractRecipes(
+  userIngredients: string[],
+  snippets: WebSearchSnippet[]
+): RecipeResult[] {
+  const normalizedUser = userIngredients.map((i) => i.toLowerCase());
+
+  const extracted: RecipeResult[] = snippets.map((snippet) => {
+    const recipeIngredients = snippet.mockMeta?.ingredients ?? normalizedUser;
+
+    const matched: string[] = [];
+    const missing: string[] = [];
+
+    for (const ing of recipeIngredients) {
+      const lowerIng = ing.toLowerCase();
+      const isOwned = normalizedUser.some(
+        (u) => lowerIng.includes(u) || u.includes(lowerIng)
+      );
+      if (isOwned) {
+        matched.push(ing);
+      } else {
+        missing.push(ing);
+      }
+    }
+
+    // Ensure at least 1 matched item if snippet matched via fallback
+    if (matched.length === 0 && normalizedUser.length > 0) {
+      matched.push(normalizedUser[0]);
+    }
+
+    return {
+      title: snippet.title,
+      url: snippet.url,
+      sourceDomain: snippet.sourceDomain || extractDomain(snippet.url),
+      rating: snippet.mockMeta?.rating ?? null,
+      reviewCount: snippet.mockMeta?.reviewCount ?? null,
+      cookTime: snippet.mockMeta?.cookTime ?? "25 mins",
+      matchedIngredients: matched,
+      missingIngredients: missing,
+      summary: snippet.snippet.slice(0, 220),
+    };
+  });
+
+  return rankRecipes(extracted);
+}
+
+export async function extractAndRankRecipes(
+  userIngredients: string[],
+  dietaryFilters: DietaryFilter[],
+  snippets: WebSearchSnippet[]
+): Promise<ExtractionOutput> {
+  if (snippets.length === 0) {
+    return { aiProvider: serviceModes.ai, recipes: [] };
+  }
+
+  if (serviceModes.ai === "mock") {
+    logger.info(
+      { snippetCount: snippets.length },
+      "Extracting recipes using deterministic mock extractor (OPENAI_API_KEY not configured)"
+    );
+    return {
+      aiProvider: "mock",
+      recipes: mockExtractRecipes(userIngredients, snippets),
+    };
+  }
+
+  const openai = createOpenAI({ apiKey: env.OPENAI_API_KEY });
+  const allowedUrls = new Set(snippets.map((s) => s.url));
+
+  const snippetContext = snippets
+    .map(
+      (s, idx) =>
+        `[${idx + 1}] Title: ${s.title}\nURL: ${s.url}\nDomain: ${s.sourceDomain}\nSnippet: ${s.snippet}`
+    )
+    .join("\n\n");
+
+  try {
+    const { object } = await generateObject({
+      model: openai(env.OPENAI_MODEL),
+      schema: extractedRecipesSchema,
+      system: [
+        "You are FridgeMatch's structured recipe extraction engine.",
+        "Your job is to extract real recipes STRICTLY from the provided web search snippets.",
+        "CRITICAL RULES:",
+        "1. NEVER invent, alter, or hallucinate a URL. Every recipe.url MUST be copied verbatim from the provided snippets.",
+        "2. Compare each recipe against the user's available fridge ingredients.",
+        "3. Put ingredients the user ALREADY HAS in matchedIngredients, and essential ingredients the user NEEDS TO BUY in missingIngredients (exclude water and basic salt/pepper unless central).",
+        "4. Only include ratings or cook times if supported or reasonably stated in the snippet; otherwise return null.",
+        "5. If dietary filters are specified, prefer recipes compatible with them.",
+      ].join("\n"),
+      prompt: [
+        `User's Fridge Ingredients: ${userIngredients.join(", ")}`,
+        `Dietary Filters: ${dietaryFilters.length > 0 ? dietaryFilters.join(", ") : "None"}`,
+        "",
+        "Retrieved Web Search Snippets:",
+        snippetContext,
+      ].join("\n"),
+    });
+
+    // Strict hallucination guard: drop any URL not present verbatim in the search snippets
+    const verified = object.recipes
+      .filter((recipe) => allowedUrls.has(recipe.url))
+      .map((recipe) => ({
+        ...recipe,
+        sourceDomain: extractDomain(recipe.url),
+      }));
+
+    if (verified.length < object.recipes.length) {
+      logger.warn(
+        {
+          returned: object.recipes.length,
+          verified: verified.length,
+        },
+        "Filtered out unverified recipe URLs from LLM output"
+      );
+    }
+
+    return {
+      aiProvider: "openai",
+      recipes: rankRecipes(verified),
+    };
+  } catch (err) {
+    logger.error({ err }, "Vercel AI SDK generateObject failed");
+    throw new UpstreamServiceError("AI Extraction");
+  }
+}

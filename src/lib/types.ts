@@ -1,0 +1,105 @@
+import { z } from "zod";
+
+export const DIETARY_FILTERS = [
+  "Vegan",
+  "Vegetarian",
+  "Gluten-Free",
+  "Dairy-Free",
+  "Low-FODMAP",
+  "Keto",
+  "High-Protein",
+] as const;
+
+export type DietaryFilter = (typeof DIETARY_FILTERS)[number];
+
+export const dietaryFilterSchema = z.enum(DIETARY_FILTERS);
+
+export const recipeResultSchema = z.object({
+  title: z.string().min(1).max(200),
+  url: z.string().url(),
+  sourceDomain: z.string().min(1).max(120),
+  rating: z.number().min(0).max(5).nullable(),
+  reviewCount: z.number().int().nonnegative().nullable().optional(),
+  cookTime: z.string().max(60).nullable(),
+  matchedIngredients: z.array(z.string().min(1).max(80)).min(1),
+  missingIngredients: z.array(z.string().min(1).max(80)),
+  summary: z.string().max(320).optional(),
+});
+
+export type RecipeResult = z.infer<typeof recipeResultSchema>;
+
+export const extractedRecipesSchema = z.object({
+  recipes: z.array(recipeResultSchema).max(10),
+});
+
+export const searchRequestSchema = z.object({
+  ingredients: z
+    .array(
+      z
+        .string()
+        .trim()
+        .min(1, "Ingredient cannot be empty.")
+        .max(40, "Each ingredient must be 40 characters or fewer.")
+        .regex(
+          /^[a-zA-Z0-9\s,'-]+$/,
+          "Ingredients may only contain letters, numbers, spaces, commas, apostrophes, and hyphens."
+        )
+    )
+    .min(1, "Enter at least 1 ingredient from your fridge.")
+    .max(15, "You can search with up to 15 ingredients at a time."),
+  dietaryFilters: z.array(dietaryFilterSchema).max(5).default([]),
+});
+
+export type SearchRequest = z.infer<typeof searchRequestSchema>;
+
+export interface SearchResponse {
+  cacheKey: string;
+  cacheHit: boolean;
+  latencyMs: number;
+  normalizedIngredients: string[];
+  dietaryFilters: DietaryFilter[];
+  recipes: RecipeResult[];
+  provider: string;
+  aiProvider: string;
+  creditsRemaining: number | null;
+  creditDeducted: boolean;
+  rateLimit: {
+    limit: number;
+    remaining: number;
+    resetAt: string | null;
+  } | null;
+}
+
+export const saveRecipeSchema = z.object({
+  recipeUrl: z.string().url("Valid recipe URL is required."),
+  title: z.string().trim().min(1).max(200),
+  sourceDomain: z.string().trim().min(1).max(120),
+  rating: z.number().min(0).max(5).nullable().optional(),
+  cookTime: z.string().max(60).nullable().optional(),
+  matchedIngredients: z.array(z.string().max(80)).default([]),
+  missingIngredients: z.array(z.string().max(80)).default([]),
+});
+
+export type SaveRecipeInput = z.infer<typeof saveRecipeSchema>;
+
+export interface SavedRecipeRecord {
+  id: string;
+  userId: string;
+  recipeUrl: string;
+  title: string;
+  sourceDomain: string;
+  rating: number | null;
+  cookTime: string | null;
+  matchedIngredients: string[];
+  missingIngredients: string[];
+  createdAt: string;
+}
+
+export interface SessionUser {
+  id: string;
+  name: string;
+  email: string;
+  image: string | null;
+  credits: number;
+  isDemo: boolean;
+}

@@ -1,36 +1,54 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# FridgeMatch — Reverse Recipe Search Engine
 
-## Getting Started
+FridgeMatch answers **"what can I cook with what is already in my fridge?"** by pairing live web search with schema-validated AI extraction, deterministic PostgreSQL caching, hashed-IP sliding-window rate limiting, Better Auth, and idempotent Stripe billing.
 
-First, run the development server:
+## Architecture Highlights
+
+- **Hallucination Prevention:** Live web search (Tavily, Serper, or Brave) supplies real recipe URLs; Vercel AI SDK (`generateObject` + Zod) extracts and ranks strictly from retrieved snippets, with a post-extraction URL allowlist guard.
+- **Deterministic 7-Day Cache:** Ingredients are lowercased, trimmed, deduplicated, sorted alphabetically, and combined with dietary filters to compute a SHA-256 key stored in Postgres `search_cache`. Cache hits return in `<50ms` at `$0` API cost and `0` credits.
+- **Abuse Protection:** Strict Zod payload validation + 24-hour sliding-window rate limiting (3 anonymous searches / 24h) via hashed IPs in Postgres `rate_limits`, returning `429` with `resetAt` and `Retry-After`.
+- **Billing Integrity:** Stripe Checkout (`POST /api/checkout`) + raw-body webhook signature verification (`POST /api/webhooks/stripe`) + PostgreSQL transaction with `stripe_events` idempotency guard and atomic `users.credits` increment.
+- **1-Click Reviewer Demo:** `POST /api/demo` seeds and authenticates visitors into a demo account with 15 credits and sample ingredients via a real Better Auth session.
+
+## Local Quickstart (Zero External Keys Required)
+
+By default, `.env.local` runs with `MOCK_MODE=true`, which uses:
+- An embedded local PostgreSQL instance (`@electric-sql/pglite` persisted in `.data/`) so real SQL, Drizzle queries, Better Auth sessions, unique constraints, and Stripe idempotency transactions all work locally.
+- Deterministic mock web search, AI extraction, and simulated Stripe webhook fulfillment until you add real API keys.
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Visit [http://localhost:3000](http://localhost:3000) and click **Try Sample Fridge**.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Switching to Live Production Services
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Copy `.env.example` to `.env.local` (or configure in Vercel) and set `MOCK_MODE=false`.
+2. Fill in:
+   - `DATABASE_URL` (Neon or Supabase PostgreSQL)
+   - `BETTER_AUTH_SECRET` (`openssl rand -base64 32`) and `BETTER_AUTH_URL`
+   - `OPENAI_API_KEY` (and optional `OPENAI_MODEL`, default `gpt-4o-mini`)
+   - `SEARCH_PROVIDER` (`tavily` | `serper` | `brave`) + corresponding API key
+   - `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`
+   - `RATE_LIMIT_SALT` (random string)
+   - Optional OAuth: `GITHUB_CLIENT_ID`/`SECRET`, `GOOGLE_CLIENT_ID`/`SECRET`
+3. Push schema & seed demo user:
+   ```bash
+   npm run db:migrate
+   npm run db:seed
+   ```
+4. Configure your Stripe Webhook endpoint in the Stripe Dashboard pointing to:
+   `https://<your-domain>/api/webhooks/stripe` listening for `checkout.session.completed`.
+5. Verify live DB connectivity at `GET /api/health`.
 
-## Learn More
+## Useful Scripts
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `npm run dev` — Start Next.js dev server
+- `npm run build` — Production build
+- `npm run typecheck` — TypeScript check
+- `npm run test` — Run Vitest test suite
+- `npm run db:generate` — Generate Drizzle SQL migrations
+- `npm run db:migrate` — Apply Drizzle migrations to Postgres
+- `npm run db:seed` — Seed the demo user
