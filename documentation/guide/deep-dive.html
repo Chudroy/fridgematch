@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FridgeMatch Guide — Architecture Trade-offs &amp; Local Verification</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-title">FridgeMatch Guide</div>
+        <div class="brand-sub">Architecture &amp; codebase reference</div>
+      </div>
+
+      <ul class="nav-list">
+        <li><a class="nav-link" href="index.html"><span class="nav-num">1</span>Overview &amp; PostgreSQL</a></li>
+        <li><a class="nav-link" href="search-flow.html"><span class="nav-num">2</span>Trace: POST /api/search</a></li>
+        <li><a class="nav-link" href="stripe-billing.html"><span class="nav-num">3</span>Trace: Stripe &amp; Webhooks</a></li>
+        <li><a class="nav-link" href="auth-and-demo.html"><span class="nav-num">4</span>Better Auth, Sessions &amp; Demo</a></li>
+        <li><a class="nav-link active" href="deep-dive.html"><span class="nav-num">5</span>Trade-offs &amp; Verification</a></li>
+      </ul>
+
+      <div class="sidebar-footer">
+        <div>Offline reference · Grounded in repo source</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="page-eyebrow">Section 05 · Design Decisions &amp; Verification</div>
+      <h1>Architecture Trade-offs &amp; Local Verification</h1>
+      <p class="lead">
+        Key engineering trade-offs, failure modes, and scaling considerations across FridgeMatch, followed by 4 local verification exercises runnable in <code>MOCK_MODE=true</code>.
+      </p>
+
+      <h2>1. Design Trade-offs &amp; Edge Cases (14 Topics)</h2>
+
+      <div class="filter-row">
+        <div class="filter-pills">
+          <button class="step-pill active" type="button" data-filter="all">All (14)</button>
+          <button class="step-pill" type="button" data-filter="architecture">Architecture</button>
+          <button class="step-pill" type="button" data-filter="concurrency">Concurrency</button>
+          <button class="step-pill" type="button" data-filter="security">Security</button>
+          <button class="step-pill" type="button" data-filter="scaling">Scaling</button>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button class="btn" id="expand-all-btn" type="button">Expand All</button>
+          <button class="btn" id="collapse-all-btn" type="button">Collapse All</button>
+        </div>
+      </div>
+
+      <!-- Topic 1 -->
+      <div class="qa-card" data-category="architecture">
+        <button class="qa-card-q" type="button">
+          <span>1. Why use PostgreSQL for rate limiting and caching instead of Redis?</span>
+          <span class="qa-card-chevron">SHOW</span>
+        </button>
+        <div class="qa-card-a">
+          <p><strong>Trade-off:</strong> At early/moderate traffic, adding Redis introduces a second stateful system to deploy, monitor, secure, and pay for. In FridgeMatch, <code>search_cache</code> is a single primary-key lookup (<code>cache_key</code>) and <code>rate_limits</code> is a small indexed range scan on <code>(ip_hash, window_timestamp)</code>—both take &lt;5ms in Postgres.</p>
+          <p><strong>When to switch:</strong> If write throughput on <code>rate_limits</code> or <code>hit_count</code> updates creates WAL/vacuum pressure (e.g., thousands of RPS), I would move sliding-window rate limiting to Redis (Upstash/Lua script) while keeping durable billing and user state in Postgres.</p>
+        </div>
+      </div>
+
+      <!-- Topic 2 -->
+      <div class="qa-card" data-category="concurrency">
+        <button class="qa-card-q" type="button">
+          <span>2. What happens if two identical uncached searches hit <code>/api/search</code> at the exact same millisecond?</span>
+          <span class="qa-card-chevron">SHOW</span>
+        </button>
+        <div class="qa-card-a">
+          <p><strong>Honest current behavior (cache stampede):</strong> Both requests will miss <code>search_cache</code>, both will call the search provider + OpenAI, and both will call <code>setCachedSearch()</code>. Thanks to <code>onConflictDoUpdate</code> on <code>search_cache.cache_key</code> (<code>src/lib/search/cache.ts:75</code>), the DB write won't crash—the second write simply overwrites the first cleanly. However, we paid for two upstream calls.</p>
+          <p><strong>How to fix at scale:</strong> Add single-flight deduplication (in-process <code>Map&lt;cacheKey, Promise&gt;</code> for single-instance, or a short-lived Postgres advisory lock / Redis lock per <code>cacheKey</code> for multi-instance serverless).</p>
+        </div>
+      </div>
+
+      <!-- Topic 3 -->
+      <div class="qa-card" data-category="architecture">
+        <button class="qa-card-q" type="button">
+          <span>3. What if the OpenAI API times out, returns malformed JSON, or hallucinates URLs?</span>
+          <span class="qa-card-chevron">SHOW</span>
+        </button>
+        <div class="qa-card-a">
+          <ul>
+            <li><strong>Timeout / API Error / Malformed JSON:</strong> Vercel AI SDK's <code>generateObject</code> validates output against <code>extractedRecipesSchema</code> (Zod). If OpenAI fails or fails schema validation, <code>extractAndRankRecipes</code> throws <code>UpstreamServiceError</code> (HTTP <code>502</code>). In <code>src/app/api/search/route.ts:119–125</code>, the <code>catch</code> block immediately calls <code>refundSearchCredit(user.id)</code> so the user does not lose a credit.</li>
+            <li><strong>Hallucinated URLs:</strong> Even if OpenAI returns valid JSON with a fabricated URL, <code>extract-recipes.ts:141</code> filters strictly against <code>allowedUrls = new Set(snippets.map(s =&gt; s.url))</code> and drops any unverified URL before caching or returning.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Topic 4 -->
+      <div class="qa-card" data-category="security">
+        <button class="qa-card-q" type="button">
+          <span>4. How does your hashed-IP rate limiter behave behind a reverse proxy or Vercel—and can it be spoofed?</span>
+          <span class="qa-card-chevron">SHOW</span>
+        </button>
+        <div class="qa-card-a">
+          <p><code>extractClientIp()</code> in <code>src/lib/rate-limit.ts:18–27</code> reads the first IP in <code>x-forwarded-for</code>, falling back to <code>x-real-ip</code> and <code>127.0.0.1</code>. Then <code>hashClientIp()</code> hashes <code>ip + ":" + RATE_LIMIT_SALT</code> with SHA-256 so raw PII IP addresses are never stored in Postgres.</p>
+          <p><strong>Honest limitation:</strong> Behind a trusted edge proxy (like Vercel or Cloudflare) that overwrites or strips client-supplied <code>x-forwarded-for</code>, reading the trusted header (e.g. <code>x-vercel-forwarded-for</code> or rightmost trusted hop) is safe. If exposed directly to the internet without a proxy stripping <code>x-forwarded-for</code>, an attacker could spoof that header to bypass the anonymous 3-search limit. In production, I'd bind to the platform's trusted IP header.</p>
+        </div>
+      </div>
+
+      <!-- Topic 5 -->
+      <div class="qa-card" data-category="scaling">
+        <button class="qa-card-q" type="button">
+          <span>5. How would you scale FridgeMatch if traffic grew 100x?</span>
+          <span class="qa-card-chevron">SHOW</span>
+        </button>
+        <div class="qa-card-a">
+          <ol>
+            <li><strong>Connection pooling:</strong> Next.js serverless functions can exhaust Postgres connections quickly; put PgBouncer / Neon / Supabase transaction pooler in front of Postgres.</li>
+            <li><strong>Offload hot counters &amp; rate limits to Redis:</strong> Move <code>rate_limits</code> and <code>search_cache.hit_count</code> writes to Redis to reduce Postgres write amplification, and add single-flight locking for cache misses.</li>
+            <li><strong>Background cache cleanup:</strong> Right now expired <code>search_cache</code> rows are filtered out on read (<code>expires_at &gt; NOW()</code>), not deleted; add a scheduled cron job (<code>DELETE FROM search_cache WHERE expires_at &lt; NOW()</code>) using the existing <code>search_cache_expires_at_idx</code> index.</li>
+            <li><strong>Streaming UX:</strong> Stream recipe cards as extraction finishes if latency becomes noticeable, or pre-warm popular ingredient combinations.</li>
+          </ol>
+        </div>
+      </div>
+
+      <!-- Topic 6 -->
+      <div class="qa-card" data-category="concurrency">
+        <button class="qa-card-q" type="button">
+          <span>6. How do you prevent a user with 1 credit from running 5 searches simultaneously to get 5 live searches?</span>
+          <span class="qa-card-chevron">SHOW</span>
+        </button>
+        <div class="qa-card-a">
+          <p>In <code>src/lib/credits.ts:13–19</code>, we never do a read-then-write in JavaScript. Instead we issue a single atomic SQL statement: <code>UPDATE users SET credits = credits - 1 WHERE id = $1 AND credits &gt; 0 RETURNING credits</code>. Postgres locks that user row for the duration of the update, so only 1 of the 5 concurrent requests matches <code>credits &gt; 0</code>; the other 4 get 0 returned rows and immediately throw HTTP <code>402 PaymentRequiredError</code>.</p>
+        </div>
+      </div>
+
+      <!-- Topic 7 -->
+      <div class="qa-card" data-category="concurrency">
+        <button class="qa-card-q" type="button">
+          <span>7. Why is <code>deductSearchCredit()</code> called BEFORE the external API call instead of AFTER?</span>
+          <span class="qa-card-chevron">SHOW</span>
+        </button>
+        <div class="qa-card-a">
+          <p>If we deducted <em>after</em> calling Tavily + OpenAI, a user with 1 credit could fire 10 parallel requests: all 10 would see <code>credits &gt; 0</code>, trigger 10 paid API calls, and cost us real money before any deduction ran. Deducting upfront reserves the credit atomically, and the <code>catch</code> block in <code>src/app/api/search/route.ts:120</code> refunds it via <code>refundSearchCredit(user.id)</code> if the upstream call fails.</p>
+          <p><strong>Nuance:</strong> If the Node process is hard-killed (OOM/SIGKILL) mid-flight after deduction, the refund wouldn't run. For higher-stakes billing, you'd use a credit ledger with pending/settled states and a reconciliation job.</p>
+        </div>
+      </div>
+
+      <!-- Topic 8 -->
+      <div class="qa-card" data-category="security">
+        <button class="qa-card-q" type="button">
+          <span>8. Why check Stripe's webhook signature AND use <code>stripe_events</code> idempotency? Isn't one enough?</span>
+          <span class="qa-card-chevron">SHOW</span>
+        </button>
+        <div class="qa-card-a">
+          <p>They defend against two completely different threats:</p>
+          <ul>
+            <li><strong>Signature verification (<code>constructEvent</code>)</strong> proves <em>authenticity</em>—that the payload genuinely came from Stripe and wasn't forged by an attacker.</li>
+            <li><strong>Idempotency (<code>stripe_events</code> PK inside <code>db.transaction</code>)</strong> handles <em>reliability/retries</em>—Stripe itself legitimately sends the same valid, signed event multiple times if a webhook response times out.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Topic 9 -->
+      <div class="qa-card" data-category="architecture">
+        <button class="qa-card-q" type="button">
+          <span>9. Notice the order in <code>POST /api/search</code>: anonymous rate limiting runs BEFORE the cache check. Why—or should it be after?</span>
+          <span class="qa-card-chevron">SHOW</span>
+        </button>
+        <div class="qa-card-a">
+          <p>Great catch! Look at <code>src/app/api/search/route.ts:52–63</code>: for anonymous users, <code>consumeAnonymousRateLimit</code> runs <em>before</em> <code>getCachedSearch</code>, whereas for signed-in users, <code>deductSearchCredit</code> runs <em>after</em> a cache miss.</p>
+          <p><strong>Trade-off:</strong> Rate-limiting anonymous users before cache prevents an unauthenticated scraper from hammering our DB with thousands of cached queries and encourages sign-up after 3 tries. Conversely, if you wanted anonymous users to get unlimited cached hits, you'd check cache first and only consume their rate-limit token on cache miss.</p>
+        </div>
+      </div>
+
+      <!-- Topic 10 -->
+      <div class="qa-card" data-category="security">
+        <button class="qa-card-q" type="button">
+          <span>10. How do you stop an attacker from injecting prompts into the LLM via the ingredient input?</span>
+          <span class="qa-card-chevron">SHOW</span>
+        </button>
+        <div class="qa-card-a">
+          <p>Defense in depth across three layers:</p>
+          <ol>
+            <li><strong>Input allowlist:</strong> <code>searchRequestSchema</code> restricts every ingredient to 40 chars matching <code>/^[a-zA-Z0-9\s,'-]+$/</code>, blocking long instructions, newlines, and special characters.</li>
+            <li><strong>Structured output schema:</strong> <code>generateObject</code> constrains the response strictly to <code>extractedRecipesSchema</code>.</li>
+            <li><strong>Post-extraction URL allowlist:</strong> Even if a prompt injection somehow convinced the LLM to emit a phishing URL, <code>allowedUrls.has(recipe.url)</code> drops it unconditionally.</li>
+          </ol>
+        </div>
+      </div>
+
+      <!-- Topic 11 -->
+      <div class="qa-card" data-category="architecture">
+        <button class="qa-card-q" type="button">
+          <span>11. Why does <code>normalizeSearchInput</code> include <code>v: 1</code> inside the hashed JSON payload?</span>
+          <span class="qa-card-chevron">SHOW</span>
+        </button>
+        <div class="qa-card-a">
+          <p>In <code>src/lib/search/normalize.ts:41–46</code>, hashing <code>{ v: 1, ingredients, dietaryFilters }</code> gives us instant, zero-downtime cache invalidation. If we ever change the recipe extraction prompt or add a new required field to <code>RecipeResult</code>, bumping to <code>v: 2</code> causes all new requests to miss old incompatible cache rows cleanly without needing to <code>TRUNCATE search_cache</code> during a deploy.</p>
+        </div>
+      </div>
+
+      <!-- Topic 12 -->
+      <div class="qa-card" data-category="security">
+        <button class="qa-card-q" type="button">
+          <span>12. Why did you choose stateful DB sessions (Better Auth) over stateless JWTs?</span>
+          <span class="qa-card-chevron">SHOW</span>
+        </button>
+        <div class="qa-card-a">
+          <p>Stateful sessions in Postgres <code>sessions</code> allow <strong>instant revocation</strong> (sign-out or compromised account takes effect immediately), keep cookies small, and avoid stale claims. Since every search and save already hits Postgres for fresh <code>users.credits</code> anyway, a stateless JWT wouldn't even save a DB round-trip.</p>
+        </div>
+      </div>
+
+      <!-- Topic 13 -->
+      <div class="qa-card" data-category="concurrency">
+        <button class="qa-card-q" type="button">
+          <span>13. What happens if two rapid clicks try to bookmark the exact same recipe URL at the same time?</span>
+          <span class="qa-card-chevron">SHOW</span>
+        </button>
+        <div class="qa-card-a">
+          <p><code>POST /api/recipes/saved</code> does a fast-path check for an existing row, but under a race condition both inserts can reach Postgres. The composite unique index <code>saved_recipes_user_url_unique</code> on <code>(user_id, recipe_url)</code> rejects the second insert with SQLSTATE <code>23505</code>, which the <code>catch</code> block (lines 97–106) translates cleanly into HTTP <code>409 ConflictError</code>.</p>
+        </div>
+      </div>
+
+      <!-- Topic 14 -->
+      <div class="qa-card" data-category="architecture">
+        <button class="qa-card-q" type="button">
+          <span>14. Why use PGlite for local/test mode instead of SQLite or mocking Drizzle functions?</span>
+          <span class="qa-card-chevron">SHOW</span>
+        </button>
+        <div class="qa-card-a">
+          <p>SQLite has different SQL dialects (no native <code>jsonb</code>, different timestamp handling, different constraint error codes), and mocking Drizzle with <code>vi.fn()</code> doesn't test SQL logic at all. PGlite is real PostgreSQL compiled to WASM, so our Vitest suite in <code>src/lib/__tests__/core.test.ts</code> tests real <code>ON CONFLICT DO NOTHING</code>, real <code>jsonb</code> columns, real transactions, and real row-level credit updates with zero Docker setup.</p>
+        </div>
+      </div>
+
+      <h2>2. Local Verification Exercises</h2>
+
+      <p>
+        Use these short local exercises to verify each core invariant directly against the Vitest suite and <code>MOCK_MODE=true</code> (revert any temporary edit afterward with <code>git checkout -- &lt;file&gt;</code>).
+      </p>
+
+      <div class="card">
+        <h3>Lab 1: Break Stripe Idempotency &amp; Watch the Test Catch Double-Crediting</h3>
+        <ol>
+          <li>Open <code>src/lib/stripe.ts</code> and temporarily comment out the <code>if (insertedEvents.length === 0)</code> early return (lines 58–68).</li>
+          <li>Run the test suite:</li>
+        </ol>
+        <div class="code-block">
+          <div class="code-header"><span>Terminal</span><button class="copy-btn" type="button">Copy</button></div>
+<pre>pnpm test</pre>
+        </div>
+        <p><strong>What to observe:</strong> The test <em>"fulfills Stripe credits transactionally and ignores duplicate event IDs"</em> fails because the user receives <code>105</code> credits instead of <code>55</code>. Revert with <code>git checkout -- src/lib/stripe.ts</code>.</p>
+      </div>
+
+      <div class="card">
+        <h3>Lab 2: Break Order-Independent Cache Hashing</h3>
+        <ol>
+          <li>Open <code>src/lib/search/normalize.ts</code> and remove <code>.sort((a, b) =&gt; a.localeCompare(b, "en"))</code> on line 32.</li>
+          <li>Run <code>pnpm test</code>.</li>
+        </ol>
+        <p><strong>What to observe:</strong> The first test immediately fails because <code>["Tomatoes", "Spinach", "CHICKPEAS"]</code> and <code>["chickpeas", "tomatoes", "spinach"]</code> now produce two different SHA-256 hashes—which in production would double your search &amp; OpenAI bill. Revert with <code>git checkout -- src/lib/search/normalize.ts</code>.</p>
+      </div>
+
+      <div class="card">
+        <h3>Lab 3: Watch Atomic Credit Deduction Reject a 0-Credit Search</h3>
+        <ol>
+          <li>Open <code>src/lib/credits.ts</code> and remove <code>gt(users.credits, 0)</code> from the <code>.where(...)</code> clause on line 18.</li>
+          <li>Run <code>pnpm test</code>.</li>
+        </ol>
+        <p><strong>What to observe:</strong> The test <em>"deducts search credits atomically and rejects when credits reach 0"</em> fails because Postgres happily updates <code>credits</code> to <code>-1</code> instead of throwing <code>PaymentRequiredError</code> (HTTP 402). Revert with <code>git checkout -- src/lib/credits.ts</code>.</p>
+      </div>
+
+      <div class="card">
+        <h3>Lab 4: Live End-to-End Trace in <code>MOCK_MODE=true</code></h3>
+        <ol>
+          <li>Start the dev server in mock mode:</li>
+        </ol>
+        <div class="code-block">
+          <div class="code-header"><span>Terminal</span><button class="copy-btn" type="button">Copy</button></div>
+<pre>MOCK_MODE=true pnpm dev</pre>
+        </div>
+        <ol start="2">
+          <li>Open DevTools → <strong>Network</strong> tab, visit <code>http://localhost:3000</code>, and click <strong>Try sample</strong>.</li>
+          <li>Inspect the <code>POST /api/demo</code> response headers (notice the real <code>Set-Cookie</code> header from Better Auth!) and the <code>POST /api/search</code> JSON response (<code>cacheHit: false</code>, <code>creditDeducted: true</code>).</li>
+          <li>Click <strong>Search</strong> a second time with the exact same ingredients: observe <code>cacheHit: true</code>, <code>creditDeducted: false</code>, and near-instant latency from PGlite <code>search_cache</code>.</li>
+          <li>Click your credits count in the header and run the simulated $5 Chef Pack top-up, then check the terminal Pino logs to see the Postgres <code>stripe_events</code> transaction log.</li>
+        </ol>
+      </div>
+
+      <div class="page-nav">
+        <a href="auth-and-demo.html">← Better Auth, Sessions &amp; Demo</a>
+        <a href="index.html">Back to Overview ↑</a>
+      </div>
+    </main>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FridgeMatch Guide — Trace: Stripe Checkout &amp; Webhooks</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-title">FridgeMatch Guide</div>
+        <div class="brand-sub">Architecture &amp; codebase reference</div>
+      </div>
+
+      <ul class="nav-list">
+        <li><a class="nav-link" href="index.html"><span class="nav-num">1</span>Overview &amp; PostgreSQL</a></li>
+        <li><a class="nav-link" href="search-flow.html"><span class="nav-num">2</span>Trace: POST /api/search</a></li>
+        <li><a class="nav-link active" href="stripe-billing.html"><span class="nav-num">3</span>Trace: Stripe &amp; Webhooks</a></li>
+        <li><a class="nav-link" href="auth-and-demo.html"><span class="nav-num">4</span>Better Auth, Sessions &amp; Demo</a></li>
+        <li><a class="nav-link" href="deep-dive.html"><span class="nav-num">5</span>Trade-offs &amp; Verification</a></li>
+      </ul>
+
+      <div class="sidebar-footer">
+        <div>Offline reference · Grounded in repo source</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="page-eyebrow">Section 03 · Billing &amp; Fulfillment</div>
+      <h1>End-to-End Trace: Stripe Checkout &amp; Webhooks</h1>
+      <p class="lead">
+        FridgeMatch never touches card numbers, and payment confirmation is asynchronous. Billing is a two-part flow: Part A creates a hosted Stripe Checkout session; Part B processes a cryptographically signed server-to-server webhook after payment clears.
+      </p>
+
+      <div class="diagram-box" aria-label="Stripe two-part async payment sequence">
+        <svg viewBox="0 0 860 285" width="860" height="285" xmlns="http://www.w3.org/2000/svg" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">
+          <defs>
+            <marker id="arr-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#60a5fa" />
+            </marker>
+            <marker id="arr-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399" />
+            </marker>
+            <marker id="arr-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24" />
+            </marker>
+          </defs>
+
+          <!-- Lifelines -->
+          <rect x="30" y="14" width="130" height="34" rx="6" fill="#171b24" stroke="#60a5fa" />
+          <text x="95" y="35" fill="#e6ebf5" font-size="11.5" font-weight="700" text-anchor="middle">Browser</text>
+          <line x1="95" y1="48" x2="95" y2="270" stroke="#252b38" stroke-dasharray="4 4" />
+
+          <rect x="260" y="14" width="170" height="34" rx="6" fill="#171b24" stroke="#34d399" />
+          <text x="345" y="35" fill="#e6ebf5" font-size="11.5" font-weight="700" text-anchor="middle">Next.js API</text>
+          <line x1="345" y1="48" x2="345" y2="270" stroke="#252b38" stroke-dasharray="4 4" />
+
+          <rect x="520" y="14" width="130" height="34" rx="6" fill="#171b24" stroke="#fbbf24" />
+          <text x="585" y="35" fill="#e6ebf5" font-size="11.5" font-weight="700" text-anchor="middle">Stripe</text>
+          <line x1="585" y1="48" x2="585" y2="270" stroke="#252b38" stroke-dasharray="4 4" />
+
+          <rect x="720" y="14" width="120" height="34" rx="6" fill="#171b24" stroke="#a78bfa" />
+          <text x="780" y="35" fill="#e6ebf5" font-size="11.5" font-weight="700" text-anchor="middle">Postgres</text>
+          <line x1="780" y1="48" x2="780" y2="270" stroke="#252b38" stroke-dasharray="4 4" />
+
+          <!-- Step 1 -->
+          <line x1="95" y1="80" x2="340" y2="80" stroke="#60a5fa" stroke-width="1.5" marker-end="url(#arr-b)" />
+          <text x="218" y="73" fill="#dbeafe" font-size="10.5" text-anchor="middle">1. POST /api/checkout (cookie)</text>
+
+          <!-- Step 2 -->
+          <line x1="345" y1="108" x2="580" y2="108" stroke="#60a5fa" stroke-width="1.5" marker-end="url(#arr-b)" />
+          <text x="462" y="101" fill="#dbeafe" font-size="10.5" text-anchor="middle">2. checkout.sessions.create (metadata: userId)</text>
+
+          <!-- Step 3 -->
+          <line x1="340" y1="136" x2="100" y2="136" stroke="#60a5fa" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arr-b)" />
+          <text x="218" y="129" fill="#98a2b8" font-size="10" text-anchor="middle">3. Return hosted session.url → browser redirects</text>
+
+          <!-- Step 4 -->
+          <line x1="95" y1="166" x2="580" y2="166" stroke="#fbbf24" stroke-width="1.5" marker-end="url(#arr-a)" />
+          <text x="338" y="159" fill="#fde68a" font-size="10.5" text-anchor="middle">4. User pays on Stripe-hosted page (redirect to /?checkout=success is UI-only!)</text>
+
+          <!-- Step 5 -->
+          <line x1="585" y1="205" x2="350" y2="205" stroke="#34d399" stroke-width="1.8" marker-end="url(#arr-g)" />
+          <text x="468" y="198" fill="#a7f3d0" font-size="10.5" font-weight="700" text-anchor="middle">5. POST /api/webhooks/stripe (raw body + sig)</text>
+
+          <!-- Step 6 -->
+          <line x1="345" y1="238" x2="775" y2="238" stroke="#34d399" stroke-width="1.8" marker-end="url(#arr-g)" />
+          <text x="560" y="231" fill="#a7f3d0" font-size="10.5" text-anchor="middle">6. BEGIN TX: INSERT stripe_events ON CONFLICT DO NOTHING → UPDATE users.credits + 50</text>
+        </svg>
+      </div>
+
+      <h2>1. Interactive Trace: The Two-Part Async Flow</h2>
+
+      <div class="stepper" data-stepper>
+        <div class="stepper-bar">
+          <button class="step-pill active" type="button">A1. Create Session</button>
+          <button class="step-pill" type="button">A2. Mock Fallback</button>
+          <button class="step-pill" type="button">B1. Raw Body &amp; HMAC</button>
+          <button class="step-pill" type="button">B2. Atomic Idempotent Tx</button>
+        </div>
+
+        <div class="stepper-body">
+          <div class="step-panel active">
+            <h3>Part A1: Creating a Hosted Checkout Session (<code>POST /api/checkout</code>)</h3>
+            <p>
+              When a signed-in user clicks "Continue to Stripe Checkout ($5)" in <code>UpgradeModal</code>, the server verifies their session via <code>getSessionUser</code> and asks Stripe to create a hosted payment page. Crucially, the server attaches <code>metadata: { userId: user.id, credits: "50" }</code> to the session—Stripe will echo this metadata back to our webhook later so we know <em>which</em> user paid.
+            </p>
+            <div class="code-block">
+              <div class="code-header"><span>src/app/api/checkout/route.ts (lines 22–47)</span><button class="copy-btn" type="button">Copy</button></div>
+<pre><span class="kw">const</span> session = <span class="kw">await</span> stripe.checkout.sessions.<span class="fn">create</span>({
+  mode: <span class="str">"payment"</span>,
+  customer_email: user.email,
+  line_items: [{
+    quantity: <span class="num">1</span>,
+    price_data: {
+      currency: CHEF_PACK.currency,      <span class="cm">// "usd"</span>
+      unit_amount: CHEF_PACK.priceCents, <span class="cm">// 500 ($5.00 in cents)</span>
+      product_data: { name: <span class="str">`${CHEF_PACK.name} (${CHEF_PACK.credits} Credits)`</span> },
+    },
+  }],
+  metadata: { userId: user.id, packId: CHEF_PACK.id, credits: <span class="fn">String</span>(CHEF_PACK.credits) },
+  success_url: <span class="str">`${env.NEXT_PUBLIC_APP_URL}/?checkout=success`</span>,
+  cancel_url: <span class="str">`${env.NEXT_PUBLIC_APP_URL}/?checkout=cancelled`</span>,
+});</pre>
+            </div>
+          </div>
+
+          <div class="step-panel">
+            <h3>Part A2: How Local Mock Checkout Exercises the Real Transaction</h3>
+            <p>
+              If <code>STRIPE_SECRET_KEY</code> is unset in <code>MOCK_MODE=true</code>, <code>POST /api/checkout</code> skips the network call to Stripe, generates a synthetic <code>evt_mock_&lt;uuid&gt;</code>, and calls the <strong>exact same</strong> <code>fulfillCreditPack()</code> Postgres transaction that the real webhook uses.
+            </p>
+            <div class="code-block">
+              <div class="code-header"><span>src/app/api/checkout/route.ts (lines 66–73)</span><button class="copy-btn" type="button">Copy</button></div>
+<pre><span class="kw">const</span> mockEventId = <span class="str">`evt_mock_${crypto.randomUUID()}`</span>;
+<span class="kw">const</span> result = <span class="kw">await</span> <span class="fn">fulfillCreditPack</span>({
+  eventId: mockEventId,
+  eventType: <span class="str">"checkout.session.completed"</span>,
+  userId: user.id,
+  creditsToAdd: CHEF_PACK.credits,
+});</pre>
+            </div>
+          </div>
+
+          <div class="step-panel">
+            <h3>Part B1: Webhook Intake — Raw Body &amp; HMAC Signature Verification</h3>
+            <p>
+              After the card succeeds, Stripe's servers send an HTTP <code>POST</code> directly to <code>/api/webhooks/stripe</code>. Because this endpoint is public on the internet, <em>anyone</em> could send a fake JSON payload claiming they paid!
+            </p>
+            <p>
+              Stripe prevents spoofing by signing the exact raw request bytes with our shared <code>STRIPE_WEBHOOK_SECRET</code> using HMAC-SHA256 and sending the signature in the <code>stripe-signature</code> header.
+            </p>
+            <div class="code-block">
+              <div class="code-header"><span>src/app/api/webhooks/stripe/route.ts (lines 26–43)</span><button class="copy-btn" type="button">Copy</button></div>
+<pre><span class="cm">// MUST read raw text bytes — NEVER call request.json() before constructEvent()!</span>
+<span class="kw">const</span> rawBody = <span class="kw">await</span> request.<span class="fn">text</span>();
+<span class="kw">const</span> signature = request.headers.<span class="fn">get</span>(<span class="str">"stripe-signature"</span>);
+
+<span class="kw">if</span> (!signature) <span class="kw">throw new</span> <span class="fn">BadRequestError</span>(<span class="str">"Missing stripe-signature header."</span>);
+
+<span class="kw">let</span> event: <span class="type">Stripe.Event</span>;
+<span class="kw">try</span> {
+  event = stripe.webhooks.<span class="fn">constructEvent</span>(rawBody, signature, env.STRIPE_WEBHOOK_SECRET);
+} <span class="kw">catch</span> (err) {
+  <span class="kw">throw new</span> <span class="fn">BadRequestError</span>(<span class="str">"Invalid Stripe webhook signature."</span>);
+}</pre>
+            </div>
+          </div>
+
+          <div class="step-panel">
+            <h3>Part B2: Atomic Postgres Transaction + <code>stripe_events</code> Idempotency</h3>
+            <p>
+              Stripe guarantees <strong>at-least-once delivery</strong>: if a network blip delays our HTTP <code>200</code> reply, Stripe will retry the exact same <code>checkout.session.completed</code> event (same <code>event.id</code>) multiple times.
+            </p>
+            <p>
+              <code>fulfillCreditPack()</code> wraps two SQL statements in a single ACID transaction (<code>db.transaction</code>):
+            </p>
+            <ol>
+              <li><code>INSERT INTO stripe_events (...) ON CONFLICT (event_id) DO NOTHING RETURNING event_id</code></li>
+              <li>If <code>insertedEvents.length === 0</code>, this event was already processed—return early without touching <code>users.credits</code>!</li>
+              <li>Otherwise, atomically run <code>UPDATE users SET credits = credits + 50 WHERE id = $1</code> and commit both together.</li>
+            </ol>
+            <div class="code-block">
+              <div class="code-header"><span>src/lib/stripe.ts (lines 47–83)</span><button class="copy-btn" type="button">Copy</button></div>
+<pre><span class="kw">return await</span> db.<span class="fn">transaction</span>(<span class="kw">async</span> (tx) => {
+  <span class="kw">const</span> insertedEvents = <span class="kw">await</span> tx
+    .<span class="fn">insert</span>(stripeEvents)
+    .<span class="fn">values</span>({ eventId: params.eventId, eventType: params.eventType, userId: params.userId, creditsAdded: params.creditsToAdd })
+    .<span class="fn">onConflictDoNothing</span>({ target: stripeEvents.eventId })
+    .<span class="fn">returning</span>({ eventId: stripeEvents.eventId });
+
+  <span class="kw">if</span> (insertedEvents.length === <span class="num">0</span>) {
+    <span class="kw">return</span> { alreadyProcessed: <span class="kw">true</span>, creditsAdded: <span class="num">0</span>, creditsRemaining: <span class="kw">null</span> };
+  }
+
+  <span class="kw">const</span> [updatedUser] = <span class="kw">await</span> tx
+    .<span class="fn">update</span>(users)
+    .<span class="fn">set</span>({ credits: sql<span class="str">`${users.credits} + ${params.creditsToAdd}`</span>, updatedAt: <span class="kw">new</span> <span class="fn">Date</span>() })
+    .<span class="fn">where</span>(<span class="fn">eq</span>(users.id, params.userId))
+    .<span class="fn">returning</span>({ credits: users.credits });
+
+  <span class="kw">return</span> { alreadyProcessed: <span class="kw">false</span>, creditsAdded: params.creditsToAdd, creditsRemaining: updatedUser?.credits ?? <span class="kw">null</span> };
+});</pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="stepper-footer">
+          <button class="btn" type="button" data-step-prev>← Previous</button>
+          <span class="badge amber" data-step-counter>Step 1 of 4</span>
+          <button class="btn primary" type="button" data-step-next>Next →</button>
+        </div>
+      </div>
+
+      <h2>2. Three Critical Payment Invariants</h2>
+
+      <div class="callout danger">
+        <div class="callout-title">Invariant #1: Raw Request Body (<code>request.text()</code>) for HMAC Verification</div>
+        HMAC-SHA256 is byte-sensitive. If you parse JSON into a JS object and re-serialize it (<code>JSON.stringify</code>), whitespace, key ordering, or Unicode escaping can change by even 1 byte, which completely changes the hash and causes <code>stripe.webhooks.constructEvent()</code> to reject every legitimate webhook with an invalid signature error.
+      </div>
+
+      <div class="callout warn">
+        <div class="callout-title">Invariant #2: Never Grant Credits from the Client Redirect (<code>/?checkout=success</code>)</div>
+        Two reasons:
+        <ol style="margin-top:6px;margin-bottom:0">
+          <li><strong>Security:</strong> Any user can manually type <code>https://yourapp.com/?checkout=success</code> in their address bar without paying a cent.</li>
+          <li><strong>Reliability:</strong> A user might pay successfully on Stripe and close their mobile browser tab before the redirect completes. Stripe's webhook still fires server-to-server, so their credits are still granted. In <code>fridgematch-app.tsx</code>, <code>?checkout=success</code> is purely a UI toast!</li>
+        </ol>
+      </div>
+
+      <div class="callout ok">
+        <div class="callout-title">Invariant #3: Idempotent Fulfillment Under Concurrent Webhook Retries</div>
+        Because <code>stripe_events.event_id</code> is a <strong>PRIMARY KEY</strong>, PostgreSQL enforces uniqueness at the storage engine level. If two identical webhooks enter <code>db.transaction()</code> at the exact same millisecond, Postgres blocks the second <code>INSERT</code> until the first transaction commits. Once TX 1 commits, TX 2's <code>ON CONFLICT DO NOTHING RETURNING event_id</code> returns 0 rows and exits immediately. And if TX 1 crashes halfway through, Postgres rolls back the <code>stripe_events</code> insert too—so Stripe's retry can cleanly succeed.
+      </div>
+
+      <div class="page-nav">
+        <a href="search-flow.html">← Trace: POST /api/search</a>
+        <a href="auth-and-demo.html">Next: Better Auth, Sessions &amp; Demo →</a>
+      </div>
+    </main>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

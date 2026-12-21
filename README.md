@@ -12,18 +12,22 @@ FridgeMatch answers **"what can I cook with what is already in my fridge?"** by 
 
 ## Local Quickstart (Zero External Keys Required)
 
-By default, `.env.local` runs with `MOCK_MODE=true`, which uses:
+Requires Node `26.15.0` LTS (pinned in `.nvmrc`) and `pnpm`.
+
+Set `MOCK_MODE=true` in `.env.local`, which uses:
 - An embedded local PostgreSQL instance (`@electric-sql/pglite` persisted in `.data/`) so real SQL, Drizzle queries, Better Auth sessions, unique constraints, and Stripe idempotency transactions all work locally.
 - Deterministic mock web search, AI extraction, and simulated Stripe webhook fulfillment until you add real API keys.
 
 ```bash
-npm install
-npm run dev
+pnpm install
+pnpm dev
 ```
 
 Visit [http://localhost:3000](http://localhost:3000) and click **Try Sample Fridge**.
 
 ## Switching to Live Production Services
+
+See [documentation/roadmaps/production-integration-roadmap.md](documentation/roadmaps/production-integration-roadmap.md) for the full step-by-step integration checklist. Summary:
 
 1. Copy `.env.example` to `.env.local` (or configure in Vercel) and set `MOCK_MODE=false`.
 2. Fill in:
@@ -36,8 +40,8 @@ Visit [http://localhost:3000](http://localhost:3000) and click **Try Sample Frid
    - Optional OAuth: `GITHUB_CLIENT_ID`/`SECRET`, `GOOGLE_CLIENT_ID`/`SECRET`
 3. Push schema & seed demo user:
    ```bash
-   npm run db:migrate
-   npm run db:seed
+   pnpm db:migrate
+   pnpm db:seed
    ```
 4. Configure your Stripe Webhook endpoint in the Stripe Dashboard pointing to:
    `https://<your-domain>/api/webhooks/stripe` listening for `checkout.session.completed`.
@@ -45,10 +49,11 @@ Visit [http://localhost:3000](http://localhost:3000) and click **Try Sample Frid
 
 ## Useful Scripts
 
-- `npm run dev` — Start Next.js dev server
-- `npm run build` — Production build
-- `npm run typecheck` — TypeScript check
-- `npm run test` — Run Vitest test suite
-- `npm run db:generate` — Generate Drizzle SQL migrations
-- `npm run db:migrate` — Apply Drizzle migrations to Postgres
-- `npm run db:seed` — Seed the demo user
+- `pnpm dev` — Start Next.js dev server
+- `pnpm build` — Production build
+- `pnpm typecheck` — TypeScript check
+- `pnpm test` — Run Vitest test suite
+- `pnpm audit` — Security audit of dependencies
+- `pnpm db:generate` — Generate Drizzle SQL migrations
+- `pnpm db:migrate` — Apply Drizzle migrations to Postgres
+- `pnpm db:seed` — Seed the demo user

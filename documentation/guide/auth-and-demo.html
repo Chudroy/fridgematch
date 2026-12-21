@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FridgeMatch Guide — Better Auth, Sessions &amp; 1-Click Demo</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-title">FridgeMatch Guide</div>
+        <div class="brand-sub">Architecture &amp; codebase reference</div>
+      </div>
+
+      <ul class="nav-list">
+        <li><a class="nav-link" href="index.html"><span class="nav-num">1</span>Overview &amp; PostgreSQL</a></li>
+        <li><a class="nav-link" href="search-flow.html"><span class="nav-num">2</span>Trace: POST /api/search</a></li>
+        <li><a class="nav-link" href="stripe-billing.html"><span class="nav-num">3</span>Trace: Stripe &amp; Webhooks</a></li>
+        <li><a class="nav-link active" href="auth-and-demo.html"><span class="nav-num">4</span>Better Auth, Sessions &amp; Demo</a></li>
+        <li><a class="nav-link" href="deep-dive.html"><span class="nav-num">5</span>Trade-offs &amp; Verification</a></li>
+      </ul>
+
+      <div class="sidebar-footer">
+        <div>Offline reference · Grounded in repo source</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="page-eyebrow">Section 04 · Identity &amp; Ownership</div>
+      <h1>Better Auth, Sessions &amp; 1-Click Demo</h1>
+      <p class="lead">
+        FridgeMatch uses stateful database sessions via Better Auth: sign-in inserts a row into Postgres <code>sessions</code>, signs the token into an <code>HttpOnly</code> cookie, and protected API routes verify that cookie against Postgres on the server.
+      </p>
+
+      <h2>1. How Better Auth Works Under the Hood</h2>
+
+      <p>Three files wire up all authentication in FridgeMatch:</p>
+      <ol>
+        <li><strong>Configuration (<code>src/lib/auth.ts</code>):</strong> Calls <code>betterAuth({ database: drizzleAdapter(db, ...), emailAndPassword, socialProviders, plugins: [magicLink(...), nextCookies()] })</code>. It maps Better Auth's 4 internal models (<code>user</code>, <code>session</code>, <code>account</code>, <code>verification</code>) directly to our Drizzle tables, and declares custom read-only fields <code>credits</code> (<code>input: false</code> so a user cannot pass <code>credits: 9999</code> in a signup payload!) and <code>isDemo</code>.</li>
+        <li><strong>Catch-all HTTP Handler (<code>src/app/api/auth/[...all]/route.ts</code>):</strong> Mounts <code>toNextJsHandler(auth)</code> for <code>GET</code> and <code>POST</code>. That single 17-line file automatically serves <code>/api/auth/sign-up/email</code>, <code>/api/auth/sign-in/email</code>, <code>/api/auth/sign-out</code>, <code>/api/auth/sign-in/magic-link</code>, and OAuth callbacks.</li>
+        <li><strong>Server-Side Session Lookup (<code>src/lib/session.ts</code>):</strong> Every protected route calls <code>getSessionUser(request.headers)</code>.</li>
+      </ol>
+
+      <div class="code-block">
+        <div class="code-header"><span>src/lib/session.ts (lines 9–37) — How Protected Routes Identify the Caller</span><button class="copy-btn" type="button">Copy</button></div>
+<pre><span class="kw">export async function</span> <span class="fn">getSessionUser</span>(requestHeaders?: <span class="type">Headers</span>): <span class="type">Promise&lt;SessionUser | null&gt;</span> {
+  <span class="kw">await</span> <span class="fn">ensureDbReady</span>();
+  <span class="kw">const</span> hdrs = requestHeaders ?? (<span class="kw">await</span> <span class="fn">headers</span>());
+
+  <span class="cm">// 1. Better Auth reads the HttpOnly cookie, verifies its HMAC signature with BETTER_AUTH_SECRET,</span>
+  <span class="cm">//    and checks `sessions.token` + `sessions.expires_at` in Postgres.</span>
+  <span class="kw">const</span> session = <span class="kw">await</span> auth.api.<span class="fn">getSession</span>({ headers: hdrs });
+  <span class="kw">if</span> (!session?.user?.id) <span class="kw">return null</span>;
+
+  <span class="cm">// 2. Fetch fresh credits &amp; profile directly from `users` table (never trust stale cookie claims)</span>
+  <span class="kw">const</span> [dbUser] = <span class="kw">await</span> db
+    .<span class="fn">select</span>({ id: users.id, name: users.name, email: users.email, image: users.image, credits: users.credits, isDemo: users.isDemo })
+    .<span class="fn">from</span>(users)
+    .<span class="fn">where</span>(<span class="fn">eq</span>(users.id, session.user.id))
+    .<span class="fn">limit</span>(<span class="num">1</span>);
+
+  <span class="kw">return</span> dbUser ?? <span class="kw">null</span>;
+}</pre>
+      </div>
+
+      <div class="callout">
+        <div class="callout-title">Key Security Detail</div>
+        Look at <code>src/lib/auth.ts</code> lines 65–79: <code>credits</code> and <code>isDemo</code> both set <code>input: false</code>. Without <code>input: false</code>, an attacker could craft a <code>POST /api/auth/sign-up/email</code> body containing <code>{"credits": 100000}</code> (mass assignment vulnerability). Setting <code>input: false</code> ensures Better Auth ignores client-supplied values and relies on the Postgres column default (<code>5</code>).
+      </div>
+
+      <h2>2. Tracing <code>POST /api/demo</code> &amp; <code>/api/recipes/saved</code></h2>
+
+      <h3>How the 1-Click "Try Sample" Flow Mints a Real Session</h3>
+      <p>
+        Instead of building a fake "demo bypass" flag in every API route (which creates security holes), <code>POST /api/demo</code> creates a <strong>real user row and a real Better Auth session cookie</strong>:
+      </p>
+      <ol>
+        <li><code>ensureDemoUser()</code> (<code>src/lib/demo.ts</code>) derives a deterministic password via <code>HMAC-SHA256(betterAuthSecret, "fridgematch-demo-user-v1")</code>—no hardcoded plaintext password in source control.</li>
+        <li>It ensures <code>demo@fridgematch.app</code> exists in <code>users</code> with <code>is_demo = true</code>, at least <code>15</code> credits, and one seeded row in <code>saved_recipes</code>.</li>
+        <li><code>src/app/api/demo/route.ts</code> calls <code>auth.api.signInEmail({ email, password, asResponse: true })</code> on the server, extracts the <code>Set-Cookie</code> headers from Better Auth's response, and forwards them to the browser's JSON response. From that moment on, the demo user goes through the <em>exact same</em> auth, credit, and bookmark code paths as any real user.</li>
+      </ol>
+
+      <div class="code-block">
+        <div class="code-header"><span>src/app/api/demo/route.ts (lines 22–56) — Forwarding Real Session Cookies</span><button class="copy-btn" type="button">Copy</button></div>
+<pre><span class="kw">const</span> signInResponse = <span class="kw">await</span> auth.api.<span class="fn">signInEmail</span>({
+  body: { email: demoUser.email, password: demoUser.password },
+  headers: request.headers,
+  asResponse: <span class="kw">true</span>,
+});
+
+<span class="kw">const</span> response = NextResponse.<span class="fn">json</span>({ user: { ... }, sampleIngredients: DEMO_SAMPLE_INGREDIENTS });
+
+<span class="cm">// Forward Better Auth's HttpOnly Set-Cookie headers cleanly onto our JSON response</span>
+<span class="kw">const</span> setCookies = signInResponse.headers.<span class="fn">getSetCookie</span>();
+<span class="kw">for</span> (<span class="kw">const</span> cookie <span class="kw">of</span> setCookies) {
+  response.headers.<span class="fn">append</span>(<span class="str">"set-cookie"</span>, cookie);
+}
+<span class="kw">return</span> response;</pre>
+      </div>
+
+      <h3>How <code>/api/recipes/saved</code> Enforces Ownership (Preventing IDOR)</h3>
+      <p>
+        A classic security bug is <strong>IDOR</strong> (Insecure Direct Object Reference): deleting a bookmark by <code>WHERE id = $1</code> without checking who owns it. Both <code>src/app/api/recipes/saved/route.ts</code> and <code>src/app/api/recipes/saved/[id]/route.ts</code> prevent this by always scoping queries with <code>user.id</code> from the verified session:
+      </p>
+
+      <div class="code-block">
+        <div class="code-header"><span>src/app/api/recipes/saved/[id]/route.ts (lines 20–35) — Ownership-Scoped Delete</span><button class="copy-btn" type="button">Copy</button></div>
+<pre><span class="kw">const</span> user = <span class="kw">await</span> <span class="fn">getSessionUser</span>(request.headers);
+<span class="kw">if</span> (!user) <span class="kw">throw new</span> <span class="fn">UnauthorizedError</span>(<span class="str">"Sign in to remove saved recipes."</span>);
+
+<span class="kw">const</span> { id } = <span class="kw">await</span> context.params;
+
+<span class="cm">// Scoping by BOTH `id` AND `userId` ensures User A can never delete User B's bookmark</span>
+<span class="kw">const</span> deleted = <span class="kw">await</span> db
+  .<span class="fn">delete</span>(savedRecipes)
+  .<span class="fn">where</span>(<span class="fn">and</span>(<span class="fn">eq</span>(savedRecipes.id, id), <span class="fn">eq</span>(savedRecipes.userId, user.id)))
+  .<span class="fn">returning</span>({ id: savedRecipes.id });
+
+<span class="kw">if</span> (deleted.length === <span class="num">0</span>) <span class="kw">throw new</span> <span class="fn">NotFoundError</span>(<span class="str">"Saved recipe not found."</span>);</pre>
+      </div>
+
+      <p>
+        And on <code>POST /api/recipes/saved</code> (lines 97–106), even though the route checks if <code>(user_id, recipe_url)</code> exists first, two rapid double-clicks could pass that check simultaneously. The database's <code>saved_recipes_user_url_unique</code> index catches the race with PostgreSQL error code <code>23505</code>, which the route cleanly maps to HTTP <code>409 ConflictError</code> instead of a <code>500</code>.
+      </p>
+
+      <div class="page-nav">
+        <a href="stripe-billing.html">← Stripe Checkout &amp; Webhooks</a>
+        <a href="deep-dive.html">Next: Trade-offs &amp; Verification →</a>
+      </div>
+    </main>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
