@@ -130,9 +130,9 @@ export function AuthModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md bg-white">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="text-xl font-bold">
+          <DialogTitle className="text-lg font-semibold">
             Sign in to FridgeMatch
           </DialogTitle>
           <DialogDescription>
@@ -144,15 +144,15 @@ export function AuthModal({
         <div className="space-y-4">
           <Button
             type="button"
-            variant="secondary"
+            variant="outline"
             disabled={loading}
             onClick={async () => {
               onOpenChange(false);
               await onTryDemo();
             }}
-            className="w-full justify-center gap-2 border border-emerald-200 bg-emerald-50 text-emerald-900 hover:bg-emerald-100"
+            className="w-full justify-center gap-2"
           >
-            <Sparkles className="h-4 w-4 text-emerald-700" />
+            <Sparkles className="h-4 w-4" />
             Skip Signup — Try Sample Fridge (1-Click Demo)
           </Button>
 
@@ -275,15 +275,15 @@ export function AuthModal({
                 </Button>
 
                 {magicLinkPreview && (
-                  <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-950">
-                    <p className="font-semibold">Local Mock Mode Preview:</p>
-                    <p className="mt-1 text-emerald-800">
-                      No email provider configured yet, so click below to sign in
+                  <div className="rounded-md border bg-muted p-3 text-xs">
+                    <p className="font-semibold">Local Mock Mode Preview</p>
+                    <p className="mt-1 text-muted-foreground">
+                      No email provider configured yet. Click below to sign in
                       directly:
                     </p>
                     <a
                       href={magicLinkPreview}
-                      className="mt-2 inline-flex items-center gap-1 font-semibold text-emerald-700 underline"
+                      className="mt-2 inline-flex items-center gap-1 font-medium underline"
                     >
                       Open Magic Sign-In Link
                       <ExternalLink className="h-3 w-3" />

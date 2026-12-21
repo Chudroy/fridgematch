@@ -74,18 +74,18 @@ export function UpgradeModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md bg-white">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <div className="flex items-center gap-2">
-            <Badge className="bg-emerald-100 text-emerald-900 border border-emerald-200">
-              <Sparkles className="mr-1 h-3 w-3" />
+            <Badge variant="secondary" className="gap-1">
+              <Sparkles className="h-3 w-3" />
               Chef Pack
             </Badge>
             <Badge variant="outline" className="font-mono text-[11px]">
-              {stripeMode === "stripe" ? "Stripe Test Mode" : "Mock Checkout Mode"}
+              {stripeMode === "stripe" ? "Stripe Test Mode" : "Mock Checkout"}
             </Badge>
           </div>
-          <DialogTitle className="pt-1 text-xl font-bold">
+          <DialogTitle className="pt-1 text-lg font-semibold">
             Top up 50 Search Credits — $5
           </DialogTitle>
           <DialogDescription>
@@ -95,54 +95,54 @@ export function UpgradeModal({
         </DialogHeader>
 
         <div className="space-y-4 py-2">
-          <ul className="space-y-2 rounded-xl border border-border/80 bg-muted/30 p-3.5 text-sm">
+          <ul className="space-y-2 rounded-md border bg-muted/40 p-3.5 text-sm">
             <li className="flex items-center gap-2">
-              <Check className="h-4 w-4 text-emerald-600" />
+              <Check className="h-4 w-4 shrink-0" />
               50 live web + schema-validated AI recipe searches
             </li>
             <li className="flex items-center gap-2">
-              <Check className="h-4 w-4 text-emerald-600" />
+              <Check className="h-4 w-4 shrink-0" />
               Unlimited free cache-hit repeat searches (7-day TTL)
             </li>
             <li className="flex items-center gap-2">
-              <Check className="h-4 w-4 text-emerald-600" />
+              <Check className="h-4 w-4 shrink-0" />
               Transactional idempotent fulfillment via{" "}
               <code className="rounded bg-muted px-1 text-xs">stripe_events</code>
             </li>
           </ul>
 
-          {/* Explicit Stripe Test Card details for reviewers & hiring managers */}
-          <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 text-xs text-amber-950">
-            <div className="flex items-center justify-between gap-2 font-semibold">
+          {/* Explicit Stripe Test Card details for reviewers */}
+          <div className="rounded-md border p-3.5 text-xs">
+            <div className="flex items-center justify-between gap-2 font-medium">
               <span className="inline-flex items-center gap-1.5">
-                <CreditCard className="h-4 w-4 text-amber-700" />
+                <CreditCard className="h-4 w-4" />
                 Reviewer Test Card (Stripe Test Mode)
               </span>
               <button
                 type="button"
                 onClick={copyTestCard}
-                className="inline-flex items-center gap-1 rounded-md border border-amber-300 bg-white px-2 py-0.5 text-[11px] font-medium text-amber-900 hover:bg-amber-100"
+                className="inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[11px] hover:bg-muted"
               >
                 {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
                 {copied ? "Copied" : "Copy"}
               </button>
             </div>
             <div className="mt-2 grid grid-cols-3 gap-2 font-mono text-[11px]">
-              <div className="col-span-3 rounded bg-white/90 px-2 py-1 border border-amber-200/70">
+              <div className="col-span-3 rounded border bg-muted/40 px-2 py-1">
                 Card: <strong>4242 4242 4242 4242</strong>
               </div>
-              <div className="rounded bg-white/90 px-2 py-1 border border-amber-200/70">
+              <div className="rounded border bg-muted/40 px-2 py-1">
                 Exp: <strong>12/28</strong>
               </div>
-              <div className="rounded bg-white/90 px-2 py-1 border border-amber-200/70">
+              <div className="rounded border bg-muted/40 px-2 py-1">
                 CVC: <strong>424</strong>
               </div>
-              <div className="rounded bg-white/90 px-2 py-1 border border-amber-200/70">
+              <div className="rounded border bg-muted/40 px-2 py-1">
                 ZIP: <strong>42424</strong>
               </div>
             </div>
             {stripeMode === "mock" && (
-              <p className="mt-2 text-[11px] text-amber-800">
+              <p className="mt-2 text-[11px] text-muted-foreground">
                 Running in local mock billing mode (no <code>STRIPE_SECRET_KEY</code>{" "}
                 set). Clicking below simulates webhook fulfillment inside a real
                 Postgres transaction.
@@ -154,7 +154,7 @@ export function UpgradeModal({
             type="button"
             disabled={loading}
             onClick={handleCheckout}
-            className="w-full h-11 text-sm font-semibold"
+            className="w-full"
           >
             {loading
               ? "Processing..."
@@ -164,7 +164,7 @@ export function UpgradeModal({
           </Button>
 
           <p className="flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground">
-            <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
+            <ShieldCheck className="h-3.5 w-3.5" />
             Protected by Stripe signature verification &amp; DB idempotency
           </p>
         </div>
