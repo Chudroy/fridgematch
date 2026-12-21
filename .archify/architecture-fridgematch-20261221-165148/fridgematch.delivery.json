@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "44ab9d92-10bf-48b9-8bab-25d13ab7c8e4",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/home/ngaritagoitia/Documentos/playground/fridgematch/.archify/architecture-fridgematch-20261221-165148/candidate.json",
+  "output": "/home/ngaritagoitia/Documentos/playground/fridgematch/.archify/architecture-fridgematch-20261221-165148/fridgematch.html",
+  "specification": {
+    "sha256": "df0fa22f8c6588846ca7745bedf99c13779164709016f60ad25238751094f8c6",
+    "bytes": 8925
+  },
+  "artifact": {
+    "sha256": "f65fb7705e99a794cd0abf3f5fa23153398cad8de3ea1f401b1707d9896574e5",
+    "bytes": 964616
+  }
+}

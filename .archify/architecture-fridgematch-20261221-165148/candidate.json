@@ -1,0 +1,241 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "FridgeMatch System Architecture",
+    "locale": "en",
+    "output": ".archify/architecture-fridgematch-20261221-165148/fridgematch.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Chudroy/fridgematch.git",
+      "provider": "github",
+      "revision": "adc9dd2c842ee69d01ca0e470c6d08e54039eade"
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "web_ui",
+      "type": "frontend",
+      "label": "Browser Client",
+      "sublabel": "Next.js React UI",
+      "explanation": "Single-page client workspace rendered at / that bootstraps session and service status from /api/me, submits ingredient searches, manages saved recipes, and launches auth or Chef Pack checkout flows.",
+      "sources": [
+        { "path": "src/app/page.tsx", "line": 1, "end_line": 5, "label": "Home entry" },
+        { "path": "src/components/fridgematch-app.tsx", "line": 62, "end_line": 155, "label": "App shell & bootstrap" }
+      ]
+    },
+    {
+      "id": "auth",
+      "type": "security",
+      "label": "Better Auth",
+      "sublabel": "/api/auth + /api/demo",
+      "tag": "Sessions & OAuth",
+      "explanation": "Handles email/password, magic link, optional GitHub/Google OAuth, and 1-click demo sign-in. API routes validate session cookies through getSessionUser.",
+      "sources": [
+        { "path": "src/lib/auth.ts", "line": 31, "end_line": 97, "label": "Better Auth config" },
+        { "path": "src/app/api/auth/[...all]/route.ts", "line": 7, "end_line": 17, "label": "Auth handler" },
+        { "path": "src/lib/session.ts", "line": 9, "end_line": 37, "label": "Session lookup" }
+      ]
+    },
+    {
+      "id": "search_api",
+      "type": "backend",
+      "label": "Search Orchestrator",
+      "sublabel": "POST /api/search",
+      "tag": "Cache + Credits",
+      "explanation": "Normalizes ingredients and dietary filters, enforces anonymous 24h IP rate limits or atomic credit deduction (with refund on upstream error), checks 7-day search_cache, and runs web search plus AI extraction on misses.",
+      "sources": [
+        { "path": "src/app/api/search/route.ts", "line": 22, "end_line": 175, "label": "Search pipeline" },
+        { "path": "src/lib/rate-limit.ts", "line": 44, "end_line": 91, "label": "IP sliding window" },
+        { "path": "src/lib/credits.ts", "line": 10, "end_line": 45, "label": "Atomic credit ops" }
+      ]
+    },
+    {
+      "id": "recipes_api",
+      "type": "backend",
+      "label": "Saved Recipes API",
+      "sublabel": "/api/recipes/saved",
+      "explanation": "Authenticated GET, POST, and DELETE endpoints for user recipe bookmarks with unique (user_id, recipe_url) enforcement.",
+      "sources": [
+        { "path": "src/app/api/recipes/saved/route.ts", "line": 19, "end_line": 153, "label": "Saved recipes CRUD" }
+      ]
+    },
+    {
+      "id": "billing_api",
+      "type": "backend",
+      "label": "Billing & Webhooks",
+      "sublabel": "/api/checkout + /webhooks",
+      "tag": "Idempotent tx",
+      "explanation": "Creates Stripe Checkout sessions for the 50-credit Chef Pack (or fulfills immediately in mock mode), verifies webhook signatures, and atomically records stripe_events while incrementing users.credits.",
+      "sources": [
+        { "path": "src/app/api/checkout/route.ts", "line": 12, "end_line": 84, "label": "Checkout route" },
+        { "path": "src/app/api/webhooks/stripe/route.ts", "line": 11, "end_line": 83, "label": "Webhook verification" },
+        { "path": "src/lib/stripe.ts", "line": 40, "end_line": 96, "label": "Credit fulfillment tx" }
+      ]
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "PostgreSQL / PGlite",
+      "sublabel": "Drizzle ORM (8 tables)",
+      "tag": "Remote or embedded",
+      "explanation": "Uses node-postgres when DATABASE_URL is set, or lazily initializes local embedded PGlite in mock mode. Stores Better Auth tables, search_cache, saved_recipes, stripe_events, and rate_limits.",
+      "sources": [
+        { "path": "src/db/index.ts", "line": 118, "end_line": 160, "label": "Driver selection" },
+        { "path": "src/db/schema.ts", "line": 17, "end_line": 141, "label": "Drizzle schema" }
+      ]
+    },
+    {
+      "id": "web_search",
+      "type": "external",
+      "label": "Web Search API",
+      "sublabel": "Tavily / Serper / Brave",
+      "tag": "Mock fallback",
+      "explanation": "Retrieves live recipe snippets from the configured search provider on cache miss, or falls back to a curated mock recipe catalog when no search API key is set.",
+      "sources": [
+        { "path": "src/lib/search/web-search.ts", "line": 37, "end_line": 156, "label": "Provider clients" },
+        { "path": "src/lib/search/web-search.ts", "line": 431, "end_line": 452, "label": "Provider dispatch" }
+      ]
+    },
+    {
+      "id": "openai",
+      "type": "external",
+      "label": "OpenAI LLM",
+      "sublabel": "AI SDK (gpt-4o-mini)",
+      "tag": "Mock fallback",
+      "explanation": "Extracts schema-validated recipe objects from search snippets via Vercel AI SDK generateObject, drops any URL not verbatim in snippets, and ranks by fewest missing ingredients.",
+      "sources": [
+        { "path": "src/lib/search/extract-recipes.ts", "line": 88, "end_line": 166, "label": "Extract & verify URLs" }
+      ]
+    },
+    {
+      "id": "stripe",
+      "type": "external",
+      "label": "Stripe",
+      "sublabel": "Checkout & Webhooks",
+      "tag": "Mock fallback",
+      "explanation": "Hosts Chef Pack payment checkout and delivers signed checkout.session.completed webhook events back to /api/webhooks/stripe.",
+      "sources": [
+        { "path": "src/app/api/checkout/route.ts", "line": 21, "end_line": 60, "label": "Checkout session" },
+        { "path": "src/app/api/webhooks/stripe/route.ts", "line": 27, "end_line": 76, "label": "Signed event intake" }
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Next.js App Router (Server)",
+      "wraps": ["auth", "search_api", "recipes_api", "billing_api"]
+    }
+  ],
+  "connections": [
+    {
+      "id": "ui-to-auth",
+      "from": "web_ui",
+      "to": "auth",
+      "label": "sign in / session",
+      "variant": "security"
+    },
+    {
+      "id": "ui-to-search",
+      "from": "web_ui",
+      "to": "search_api",
+      "label": "ingredients + filters",
+      "variant": "emphasis"
+    },
+    {
+      "id": "ui-to-recipes",
+      "from": "web_ui",
+      "to": "recipes_api",
+      "label": "save / list recipes"
+    },
+    {
+      "id": "ui-to-billing",
+      "from": "web_ui",
+      "to": "billing_api",
+      "label": "buy Chef Pack"
+    },
+    {
+      "id": "auth-to-db",
+      "from": "auth",
+      "to": "db",
+      "label": "users & sessions"
+    },
+    {
+      "id": "search-to-db",
+      "from": "search_api",
+      "to": "db",
+      "label": "cache, rate limit, credits",
+      "variant": "emphasis"
+    },
+    {
+      "id": "search-to-web",
+      "from": "search_api",
+      "to": "web_search",
+      "label": "on cache miss",
+      "variant": "dashed"
+    },
+    {
+      "id": "search-to-openai",
+      "from": "search_api",
+      "to": "openai",
+      "label": "extract & verify URLs",
+      "variant": "dashed"
+    },
+    {
+      "id": "recipes-to-db",
+      "from": "recipes_api",
+      "to": "db",
+      "label": "saved_recipes CRUD"
+    },
+    {
+      "id": "billing-to-stripe",
+      "from": "billing_api",
+      "to": "stripe",
+      "label": "create checkout"
+    },
+    {
+      "id": "stripe-to-billing",
+      "from": "stripe",
+      "to": "billing_api",
+      "label": "signed webhook",
+      "variant": "security"
+    },
+    {
+      "id": "billing-to-db",
+      "from": "billing_api",
+      "to": "db",
+      "label": "idempotent credit tx"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Search & Caching",
+      "items": [
+        "7-day search_cache serves repeat queries without deducting credits",
+        "Anonymous callers get 3 searches/24h (IP hash); signed-in users spend 1 credit per live miss, refunded on upstream error",
+        "AI extractor drops any URL not present verbatim in search snippets"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Auth & Billing",
+      "items": [
+        "Better Auth supports email/password, magic links, optional GitHub/Google OAuth, and 1-click /api/demo sign-in",
+        "API routes validate Better Auth session cookies via getSessionUser",
+        "Stripe webhook verifies stripe-signature and fulfills 50 Chef Pack credits atomically via stripe_events"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Local Mock Mode",
+      "items": [
+        "When MOCK_MODE=true or keys are unset, falls back to embedded PGlite, curated mock recipes, deterministic extraction, and instant mock checkout"
+      ]
+    }
+  ]
+}
