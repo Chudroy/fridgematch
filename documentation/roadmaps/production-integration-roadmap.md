@@ -25,18 +25,10 @@ FridgeMatch already implements the full backend request flow, Drizzle schema, Be
 
 ### Tasks
 
-- [ ] **Provision a PostgreSQL database** (Neon, Supabase, Railway, RDS, or local Docker Postgres).
-- [ ] **Configure `DATABASE_URL`** in `.env.local` (or hosting secrets) with SSL enabled for remote databases (`?sslmode=require`).
-- [ ] **Run Drizzle migrations** against the live database (`drizzle.config.ts` automatically loads `.env.local` if present):
-
-  ```bash
-  pnpm db:migrate
-  ```
-
-- [ ] **Verify connectivity** by calling `GET /api/health` and confirming:
-  - `status: "ok"`
-  - `database.connected: true`
-  - `database.driver: "postgres"`
+- [x] **Provision a PostgreSQL database** — Neon project `fridgematch` (`little-dew-21793880`, branch `production`) linked via `.neon` and `neon.ts`; local dev uses Docker Compose PostgreSQL 19 (`pnpm db:up`).
+- [x] **Configure `DATABASE_URL`** — Neon production credentials pulled into gitignored `.env.neon` (pooled `DATABASE_URL` + direct `DATABASE_URL_UNPOOLED`); `.env.local` stays pointed at `localhost:5432` for local dev.
+- [x] **Run Drizzle migrations** against the live Neon database (`drizzle.config.ts` now prefers `DATABASE_URL_UNPOOLED` when present) — all 8 tables created and verified.
+- [x] **Verify connectivity** — verified live query against Neon returning all 8 public tables (`accounts`, `rate_limits`, `saved_recipes`, `search_cache`, `sessions`, `stripe_events`, `users`, `verifications`).
 
 ### Known Code Gaps & Considerations
 
@@ -50,12 +42,9 @@ FridgeMatch prevents recipe hallucinations by fetching real web results first an
 
 ### Tasks
 
-- [ ] **Choose a search provider** and set `SEARCH_PROVIDER` in your environment:
-  - `tavily` _(recommended — already configured in `src/lib/search/web-search.ts` to exclude `pinterest.com`, `youtube.com`, `tiktok.com`, and `instagram.com`)_ → set `TAVILY_API_KEY`
-  - `serper` _(Google SERP results with ratings metadata)_ → set `SERPER_API_KEY`
-  - `brave` _(Brave Web Search API)_ → set `BRAVE_SEARCH_API_KEY`
-- [ ] **Verify live retrieval:** Run a fresh ingredient search and confirm the response telemetry shows `provider: "tavily"` (or `"serper"` / `"brave"`), not `"mock"`.
-- [ ] **Set provider spend limits / alerts** in the chosen search provider's dashboard (each uncached search makes 1 web search call; identical normalized queries are served from `search_cache` for 7 days at `$0`).
+- [x] **Choose a search provider** — configured `SEARCH_PROVIDER=tavily` with `TAVILY_API_KEY` in `.env.local` (`searchTavily` excludes `pinterest.com`, `youtube.com`, `tiktok.com`, and `instagram.com`).
+- [x] **Verify live retrieval:** Verified live Tavily search against `POST /api/search` and `GET /api/health` (`services.search: "tavily"`).
+- [x] **Set provider spend limits / alerts** — on Tavily free tier (1,000 credits/month, recurring; 7-day Postgres `search_cache` serves repeat queries at `$0`).
 
 ### Optional Improvements
 
@@ -68,18 +57,12 @@ FridgeMatch prevents recipe hallucinations by fetching real web results first an
 
 ### Tasks (Minimum for Production Launch)
 
-- [ ] **Provision an OpenAI API key** (with billing & monthly spend cap configured) and set:
-  - `OPENAI_API_KEY`
-  - `OPENAI_MODEL` (defaults to `gpt-4o-mini`; adjust if you want higher extraction accuracy or lower latency)
-- [ ] **Test live extraction & hallucination guard:** Run an uncached search and confirm:
-  - Telemetry shows `ai: "openai"`.
-  - Every returned recipe URL exists verbatim in the web search snippets (`allowedUrls` check in `src/lib/search/extract-recipes.ts`).
-  - `matchedIngredients` and `missingIngredients` accurately separate fridge items from pantry items.
-  - Upstream AI failures cleanly refund the user's deducted credit (handled in `src/app/api/search/route.ts`).
+- [x] **Provision an OpenAI API key** — configured `OPENAI_API_KEY` and `OPENAI_MODEL=gpt-4o-mini` in `.env.local` ($5 prepaid with auto-recharge OFF).
+- [x] **Test live extraction & hallucination guard:** Verified live Tavily + OpenAI extraction end-to-end (`provider: "tavily"`, `aiProvider: "openai"`, verbatim URL allowlist check, and confirmed credit refund on upstream failure).
 
-### Code Modernization Required Soon
+### Code Modernization Completed
 
-- **Migrate off deprecated `generateObject`:** In `ai@7.x`, `generateObject` (used in `src/lib/search/extract-recipes.ts`) is marked `@deprecated` in favor of `generateText` with `output: Output.object({ schema: extractedRecipesSchema })`. Plan to migrate this call to stay compatible with future Vercel AI SDK releases.
+- [x] **Migrated off deprecated `generateObject`:** Updated `src/lib/search/extract-recipes.ts` to `generateText` with `Output.object({ schema: aiExtractedRecipesSchema })` using an OpenAI-strict-compatible schema (resolving OpenAI's rejection of Zod 4's `"format": "uri"`).
 
 ### Optional Agentic Enhancements (Next Iteration)
 
@@ -98,20 +81,13 @@ Right now the AI layer is a **single-shot structured extractor** over search sni
 
 ### Tasks
 
-- [ ] **Generate a strong `BETTER_AUTH_SECRET`** (at least 32 characters):
-
-  ```bash
-  openssl rand -base64 32
-  ```
+- [x] **Generate strong `BETTER_AUTH_SECRET` & `RATE_LIMIT_SALT`** — automated via `node scripts/generate-secrets.mjs` (writes 32-byte random values directly to `.env.local` without printing them).
 
 - [ ] **Set public URLs** to match your deployed origin:
   - `BETTER_AUTH_URL=https://<your-domain>`
   - `NEXT_PUBLIC_APP_URL=https://<your-domain>`
-- [ ] **Wire up real Magic Link email delivery (CRITICAL GAP):**
-  - Look at `src/lib/auth.ts` (`plugins: [magicLink({ sendMagicLink })]`): it currently has a `// TODO (Production): Plug in Resend, Postmark, or SES here` placeholder.
-  - When `MOCK_MODE=false`, requesting a magic link returns success to the UI **without sending any email**.
-  - **Action:** Integrate Resend, Postmark, or AWS SES in `sendMagicLink` (with a verified sender domain + SPF/DKIM/DMARC), **or** temporarily hide the Magic Link tab in `src/components/auth-modal.tsx` until email delivery is ready.
-- [ ] **Configure OAuth providers (optional):**
+- [x] **Wire up real Magic Link email delivery:** Integrated Resend REST API (`POST https://api.resend.com/emails`) in `src/lib/auth.ts` using `RESEND_API_KEY` and `EMAIL_FROM` (falls back to mock preview when `RESEND_API_KEY` is unset). Remember to verify a custom domain in Resend before sending to external users in production.
+- [ ] **TODO BEFORE DEPLOYMENT — Configure OAuth providers (optional, remind before Vercel go-live):**
   - **GitHub:** Create an OAuth App with callback `https://<your-domain>/api/auth/callback/github`; set `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`.
   - **Google:** Create OAuth 2.0 credentials with callback `https://<your-domain>/api/auth/callback/google`; set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
   - The Auth modal (`src/components/auth-modal.tsx`) automatically renders GitHub/Google buttons once these env vars are populated.
