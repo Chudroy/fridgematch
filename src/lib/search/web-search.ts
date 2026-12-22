@@ -1,8 +1,22 @@
 import { env, serviceModes } from "@/env";
 import { logger } from "@/lib/logger";
 import { UpstreamServiceError } from "@/lib/errors";
-import type { DietaryFilter } from "@/lib/types";
+import type { DietaryFilter, SearchProvider } from "@/lib/types";
 import { extractDomain } from "@/lib/search/normalize";
+
+const DIET_VEGAN: DietaryFilter = "Vegan";
+const DIET_VEGETARIAN: DietaryFilter = "Vegetarian";
+const DIET_GLUTEN_FREE: DietaryFilter = "Gluten-Free";
+const DIET_DAIRY_FREE: DietaryFilter = "Dairy-Free";
+const DIET_HIGH_PROTEIN: DietaryFilter = "High-Protein";
+const DIET_LOW_FODMAP: DietaryFilter = "Low-FODMAP";
+const DIET_KETO: DietaryFilter = "Keto";
+
+const COOK_15_MINS = "15 mins";
+const COOK_20_MINS = "20 mins";
+const COOK_25_MINS = "25 mins";
+const COOK_30_MINS = "30 mins";
+const SERIOUS_EATS_DOMAIN = "seriouseats.com";
 
 export interface WebSearchSnippet {
   title: string;
@@ -20,7 +34,7 @@ export interface WebSearchSnippet {
 }
 
 export interface WebSearchOutput {
-  provider: "tavily" | "serper" | "brave" | "mock";
+  provider: SearchProvider;
   results: WebSearchSnippet[];
 }
 
@@ -163,10 +177,10 @@ const MOCK_RECIPE_CATALOG: WebSearchSnippet[] = [
       "A 25-minute one-pan stew simmered with chickpeas, baby spinach, diced tomatoes, garlic, cumin, and olive oil. Rated 4.9/5 across 412 reviews.",
     mockMeta: {
       ingredients: ["chickpeas", "spinach", "tomatoes", "garlic", "olive oil", "cumin"],
-      dietaryTags: ["Vegan", "Vegetarian", "Gluten-Free", "Dairy-Free", "High-Protein"],
+      dietaryTags: [DIET_VEGAN, DIET_VEGETARIAN, DIET_GLUTEN_FREE, DIET_DAIRY_FREE, DIET_HIGH_PROTEIN],
       rating: 4.9,
       reviewCount: 412,
-      cookTime: "25 mins",
+      cookTime: COOK_25_MINS,
     },
   },
   {
@@ -177,10 +191,10 @@ const MOCK_RECIPE_CATALOG: WebSearchSnippet[] = [
       "Spiced tomato and chickpea sauce wilted with fresh spinach and topped with jammy poached eggs and crumbled feta. Ready in 30 minutes. 4.8 stars (289 reviews).",
     mockMeta: {
       ingredients: ["chickpeas", "spinach", "tomatoes", "eggs", "garlic", "feta", "olive oil"],
-      dietaryTags: ["Vegetarian", "Gluten-Free", "High-Protein"],
+      dietaryTags: [DIET_VEGETARIAN, DIET_GLUTEN_FREE, DIET_HIGH_PROTEIN],
       rating: 4.8,
       reviewCount: 289,
-      cookTime: "30 mins",
+      cookTime: COOK_30_MINS,
     },
   },
   {
@@ -191,10 +205,10 @@ const MOCK_RECIPE_CATALOG: WebSearchSnippet[] = [
       "Pan-roasted chickpeas tossed with baby spinach, fresh lemon juice, garlic, and flaky salt. 20 minutes start to finish. 4.7/5 (198 reviews).",
     mockMeta: {
       ingredients: ["chickpeas", "spinach", "garlic", "lemon", "olive oil"],
-      dietaryTags: ["Vegan", "Vegetarian", "Gluten-Free", "Dairy-Free"],
+      dietaryTags: [DIET_VEGAN, DIET_VEGETARIAN, DIET_GLUTEN_FREE, DIET_DAIRY_FREE],
       rating: 4.7,
       reviewCount: 198,
-      cookTime: "20 mins",
+      cookTime: COOK_20_MINS,
     },
   },
   {
@@ -205,10 +219,10 @@ const MOCK_RECIPE_CATALOG: WebSearchSnippet[] = [
       "Weeknight pasta tossed in a silky blistered tomato sauce with baby spinach, crispy chickpeas, garlic, and olive oil. 4.8/5 (530 reviews).",
     mockMeta: {
       ingredients: ["pasta", "tomatoes", "spinach", "chickpeas", "garlic", "olive oil"],
-      dietaryTags: ["Vegan", "Vegetarian", "Dairy-Free"],
+      dietaryTags: [DIET_VEGAN, DIET_VEGETARIAN, DIET_DAIRY_FREE],
       rating: 4.8,
       reviewCount: 530,
-      cookTime: "15 mins",
+      cookTime: COOK_15_MINS,
     },
   },
   {
@@ -219,10 +233,10 @@ const MOCK_RECIPE_CATALOG: WebSearchSnippet[] = [
       "Golden pan-seared chicken breasts in a garlicky parmesan cream sauce with wilted spinach and cherry tomatoes. 30 minutes. 4.9/5 (1,240 reviews).",
     mockMeta: {
       ingredients: ["chicken", "spinach", "tomatoes", "garlic", "heavy cream", "parmesan"],
-      dietaryTags: ["Gluten-Free", "Keto", "High-Protein"],
+      dietaryTags: [DIET_GLUTEN_FREE, DIET_KETO, DIET_HIGH_PROTEIN],
       rating: 4.9,
       reviewCount: 1240,
-      cookTime: "30 mins",
+      cookTime: COOK_30_MINS,
     },
   },
   {
@@ -233,21 +247,21 @@ const MOCK_RECIPE_CATALOG: WebSearchSnippet[] = [
       "Gentle, gut-friendly skillet with chicken breast, baby spinach, tomatoes, jasmine rice, lemon, and garlic-infused olive oil. 25 mins. 4.6/5 (142 reviews).",
     mockMeta: {
       ingredients: ["chicken", "spinach", "tomatoes", "rice", "lemon", "olive oil"],
-      dietaryTags: ["Gluten-Free", "Dairy-Free", "Low-FODMAP", "High-Protein"],
+      dietaryTags: [DIET_GLUTEN_FREE, DIET_DAIRY_FREE, DIET_LOW_FODMAP, DIET_HIGH_PROTEIN],
       rating: 4.6,
       reviewCount: 142,
-      cookTime: "25 mins",
+      cookTime: COOK_25_MINS,
     },
   },
   {
     title: "Sizzling Lemon Butter Salmon with Garlic Spinach",
     url: "https://www.seriouseats.com/pan-seared-salmon-lemon-garlic-spinach",
-    sourceDomain: "seriouseats.com",
+    sourceDomain: SERIOUS_EATS_DOMAIN,
     snippet:
       "Crisp-skinned salmon fillets finished with browned butter, lemon zest, and quickly sautéed spinach. 18 mins. 4.9/5 (640 reviews).",
     mockMeta: {
       ingredients: ["salmon", "spinach", "lemon", "butter", "garlic"],
-      dietaryTags: ["Gluten-Free", "Keto", "High-Protein", "Low-FODMAP"],
+      dietaryTags: [DIET_GLUTEN_FREE, DIET_KETO, DIET_HIGH_PROTEIN, DIET_LOW_FODMAP],
       rating: 4.9,
       reviewCount: 640,
       cookTime: "18 mins",
@@ -261,7 +275,7 @@ const MOCK_RECIPE_CATALOG: WebSearchSnippet[] = [
       "Fluffy oven-finished frittata packed with eggs, baby spinach, sweet tomatoes, and tangy cheese. Great for breakfast or dinner. 22 mins. 4.8/5 (315 reviews).",
     mockMeta: {
       ingredients: ["eggs", "spinach", "tomatoes", "cheese", "olive oil"],
-      dietaryTags: ["Vegetarian", "Gluten-Free", "Keto", "Low-FODMAP", "High-Protein"],
+      dietaryTags: [DIET_VEGETARIAN, DIET_GLUTEN_FREE, DIET_KETO, DIET_LOW_FODMAP, DIET_HIGH_PROTEIN],
       rating: 4.8,
       reviewCount: 315,
       cookTime: "22 mins",
@@ -270,15 +284,15 @@ const MOCK_RECIPE_CATALOG: WebSearchSnippet[] = [
   {
     title: "Spicy Garlic Fried Rice with Eggs & Scallions",
     url: "https://www.seriouseats.com/easy-vegetable-fried-rice-recipe",
-    sourceDomain: "seriouseats.com",
+    sourceDomain: SERIOUS_EATS_DOMAIN,
     snippet:
       "High-heat wok fried rice with leftover rice, scrambled eggs, garlic, soy sauce, and crisp greens. 15 mins. 4.8/5 (890 reviews).",
     mockMeta: {
       ingredients: ["rice", "eggs", "garlic", "soy sauce", "scallions", "carrots"],
-      dietaryTags: ["Vegetarian", "Dairy-Free"],
+      dietaryTags: [DIET_VEGETARIAN, DIET_DAIRY_FREE],
       rating: 4.8,
       reviewCount: 890,
-      cookTime: "15 mins",
+      cookTime: COOK_15_MINS,
     },
   },
   {
@@ -289,10 +303,10 @@ const MOCK_RECIPE_CATALOG: WebSearchSnippet[] = [
       "Spiced roasted chickpeas layered over greens, tomatoes, ripe avocado, and a bright lemon-tahini drizzle. 25 mins. 4.7/5 (224 reviews).",
     mockMeta: {
       ingredients: ["chickpeas", "avocado", "tomatoes", "spinach", "lemon", "tahini"],
-      dietaryTags: ["Vegan", "Vegetarian", "Gluten-Free", "Dairy-Free"],
+      dietaryTags: [DIET_VEGAN, DIET_VEGETARIAN, DIET_GLUTEN_FREE, DIET_DAIRY_FREE],
       rating: 4.7,
       reviewCount: 224,
-      cookTime: "25 mins",
+      cookTime: COOK_25_MINS,
     },
   },
   {
@@ -303,10 +317,10 @@ const MOCK_RECIPE_CATALOG: WebSearchSnippet[] = [
       "Rich, aromatic curry with chickpeas, crushed tomatoes, baby spinach, garlic, ginger, and coconut milk. 30 mins. 4.9/5 (910 reviews).",
     mockMeta: {
       ingredients: ["chickpeas", "tomatoes", "spinach", "coconut milk", "garlic", "ginger"],
-      dietaryTags: ["Vegan", "Vegetarian", "Gluten-Free", "Dairy-Free"],
+      dietaryTags: [DIET_VEGAN, DIET_VEGETARIAN, DIET_GLUTEN_FREE, DIET_DAIRY_FREE],
       rating: 4.9,
       reviewCount: 910,
-      cookTime: "30 mins",
+      cookTime: COOK_30_MINS,
     },
   },
   {
@@ -317,10 +331,10 @@ const MOCK_RECIPE_CATALOG: WebSearchSnippet[] = [
       "Gluten-free pasta tossed with cherry tomatoes, fresh spinach, olive oil, lemon zest, and basil — zero onion or garlic bulbs. 20 mins. 4.7/5 (112 reviews).",
     mockMeta: {
       ingredients: ["pasta", "tomatoes", "spinach", "olive oil", "lemon", "basil"],
-      dietaryTags: ["Vegan", "Vegetarian", "Gluten-Free", "Dairy-Free", "Low-FODMAP"],
+      dietaryTags: [DIET_VEGAN, DIET_VEGETARIAN, DIET_GLUTEN_FREE, DIET_DAIRY_FREE, DIET_LOW_FODMAP],
       rating: 4.7,
       reviewCount: 112,
-      cookTime: "20 mins",
+      cookTime: COOK_20_MINS,
     },
   },
   {
@@ -331,10 +345,10 @@ const MOCK_RECIPE_CATALOG: WebSearchSnippet[] = [
       "Fast weeknight tacos loaded with black beans, diced tomatoes, avocado, lime, and cilantro. 20 mins. 4.8/5 (340 reviews).",
     mockMeta: {
       ingredients: ["black beans", "tomatoes", "avocado", "lime", "tortillas", "onion"],
-      dietaryTags: ["Vegan", "Vegetarian", "Dairy-Free"],
+      dietaryTags: [DIET_VEGAN, DIET_VEGETARIAN, DIET_DAIRY_FREE],
       rating: 4.8,
       reviewCount: 340,
-      cookTime: "20 mins",
+      cookTime: COOK_20_MINS,
     },
   },
   {
@@ -345,7 +359,7 @@ const MOCK_RECIPE_CATALOG: WebSearchSnippet[] = [
       "One-pan roasted chicken thighs with crispy baby potatoes, broccoli florets, garlic, and olive oil. 35 mins. 4.8/5 (620 reviews).",
     mockMeta: {
       ingredients: ["chicken", "potatoes", "broccoli", "garlic", "olive oil"],
-      dietaryTags: ["Gluten-Free", "Dairy-Free", "High-Protein"],
+      dietaryTags: [DIET_GLUTEN_FREE, DIET_DAIRY_FREE, DIET_HIGH_PROTEIN],
       rating: 4.8,
       reviewCount: 620,
       cookTime: "35 mins",
@@ -377,8 +391,10 @@ function searchMockCatalog(
   const pool = dietFiltered.length >= 3 ? dietFiltered : scored;
 
   const ranked = pool
-    .sort((a, b) => {
-      if (b.overlap !== a.overlap) return b.overlap - a.overlap;
+    .toSorted((a, b) => {
+      if (b.overlap !== a.overlap) {
+        return b.overlap - a.overlap;
+      }
       return (b.item.mockMeta?.rating ?? 0) - (a.item.mockMeta?.rating ?? 0);
     })
     .slice(0, 8)
@@ -397,14 +413,14 @@ function searchMockCatalog(
       {
         title: `20-Minute Skillet with ${titleIngredients}`,
         url: `https://www.seriouseats.com/quick-skillet-${primary.join("-").replace(/\s+/g, "-")}`,
-        sourceDomain: "seriouseats.com",
+        sourceDomain: SERIOUS_EATS_DOMAIN,
         snippet: `A flexible weeknight sauté featuring ${primary.join(", ")} finished with olive oil, sea salt, and cracked black pepper. 20 mins. 4.8/5.`,
         mockMeta: {
           ingredients: [...primary, "olive oil", "salt"],
           dietaryTags: dietaryFilters,
           rating: 4.8,
           reviewCount: 184,
-          cookTime: "20 mins",
+          cookTime: COOK_20_MINS,
         },
       },
       {
@@ -417,7 +433,7 @@ function searchMockCatalog(
           dietaryTags: dietaryFilters,
           rating: 4.7,
           reviewCount: 129,
-          cookTime: "30 mins",
+          cookTime: COOK_30_MINS,
         },
       }
     );

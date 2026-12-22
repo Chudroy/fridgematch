@@ -11,6 +11,6 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error("Failed to seed database:", err);
+  logger.error({ err }, "Failed to seed database");
   process.exit(1);
 });

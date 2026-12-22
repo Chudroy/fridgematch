@@ -8,6 +8,8 @@ import {
 import { handleApiError } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 
+const SET_COOKIE_HEADER = "set-cookie";
+
 export const dynamic = "force-dynamic";
 
 /**
@@ -49,12 +51,12 @@ export async function POST(request: Request) {
 
     if (setCookies.length > 0) {
       for (const cookie of setCookies) {
-        response.headers.append("set-cookie", cookie);
+        response.headers.append(SET_COOKIE_HEADER, cookie);
       }
     } else {
-      const singleCookie = signInResponse.headers.get("set-cookie");
+      const singleCookie = signInResponse.headers.get(SET_COOKIE_HEADER);
       if (singleCookie) {
-        response.headers.set("set-cookie", singleCookie);
+        response.headers.set(SET_COOKIE_HEADER, singleCookie);
       }
     }
 

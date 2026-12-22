@@ -1,6 +1,13 @@
 import { NextResponse } from "next/server";
-import { searchRequestSchema, type SearchResponse } from "@/lib/types";
-import { normalizeSearchInput } from "@/lib/search/normalize";
+import {
+  searchRequestSchema,
+  type SearchResponse,
+  type SessionUser,
+} from "@/lib/types";
+import {
+  normalizeSearchInput,
+  type NormalizedQuery,
+} from "@/lib/search/normalize";
 import { getCachedSearch, setCachedSearch } from "@/lib/search/cache";
 import { searchWebRecipes } from "@/lib/search/web-search";
 import { extractAndRankRecipes } from "@/lib/search/extract-recipes";
@@ -19,69 +26,120 @@ import { logger } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
 
+function measureLatencyMs(startedAt: number): number {
+  return Math.max(1, Math.round((performance.now() - startedAt) * 100) / 100);
+}
+
+async function parseNormalizedSearch(request: Request): Promise<NormalizedQuery> {
+  let rawBody: unknown;
+  try {
+    rawBody = await request.json();
+  } catch {
+    throw new BadRequestError("Request body must be valid JSON.");
+  }
+
+  const parsed = searchRequestSchema.parse(rawBody);
+  const normalized = normalizeSearchInput(
+    parsed.ingredients,
+    parsed.dietaryFilters
+  );
+
+  if (normalized.ingredients.length === 0) {
+    throw new BadRequestError("Enter at least 1 valid ingredient.");
+  }
+
+  return normalized;
+}
+
+async function enforceAnonymousPolicy(
+  request: Request,
+  normalized: NormalizedQuery
+): Promise<SearchResponse["rateLimit"]> {
+  if (normalized.dietaryFilters.length > 0) {
+    throw new UnauthorizedError(
+      "Dietary filters require an account. Sign in for 5 free credits or click 'Try Sample Fridge'."
+    );
+  }
+
+  const clientIp = extractClientIp(request);
+  const status = await consumeAnonymousRateLimit(clientIp);
+  return {
+    limit: status.limit,
+    remaining: status.remaining,
+    resetAt: status.resetAt,
+  };
+}
+
+async function runLiveSearchWithCredits(
+  normalized: NormalizedQuery,
+  user: SessionUser | null
+) {
+  let creditsRemaining: number | null = null;
+  let creditDeducted = false;
+
+  if (user) {
+    creditsRemaining = await deductSearchCredit(user.id);
+    creditDeducted = true;
+  }
+
+  try {
+    const webSearchOutput = await searchWebRecipes(
+      normalized.ingredients,
+      normalized.dietaryFilters
+    );
+    const extractionOutput = await extractAndRankRecipes(
+      normalized.ingredients,
+      normalized.dietaryFilters,
+      webSearchOutput.results
+    );
+
+    return {
+      webSearchOutput,
+      extractionOutput,
+      creditsRemaining,
+      creditDeducted,
+    };
+  } catch (upstreamErr) {
+    if (user && creditDeducted) {
+      await refundSearchCredit(user.id);
+      logger.info(
+        { userId: user.id },
+        "Refunded search credit after upstream error"
+      );
+    }
+    throw upstreamErr;
+  }
+}
+
 export async function POST(request: Request) {
   const startedAt = performance.now();
 
   try {
-    let rawBody: unknown;
-    try {
-      rawBody = await request.json();
-    } catch {
-      throw new BadRequestError("Request body must be valid JSON.");
-    }
-
-    const parsed = searchRequestSchema.parse(rawBody);
-    const normalized = normalizeSearchInput(
-      parsed.ingredients,
-      parsed.dietaryFilters
-    );
-
-    if (normalized.ingredients.length === 0) {
-      throw new BadRequestError("Enter at least 1 valid ingredient.");
-    }
-
+    const normalized = await parseNormalizedSearch(request);
     const user = await getSessionUser(request.headers);
-
-    if (!user && normalized.dietaryFilters.length > 0) {
-      throw new UnauthorizedError(
-        "Dietary filters require an account. Sign in for 5 free credits or click 'Try Sample Fridge'."
-      );
-    }
-
-    let rateLimit: SearchResponse["rateLimit"] = null;
-    if (!user) {
-      const clientIp = extractClientIp(request);
-      const status = await consumeAnonymousRateLimit(clientIp);
-      rateLimit = {
-        limit: status.limit,
-        remaining: status.remaining,
-        resetAt: status.resetAt,
-      };
-    }
+    const rateLimit = user
+      ? null
+      : await enforceAnonymousPolicy(request, normalized);
 
     // 1. Check PostgreSQL 7-day search_cache
     const cached = await getCachedSearch(normalized.cacheKey);
     if (cached) {
-      const latencyMs = Math.max(
-        1,
-        Math.round((performance.now() - startedAt) * 100) / 100
-      );
-
+      const cacheLatencyMs = measureLatencyMs(startedAt);
       logger.info(
         {
           cacheHit: true,
           cacheKey: normalized.cacheKey,
-          latencyMs,
+          latencyMs: cacheLatencyMs,
           userId: user?.id ?? "anonymous",
           resultCount: cached.results.length,
         },
         "Served recipe search from Postgres cache"
       );
 
-      const response: SearchResponse = {
+      const cachedResponse: SearchResponse = {
         cacheKey: normalized.cacheKey,
         cacheHit: true,
-        latencyMs,
+        latencyMs: cacheLatencyMs,
         normalizedIngredients: normalized.ingredients,
         dietaryFilters: normalized.dietaryFilters,
         recipes: cached.results,
@@ -91,41 +149,18 @@ export async function POST(request: Request) {
         creditDeducted: false,
         rateLimit,
       };
-
-      return NextResponse.json(response, { status: 200 });
+      return NextResponse.json(cachedResponse, { status: 200 });
     }
 
-    // 2. Cache miss: deduct 1 credit atomically for authenticated users before calling external APIs
-    let creditsRemaining: number | null = null;
-    let creditDeducted = false;
+    // 2. Cache miss: deduct credit atomically and run live web + AI pipeline
+    const {
+      webSearchOutput,
+      extractionOutput,
+      creditsRemaining,
+      creditDeducted,
+    } = await runLiveSearchWithCredits(normalized, user);
 
-    if (user) {
-      creditsRemaining = await deductSearchCredit(user.id);
-      creditDeducted = true;
-    }
-
-    // 3. Live retrieval + schema-validated AI extraction
-    let webSearchOutput;
-    let extractionOutput;
-    try {
-      webSearchOutput = await searchWebRecipes(
-        normalized.ingredients,
-        normalized.dietaryFilters
-      );
-      extractionOutput = await extractAndRankRecipes(
-        normalized.ingredients,
-        normalized.dietaryFilters,
-        webSearchOutput.results
-      );
-    } catch (upstreamErr) {
-      if (user && creditDeducted) {
-        await refundSearchCredit(user.id);
-        logger.info({ userId: user.id }, "Refunded search credit after upstream error");
-      }
-      throw upstreamErr;
-    }
-
-    // 4. Write-through persistence to search_cache (7-day TTL)
+    // 3. Write-through persistence to search_cache (7-day TTL)
     await setCachedSearch({
       cacheKey: normalized.cacheKey,
       normalizedIngredients: normalized.ingredients,
@@ -135,16 +170,12 @@ export async function POST(request: Request) {
       aiProvider: extractionOutput.aiProvider,
     });
 
-    const latencyMs = Math.max(
-      1,
-      Math.round((performance.now() - startedAt) * 100) / 100
-    );
-
+    const liveLatencyMs = measureLatencyMs(startedAt);
     logger.info(
       {
         cacheHit: false,
         cacheKey: normalized.cacheKey,
-        latencyMs,
+        latencyMs: liveLatencyMs,
         provider: webSearchOutput.provider,
         aiProvider: extractionOutput.aiProvider,
         userId: user?.id ?? "anonymous",
@@ -154,10 +185,10 @@ export async function POST(request: Request) {
       "Completed live recipe search and cached results"
     );
 
-    const response: SearchResponse = {
+    const liveResponse: SearchResponse = {
       cacheKey: normalized.cacheKey,
       cacheHit: false,
-      latencyMs,
+      latencyMs: liveLatencyMs,
       normalizedIngredients: normalized.ingredients,
       dietaryFilters: normalized.dietaryFilters,
       recipes: extractionOutput.recipes,
@@ -167,8 +198,7 @@ export async function POST(request: Request) {
       creditDeducted,
       rateLimit,
     };
-
-    return NextResponse.json(response, { status: 200 });
+    return NextResponse.json(liveResponse, { status: 200 });
   } catch (err) {
     return handleApiError(err, { route: "POST /api/search" });
   }

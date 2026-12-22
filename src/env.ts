@@ -129,18 +129,22 @@ function parseEnv(): Env {
 
 export const env = parseEnv();
 
+function resolveSearchMode(parsedEnv: Env) {
+  if (parsedEnv.SEARCH_PROVIDER === "tavily" && parsedEnv.TAVILY_API_KEY) {
+    return "tavily" as const;
+  }
+  if (parsedEnv.SEARCH_PROVIDER === "serper" && parsedEnv.SERPER_API_KEY) {
+    return "serper" as const;
+  }
+  if (parsedEnv.SEARCH_PROVIDER === "brave" && parsedEnv.BRAVE_SEARCH_API_KEY) {
+    return "brave" as const;
+  }
+  return "mock" as const;
+}
+
 export const serviceModes = {
-  database: env.DATABASE_URL ? ("postgres" as const) : ("pglite-mock" as const),
-  search:
-    env.SEARCH_PROVIDER === "mock"
-      ? ("mock" as const)
-      : env.SEARCH_PROVIDER === "tavily" && env.TAVILY_API_KEY
-        ? ("tavily" as const)
-        : env.SEARCH_PROVIDER === "serper" && env.SERPER_API_KEY
-          ? ("serper" as const)
-          : env.SEARCH_PROVIDER === "brave" && env.BRAVE_SEARCH_API_KEY
-            ? ("brave" as const)
-            : ("mock" as const),
+  database: env.DATABASE_URL ? ("postgres" as const) : ("pglite-test" as const),
+  search: resolveSearchMode(env),
   ai: env.OPENAI_API_KEY ? ("openai" as const) : ("mock" as const),
   stripe: env.STRIPE_SECRET_KEY ? ("stripe" as const) : ("mock" as const),
   oauthGithub: Boolean(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET),

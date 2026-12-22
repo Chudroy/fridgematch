@@ -1,6 +1,6 @@
 "use client";
 
-import * as React from "react";
+import { useState } from "react";
 import { Check, Copy, CreditCard, ShieldCheck, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -28,8 +28,15 @@ export function UpgradeModal({
   currentCredits,
   onCreditsUpdated,
 }: UpgradeModalProps) {
-  const [loading, setLoading] = React.useState(false);
-  const [copied, setCopied] = React.useState(false);
+  const [loading, setLoading] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  let checkoutButtonLabel = "Simulate $5 Chef Pack Top-Up (+50 Credits)";
+  if (loading) {
+    checkoutButtonLabel = "Processing...";
+  } else if (stripeMode === "stripe") {
+    checkoutButtonLabel = "Continue to Stripe Checkout ($5)";
+  }
 
   const copyTestCard = async () => {
     try {
@@ -156,11 +163,7 @@ export function UpgradeModal({
             onClick={handleCheckout}
             className="w-full"
           >
-            {loading
-              ? "Processing..."
-              : stripeMode === "stripe"
-                ? "Continue to Stripe Checkout ($5)"
-                : "Simulate $5 Chef Pack Top-Up (+50 Credits)"}
+            {checkoutButtonLabel}
           </Button>
 
           <p className="flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground">

@@ -1,6 +1,12 @@
 "use client";
 
-import * as React from "react";
+import {
+  useCallback,
+  useRef,
+  useState,
+  type ClipboardEvent,
+  type KeyboardEvent,
+} from "react";
 import { X } from "lucide-react";
 
 const MAX_INGREDIENTS = 15;
@@ -12,29 +18,43 @@ interface IngredientTagInputProps {
   onSubmitShortcut?: () => void;
 }
 
+function getPlaceholder(count: number): string {
+  if (count === 0) {
+    return "spinach, chickpeas, tomatoes...";
+  }
+  if (count >= MAX_INGREDIENTS) {
+    return "Max 15 ingredients";
+  }
+  return "Add ingredient...";
+}
+
 export function IngredientTagInput({
   ingredients,
   onChange,
   disabled = false,
   onSubmitShortcut,
 }: IngredientTagInputProps) {
-  const [draft, setDraft] = React.useState("");
-  const inputRef = React.useRef<HTMLInputElement>(null);
+  const [draft, setDraft] = useState("");
+  const inputRef = useRef<HTMLInputElement>(null);
 
-  const addIngredients = React.useCallback(
+  const addIngredients = useCallback(
     (raw: string) => {
       const tokens = raw
         .split(",")
         .map((t) => t.trim().toLowerCase().replace(/\s+/g, " "))
         .filter((t) => t.length > 0 && t.length <= 40);
 
-      if (tokens.length === 0) return;
+      if (tokens.length === 0) {
+        return;
+      }
 
       const existing = new Set(ingredients.map((i) => i.toLowerCase()));
       const next = [...ingredients];
 
       for (const token of tokens) {
-        if (next.length >= MAX_INGREDIENTS) break;
+        if (next.length >= MAX_INGREDIENTS) {
+          break;
+        }
         if (!existing.has(token)) {
           existing.add(token);
           next.push(token);
@@ -51,22 +71,26 @@ export function IngredientTagInput({
     onChange(ingredients.filter((i) => i !== target));
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+  const handleEnterKey = (e: KeyboardEvent<HTMLInputElement>) => {
+    e.preventDefault();
+    if (draft.trim()) {
+      addIngredients(draft);
+      return;
+    }
+    if (ingredients.length > 0 && onSubmitShortcut) {
+      onSubmitShortcut();
+    }
+  };
+
+  const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter") {
-      e.preventDefault();
-      if (draft.trim()) {
-        addIngredients(draft);
-      } else if (ingredients.length > 0 && onSubmitShortcut) {
-        onSubmitShortcut();
-      }
+      handleEnterKey(e);
       return;
     }
 
-    if (e.key === "," || e.key === "Tab") {
-      if (draft.trim()) {
-        e.preventDefault();
-        addIngredients(draft);
-      }
+    if ((e.key === "," || e.key === "Tab") && draft.trim()) {
+      e.preventDefault();
+      addIngredients(draft);
       return;
     }
 
@@ -75,7 +99,7 @@ export function IngredientTagInput({
     }
   };
 
-  const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+  const handlePaste = (e: ClipboardEvent<HTMLInputElement>) => {
     const pasted = e.clipboardData.getData("text");
     if (pasted.includes(",")) {
       e.preventDefault();
@@ -84,10 +108,7 @@ export function IngredientTagInput({
   };
 
   return (
-    <div
-      onClick={() => inputRef.current?.focus()}
-      className="flex min-h-[48px] w-full flex-wrap items-center gap-1.5 rounded-md border bg-background px-3 py-2 transition-colors focus-within:border-foreground"
-    >
+    <div className="flex min-h-[48px] w-full flex-wrap items-center gap-1.5 rounded-md border bg-background px-3 py-2 transition-colors focus-within:border-foreground">
       {ingredients.map((item) => (
         <span
           key={item}
@@ -97,10 +118,7 @@ export function IngredientTagInput({
           <button
             type="button"
             disabled={disabled}
-            onClick={(e) => {
-              e.stopPropagation();
-              removeIngredient(item);
-            }}
+            onClick={() => removeIngredient(item)}
             aria-label={`Remove ${item}`}
             className="hover:opacity-70"
           >
@@ -118,15 +136,11 @@ export function IngredientTagInput({
         onKeyDown={handleKeyDown}
         onPaste={handlePaste}
         onBlur={() => {
-          if (draft.trim()) addIngredients(draft);
+          if (draft.trim()) {
+            addIngredients(draft);
+          }
         }}
-        placeholder={
-          ingredients.length === 0
-            ? "spinach, chickpeas, tomatoes..."
-            : ingredients.length >= MAX_INGREDIENTS
-              ? "Max 15 ingredients"
-              : "Add ingredient..."
-        }
+        placeholder={getPlaceholder(ingredients.length)}
         className="min-w-[160px] flex-1 bg-transparent py-0.5 text-sm outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed"
         aria-label="Add fridge ingredients"
       />

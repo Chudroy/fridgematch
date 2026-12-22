@@ -12,6 +12,8 @@ export const DIETARY_FILTERS = [
 
 export type DietaryFilter = (typeof DIETARY_FILTERS)[number];
 
+export type SearchProvider = "tavily" | "serper" | "brave" | "mock";
+
 export const dietaryFilterSchema = z.enum(DIETARY_FILTERS);
 
 export const recipeResultSchema = z.object({

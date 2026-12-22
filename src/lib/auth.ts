@@ -3,7 +3,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { magicLink } from "better-auth/plugins";
 import { db } from "@/db";
-import * as schema from "@/db/schema";
+import { schema } from "@/db/schema";
 import { env, runtimeSecrets, serviceModes } from "@/env";
 import { logger } from "@/lib/logger";
 
@@ -18,9 +18,13 @@ const mockMagicLinks =
 g.__fridgematchMockMagicLinks = mockMagicLinks;
 
 export function getLatestMockMagicLink(email: string): string | null {
-  if (!env.MOCK_MODE) return null;
+  if (!env.MOCK_MODE) {
+    return null;
+  }
   const entry = mockMagicLinks.get(email.toLowerCase());
-  if (!entry) return null;
+  if (!entry) {
+    return null;
+  }
   // Expire preview link after 10 minutes
   if (Date.now() - entry.createdAt > 10 * 60 * 1000) {
     mockMagicLinks.delete(email.toLowerCase());

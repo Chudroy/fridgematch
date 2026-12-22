@@ -1,5 +1,3 @@
-import fs from "fs";
-import path from "path";
 import { Pool } from "pg";
 import { drizzle as drizzlePg, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import { drizzle as drizzlePglite } from "drizzle-orm/pglite";
@@ -7,7 +5,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { sql } from "drizzle-orm";
 import { env } from "@/env";
 import { logger } from "@/lib/logger";
-import * as schema from "@/db/schema";
+import { schema } from "@/db/schema";
 
 export type AppDatabase = NodePgDatabase<typeof schema>;
 
@@ -136,19 +134,19 @@ export function getDb(): AppDatabase {
     return g.__fridgematchDb;
   }
 
-  // Local embedded Postgres (PGlite) used when DATABASE_URL is not provided in MOCK_MODE.
-  // Lazily initialized on first runtime access so build workers never contend on file locks.
+  // In-memory embedded Postgres (PGlite) is used ONLY when running Vitest without DATABASE_URL.
+  // Local dev and production both use PostgreSQL via DATABASE_URL (e.g. `pnpm db:up`).
+  if (env.NODE_ENV !== "test") {
+    throw new Error(
+      "DATABASE_URL is not configured. Start the local PostgreSQL container with `pnpm db:up` and set DATABASE_URL in .env.local."
+    );
+  }
+
   if (!g.__fridgematchPglite) {
-    if (env.NODE_ENV === "test") {
-      g.__fridgematchPglite = new PGlite();
-    } else {
-      const dataDir = path.join(process.cwd(), ".data", "fridgematch-pglite");
-      fs.mkdirSync(dataDir, { recursive: true });
-      g.__fridgematchPglite = new PGlite(dataDir);
-    }
+    g.__fridgematchPglite = new PGlite();
     logger.info(
-      { driver: "pglite", mode: env.NODE_ENV === "test" ? "memory" : "persisted" },
-      "Initialized local embedded PostgreSQL (PGlite) for mock mode"
+      { driver: "pglite", mode: "test-memory" },
+      "Initialized in-memory PostgreSQL (PGlite) for tests"
     );
   }
 
@@ -186,7 +184,7 @@ export async function ensureDbReady(): Promise<void> {
 export async function checkDbHealth(): Promise<{
   ok: boolean;
   latencyMs: number;
-  driver: "postgres" | "pglite-mock";
+  driver: "postgres" | "pglite-test";
 }> {
   const start = performance.now();
   await ensureDbReady();
@@ -195,6 +193,6 @@ export async function checkDbHealth(): Promise<{
   return {
     ok: true,
     latencyMs,
-    driver: env.DATABASE_URL ? "postgres" : "pglite-mock",
+    driver: env.DATABASE_URL ? "postgres" : "pglite-test",
   };
 }

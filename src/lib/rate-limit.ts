@@ -19,10 +19,14 @@ export function extractClientIp(request: Request): string {
   const forwarded = request.headers.get("x-forwarded-for");
   if (forwarded) {
     const first = forwarded.split(",")[0]?.trim();
-    if (first) return first;
+    if (first) {
+      return first;
+    }
   }
   const realIp = request.headers.get("x-real-ip")?.trim();
-  if (realIp) return realIp;
+  if (realIp) {
+    return realIp;
+  }
   return "127.0.0.1";
 }
 
@@ -66,8 +70,8 @@ export async function consumeAnonymousRateLimit(
 
   if (activeEntries.length >= ANON_SEARCH_LIMIT) {
     const oldest = activeEntries[0].windowTimestamp;
-    const resetAt = new Date(oldest.getTime() + RATE_LIMIT_WINDOW_MS);
-    throw new RateLimitError(resetAt, ANON_SEARCH_LIMIT);
+    const limitResetAt = new Date(oldest.getTime() + RATE_LIMIT_WINDOW_MS);
+    throw new RateLimitError(limitResetAt, ANON_SEARCH_LIMIT);
   }
 
   await db.insert(rateLimits).values({
