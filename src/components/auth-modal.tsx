@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { ExternalLink, Mail, Sparkles } from "lucide-react";
+import { ExternalLink, Mail } from "lucide-react";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
@@ -23,7 +23,6 @@ interface AuthModalProps {
   oauthGithub: boolean;
   oauthGoogle: boolean;
   onAuthSuccess: () => Promise<void>;
-  onTryDemo: () => Promise<void>;
 }
 
 function getEmailSubmitLabel(loading: boolean, mode: "signin" | "signup"): string {
@@ -285,7 +284,6 @@ export function AuthModal({
   oauthGithub,
   oauthGoogle,
   onAuthSuccess,
-  onTryDemo,
 }: AuthModalProps) {
   const [loading, setLoading] = useState(false);
 
@@ -316,20 +314,6 @@ export function AuthModal({
         </DialogHeader>
 
         <div className="space-y-4">
-          <Button
-            type="button"
-            variant="outline"
-            disabled={loading}
-            onClick={async () => {
-              onOpenChange(false);
-              await onTryDemo();
-            }}
-            className="w-full justify-center gap-2"
-          >
-            <Sparkles className="h-4 w-4" />
-            Skip Signup — Try Sample Fridge (1-Click Demo)
-          </Button>
-
           <SocialAuthButtons
             oauthGithub={oauthGithub}
             oauthGoogle={oauthGoogle}
@@ -337,11 +321,13 @@ export function AuthModal({
             onSocial={handleSocial}
           />
 
-          <div className="relative flex items-center py-1">
-            <Separator className="flex-1" />
-            <span className="px-2 text-xs text-muted-foreground">or</span>
-            <Separator className="flex-1" />
-          </div>
+          {(oauthGithub || oauthGoogle) && (
+            <div className="relative flex items-center py-1">
+              <Separator className="flex-1" />
+              <span className="px-2 text-xs text-muted-foreground">or</span>
+              <Separator className="flex-1" />
+            </div>
+          )}
 
           <Tabs defaultValue="email" className="w-full">
             <TabsList className="grid w-full grid-cols-2">

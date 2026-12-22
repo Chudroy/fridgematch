@@ -1,13 +1,12 @@
 import crypto from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { POST as postDemo } from "@/app/api/demo/route";
 import {
   DELETE as deleteSavedByQuery,
   GET as getSaved,
   POST as postSaved,
 } from "@/app/api/recipes/saved/route";
 import { DELETE as deleteSavedById } from "@/app/api/recipes/saved/[id]/route";
-import { extractCookieHeader } from "./test-helpers";
+import { createAuthenticatedTestUser } from "./test-helpers";
 
 describe("Saved Recipes API integration", () => {
   it("requires authentication for GET, POST, and DELETE", async () => {
@@ -42,10 +41,7 @@ describe("Saved Recipes API integration", () => {
   });
 
   it("supports creating, listing, preventing duplicates, and deleting saved recipes", async () => {
-    const demoRes = await postDemo(
-      new Request("http://localhost:3000/api/demo", { method: "POST" })
-    );
-    const cookieHeader = extractCookieHeader(demoRes);
+    const { cookieHeader } = await createAuthenticatedTestUser("saved");
     const recipeUrl = `https://example.com/recipes/${crypto.randomUUID()}`;
 
     // Invalid JSON -> 400

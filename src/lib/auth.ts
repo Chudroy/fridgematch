@@ -75,12 +75,6 @@ export const auth = betterAuth({
         defaultValue: 5,
         input: false,
       },
-      isDemo: {
-        type: "boolean",
-        required: false,
-        defaultValue: false,
-        input: false,
-      },
     },
   },
   plugins: [

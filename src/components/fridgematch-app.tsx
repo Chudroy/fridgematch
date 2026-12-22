@@ -22,6 +22,17 @@ import { AuthModal } from "@/components/auth-modal";
 
 const SAVED_RECIPES_ENDPOINT = "/api/recipes/saved";
 
+const SAMPLE_FRIDGES = [
+  {
+    label: "spinach, chickpeas, tomatoes",
+    ingredients: ["spinach", "chickpeas", "tomatoes", "garlic", "olive oil"],
+  },
+  {
+    label: "chicken, broccoli, potatoes",
+    ingredients: ["chicken", "broccoli", "potatoes", "garlic", "olive oil"],
+  },
+] as const;
+
 interface MeResponse {
   user: SessionUser | null;
   mockMode: boolean;
@@ -282,25 +293,44 @@ function DietaryFilterChips({
   );
 }
 
+function SampleFridgePresets({
+  searching,
+  onSelectPreset,
+}: {
+  searching: boolean;
+  onSelectPreset: (presetIngredients: readonly string[]) => void;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-2 pt-1 text-xs text-muted-foreground">
+      <span>Try:</span>
+      {SAMPLE_FRIDGES.map((preset) => (
+        <button
+          key={preset.label}
+          type="button"
+          disabled={searching}
+          onClick={() => onSelectPreset(preset.ingredients)}
+          className="rounded border border-border px-2 py-0.5 transition-colors hover:border-foreground hover:text-foreground disabled:opacity-50"
+        >
+          {preset.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function SearchToolbar({
-  isLanding,
   hasIngredients,
   filterCount,
   filtersOpen,
   searching,
-  demoLoading,
   onToggleFiltersOpen,
-  onTrySampleFridge,
   onClear,
 }: {
-  isLanding: boolean;
   hasIngredients: boolean;
   filterCount: number;
   filtersOpen: boolean;
   searching: boolean;
-  demoLoading: boolean;
   onToggleFiltersOpen: () => void;
-  onTrySampleFridge: () => void;
   onClear: () => void;
 }) {
   const filtersHighlighted = filtersOpen || filterCount > 0;
@@ -320,17 +350,6 @@ function SearchToolbar({
           Filters{filterSuffix}
         </button>
 
-        {isLanding && (
-          <button
-            type="button"
-            disabled={demoLoading || searching}
-            onClick={onTrySampleFridge}
-            className="transition-colors hover:text-foreground disabled:opacity-50"
-          >
-            {demoLoading ? "Loading..." : "Try sample"}
-          </button>
-        )}
-
         {hasIngredients && (
           <button
             type="button"
@@ -343,11 +362,7 @@ function SearchToolbar({
         )}
       </div>
 
-      <Button
-        type="submit"
-        size="sm"
-        disabled={searching || !hasIngredients}
-      >
+      <Button type="submit" size="sm" disabled={searching || !hasIngredients}>
         {searching ? "Searching..." : "Search"}
       </Button>
     </div>
@@ -360,12 +375,11 @@ function SearchConsoleSection({
   dietaryFilters,
   filtersOpen,
   searching,
-  demoLoading,
   searchError,
   onIngredientsChange,
   onToggleFiltersOpen,
   onToggleDietary,
-  onTrySampleFridge,
+  onSelectPreset,
   onClear,
   onSubmit,
   onOpenAuth,
@@ -376,12 +390,11 @@ function SearchConsoleSection({
   dietaryFilters: DietaryFilter[];
   filtersOpen: boolean;
   searching: boolean;
-  demoLoading: boolean;
   searchError: SearchErrorState | null;
   onIngredientsChange: (next: string[]) => void;
   onToggleFiltersOpen: () => void;
   onToggleDietary: (filter: DietaryFilter) => void;
-  onTrySampleFridge: () => void;
+  onSelectPreset: (presetIngredients: readonly string[]) => void;
   onClear: () => void;
   onSubmit: () => void;
   onOpenAuth: () => void;
@@ -410,14 +423,11 @@ function SearchConsoleSection({
         />
 
         <SearchToolbar
-          isLanding={isLanding}
           hasIngredients={ingredients.length > 0}
           filterCount={dietaryFilters.length}
           filtersOpen={filtersOpen}
           searching={searching}
-          demoLoading={demoLoading}
           onToggleFiltersOpen={onToggleFiltersOpen}
-          onTrySampleFridge={onTrySampleFridge}
           onClear={onClear}
         />
 
@@ -425,6 +435,13 @@ function SearchConsoleSection({
           <DietaryFilterChips
             dietaryFilters={dietaryFilters}
             onToggleDietary={onToggleDietary}
+          />
+        )}
+
+        {isLanding && (
+          <SampleFridgePresets
+            searching={searching}
+            onSelectPreset={onSelectPreset}
           />
         )}
       </form>
@@ -496,7 +513,6 @@ export function FridgeMatchApp() {
   const [view, setView] = useState<"search" | "saved">("search");
 
   const [searching, setSearching] = useState(false);
-  const [demoLoading, setDemoLoading] = useState(false);
   const [searchResponse, setSearchResponse] = useState<SearchResponse | null>(
     null
   );
@@ -619,39 +635,10 @@ export function FridgeMatchApp() {
     []
   );
 
-  const handleTrySampleFridge = async () => {
-    setDemoLoading(true);
-    setSearchError(null);
-    try {
-      const res = await fetch("/api/demo", { method: "POST" });
-      const data = await res.json();
-      if (!res.ok) {
-        toast.error(data.error?.message ?? "Could not start demo.");
-        return;
-      }
-
-      const sampleIngredients: string[] = data.sampleIngredients ?? [
-        "spinach",
-        "chickpeas",
-        "tomatoes",
-        "garlic",
-        "olive oil",
-      ];
-      const sampleFilters: DietaryFilter[] = data.sampleDietaryFilters ?? [
-        "Vegan",
-      ];
-
-      setUser(data.user);
-      setIngredients(sampleIngredients);
-      setDietaryFilters(sampleFilters);
-
-      await fetchSavedRecipes();
-      await executeSearch(sampleIngredients, sampleFilters);
-    } catch {
-      toast.error("Failed to start demo.");
-    } finally {
-      setDemoLoading(false);
-    }
+  const handleSelectPreset = (presetIngredients: readonly string[]) => {
+    const nextIngredients = [...presetIngredients];
+    setIngredients(nextIngredients);
+    void executeSearch(nextIngredients, dietaryFilters);
   };
 
   const handleToggleDietary = (filter: DietaryFilter) => {
@@ -776,12 +763,11 @@ export function FridgeMatchApp() {
               dietaryFilters={dietaryFilters}
               filtersOpen={filtersOpen}
               searching={searching}
-              demoLoading={demoLoading}
               searchError={searchError}
               onIngredientsChange={setIngredients}
               onToggleFiltersOpen={() => setFiltersOpen((prev) => !prev)}
               onToggleDietary={handleToggleDietary}
-              onTrySampleFridge={() => void handleTrySampleFridge()}
+              onSelectPreset={handleSelectPreset}
               onClear={() => {
                 setIngredients([]);
                 setDietaryFilters([]);
@@ -811,7 +797,6 @@ export function FridgeMatchApp() {
         onAuthSuccess={async () => {
           await refreshMe();
         }}
-        onTryDemo={handleTrySampleFridge}
       />
 
       {user && (

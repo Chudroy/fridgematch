@@ -1,13 +1,12 @@
 import crypto from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
-import { db, ensureDbReady } from "@/db";
+import { db } from "@/db";
 import { users } from "@/db/schema";
-import { POST as postDemo } from "@/app/api/demo/route";
 import { POST as postSearch } from "@/app/api/search/route";
 import * as webSearchModule from "@/lib/search/web-search";
 import { UpstreamServiceError } from "@/lib/errors";
-import { extractCookieHeader } from "./test-helpers";
+import { createAuthenticatedTestUser } from "./test-helpers";
 
 describe("POST /api/search integration", () => {
   it("rejects malformed JSON and invalid ingredient payloads with 400", async () => {
@@ -120,14 +119,7 @@ describe("POST /api/search integration", () => {
   });
 
   it("deducts 1 credit on cache miss, charges 0 on cache hit, refunds on upstream failure, and returns 402 at 0 credits", async () => {
-    await ensureDbReady();
-    const demoRes = await postDemo(
-      new Request("http://localhost:3000/api/demo", { method: "POST" })
-    );
-    const demoBody = await demoRes.json();
-    const cookieHeader = extractCookieHeader(demoRes);
-    const userId: string = demoBody.user.id;
-    const initialCredits: number = demoBody.user.credits;
+    const user = await createAuthenticatedTestUser("search");
     const uniqueIng = `fennel${crypto.randomUUID().slice(0, 6)}`;
 
     // 1. Live search (cache miss) -> deducts 1 credit
@@ -136,7 +128,7 @@ describe("POST /api/search integration", () => {
         method: "POST",
         headers: {
           "content-type": "application/json",
-          cookie: cookieHeader,
+          cookie: user.cookieHeader,
         },
         body: JSON.stringify({
           ingredients: [uniqueIng, "lemon"],
@@ -148,7 +140,7 @@ describe("POST /api/search integration", () => {
     expect(liveRes.status).toBe(200);
     expect(liveBody.cacheHit).toBe(false);
     expect(liveBody.creditDeducted).toBe(true);
-    expect(liveBody.creditsRemaining).toBe(initialCredits - 1);
+    expect(liveBody.creditsRemaining).toBe(user.credits - 1);
 
     // 2. Cached repeat -> 0 credits deducted
     const cachedRes = await postSearch(
@@ -156,7 +148,7 @@ describe("POST /api/search integration", () => {
         method: "POST",
         headers: {
           "content-type": "application/json",
-          cookie: cookieHeader,
+          cookie: user.cookieHeader,
         },
         body: JSON.stringify({
           ingredients: ["lemon", uniqueIng],
@@ -168,7 +160,7 @@ describe("POST /api/search integration", () => {
     expect(cachedRes.status).toBe(200);
     expect(cachedBody.cacheHit).toBe(true);
     expect(cachedBody.creditDeducted).toBe(false);
-    expect(cachedBody.creditsRemaining).toBe(initialCredits - 1);
+    expect(cachedBody.creditsRemaining).toBe(user.credits - 1);
 
     // 3. Upstream failure -> refunds deducted credit
     const spy = vi
@@ -180,7 +172,7 @@ describe("POST /api/search integration", () => {
         method: "POST",
         headers: {
           "content-type": "application/json",
-          cookie: cookieHeader,
+          cookie: user.cookieHeader,
         },
         body: JSON.stringify({
           ingredients: [`artichoke${crypto.randomUUID().slice(0, 6)}`],
@@ -193,17 +185,17 @@ describe("POST /api/search integration", () => {
     const [afterRefund] = await db
       .select({ credits: users.credits })
       .from(users)
-      .where(eq(users.id, userId));
-    expect(afterRefund.credits).toBe(initialCredits - 1);
+      .where(eq(users.id, user.userId));
+    expect(afterRefund.credits).toBe(user.credits - 1);
 
     // 4. Zero credits -> 402 Payment Required on cache miss
-    await db.update(users).set({ credits: 0 }).where(eq(users.id, userId));
+    await db.update(users).set({ credits: 0 }).where(eq(users.id, user.userId));
     const emptyCreditRes = await postSearch(
       new Request("http://localhost:3000/api/search", {
         method: "POST",
         headers: {
           "content-type": "application/json",
-          cookie: cookieHeader,
+          cookie: user.cookieHeader,
         },
         body: JSON.stringify({
           ingredients: [`turnip${crypto.randomUUID().slice(0, 6)}`],
@@ -212,11 +204,5 @@ describe("POST /api/search integration", () => {
     );
     expect(emptyCreditRes.status).toBe(402);
     expect((await emptyCreditRes.json()).error.code).toBe("INSUFFICIENT_CREDITS");
-
-    // Restore demo credits so other tests remain unaffected
-    await db
-      .update(users)
-      .set({ credits: initialCredits })
-      .where(eq(users.id, userId));
   });
 });

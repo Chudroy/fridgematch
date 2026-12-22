@@ -6,10 +6,9 @@ import { db, ensureDbReady } from "@/db";
 import { users } from "@/db/schema";
 import { env } from "@/env";
 import * as stripeLib from "@/lib/stripe";
-import { POST as postDemo } from "@/app/api/demo/route";
 import { POST as postCheckout } from "@/app/api/checkout/route";
 import { POST as postWebhook } from "@/app/api/webhooks/stripe/route";
-import { extractCookieHeader } from "./test-helpers";
+import { createAuthenticatedTestUser } from "./test-helpers";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -22,17 +21,12 @@ describe("Billing, Checkout, and Stripe Webhook API integration", () => {
     );
     expect(unauth.status).toBe(401);
 
-    const demoRes = await postDemo(
-      new Request("http://localhost:3000/api/demo", { method: "POST" })
-    );
-    const demoBody = await demoRes.json();
-    const cookieHeader = extractCookieHeader(demoRes);
-    const beforeCredits: number = demoBody.user.credits;
+    const user = await createAuthenticatedTestUser("billing");
 
     const checkoutRes = await postCheckout(
       new Request("http://localhost:3000/api/checkout", {
         method: "POST",
-        headers: { cookie: cookieHeader },
+        headers: { cookie: user.cookieHeader },
       })
     );
     const checkoutBody = await checkoutRes.json();
@@ -42,7 +36,7 @@ describe("Billing, Checkout, and Stripe Webhook API integration", () => {
     expect(checkoutBody.fulfilled).toBe(true);
     expect(checkoutBody.creditsAdded).toBe(stripeLib.CHEF_PACK.credits);
     expect(checkoutBody.creditsRemaining).toBe(
-      beforeCredits + stripeLib.CHEF_PACK.credits
+      user.credits + stripeLib.CHEF_PACK.credits
     );
   });
 

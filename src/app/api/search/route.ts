@@ -57,7 +57,7 @@ async function enforceAnonymousPolicy(
 ): Promise<SearchResponse["rateLimit"]> {
   if (normalized.dietaryFilters.length > 0) {
     throw new UnauthorizedError(
-      "Dietary filters require an account. Sign in for 5 free credits or click 'Try Sample Fridge'."
+      "Dietary filters require an account. Sign in for 5 free credits."
     );
   }
 

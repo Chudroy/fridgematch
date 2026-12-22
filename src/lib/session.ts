@@ -23,7 +23,6 @@ export async function getSessionUser(
       email: users.email,
       image: users.image,
       credits: users.credits,
-      isDemo: users.isDemo,
     })
     .from(users)
     .where(eq(users.id, session.user.id))

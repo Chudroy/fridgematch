@@ -14,7 +14,6 @@ export default defineConfig({
       exclude: [
         "src/**/*.test.ts",
         "src/**/__tests__/**",
-        "src/db/seed.ts",
         "src/lib/auth-client.ts",
         "src/lib/utils.ts",
         "src/components/**",

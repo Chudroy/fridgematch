@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { GET as getHealth } from "@/app/api/health/route";
 import { GET as getMe } from "@/app/api/me/route";
-import { POST as postDemo } from "@/app/api/demo/route";
 import { GET as getMockMagicLink } from "@/app/api/auth/mock-magic-link/route";
-import { extractCookieHeader } from "./test-helpers";
+import { createAuthenticatedTestUser } from "./test-helpers";
 
 describe("Health, Me, and Auth utility API integration", () => {
   it("GET /api/health returns 200 with connected database metadata", async () => {
@@ -32,24 +31,21 @@ describe("Health, Me, and Auth utility API integration", () => {
       remaining: 3,
     });
 
-    const demoRes = await postDemo(
-      new Request("http://localhost:3000/api/demo", { method: "POST" })
-    );
-    expect(demoRes.status).toBe(200);
-    const cookieHeader = extractCookieHeader(demoRes);
-    expect(cookieHeader).toBeTruthy();
+    const user = await createAuthenticatedTestUser("me");
+    expect(user.cookieHeader).toBeTruthy();
 
     const authRes = await getMe(
       new Request("http://localhost:3000/api/me", {
-        headers: { cookie: cookieHeader },
+        headers: { cookie: user.cookieHeader },
       })
     );
     const authBody = await authRes.json();
 
     expect(authRes.status).toBe(200);
     expect(authBody.user).toMatchObject({
-      email: "demo@fridgematch.app",
-      isDemo: true,
+      id: user.userId,
+      email: user.email,
+      credits: 5,
     });
     expect(authBody.rateLimit).toBeNull();
   });

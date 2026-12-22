@@ -103,5 +103,4 @@ export interface SessionUser {
   email: string;
   image: string | null;
   credits: number;
-  isDemo: boolean;
 }

@@ -23,7 +23,6 @@
     "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
-    "db:seed": "node --env-file-if-exists=.env.local --import tsx src/db/seed.ts",
     "stripe:listen": "docker compose --env-file .env.local --profile stripe up stripe-cli",
     "sonar:up": "docker compose --profile sonar up -d --wait",
     "sonar:down": "docker compose --profile sonar down",
