@@ -40,7 +40,6 @@ const envSchema = z
     // Stripe
     STRIPE_SECRET_KEY: optionalString,
     STRIPE_WEBHOOK_SECRET: optionalString,
-    NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: optionalString,
 
     // Rate limiting & logging
     RATE_LIMIT_SALT: optionalString,

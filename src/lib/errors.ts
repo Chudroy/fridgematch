@@ -34,12 +34,6 @@ export class UnauthorizedError extends AppError {
   }
 }
 
-export class ForbiddenError extends AppError {
-  constructor(message = "You do not have permission to perform this action.") {
-    super(message, 403, "FORBIDDEN");
-  }
-}
-
 export class PaymentRequiredError extends AppError {
   constructor(
     message = "You are out of search credits. Top up with the Chef Pack to continue."

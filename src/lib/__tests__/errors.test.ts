@@ -4,7 +4,6 @@ import {
   AppError,
   BadRequestError,
   ConflictError,
-  ForbiddenError,
   NotFoundError,
   PaymentRequiredError,
   RateLimitError,
@@ -28,10 +27,6 @@ describe("AppError hierarchy", () => {
     expect(new UnauthorizedError()).toMatchObject({
       statusCode: 401,
       code: "UNAUTHORIZED",
-    });
-    expect(new ForbiddenError()).toMatchObject({
-      statusCode: 403,
-      code: "FORBIDDEN",
     });
     expect(new PaymentRequiredError()).toMatchObject({
       statusCode: 402,

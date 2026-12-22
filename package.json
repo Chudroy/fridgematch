@@ -33,7 +33,6 @@
   "dependencies": {
     "@ai-sdk/openai": "^4.0.140",
     "@base-ui/react": "^1.9.0",
-    "@electric-sql/pglite": "^0.6.3",
     "ai": "^7.1.14",
     "better-auth": "^1.7.30",
     "class-variance-authority": "^0.7.1",
@@ -50,6 +49,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
