@@ -222,7 +222,7 @@
           <span class="qa-card-chevron">SHOW</span>
         </button>
         <div class="qa-card-a">
-          <p>SQLite has different SQL dialects (no native <code>jsonb</code>, different timestamp handling, different constraint error codes), and mocking Drizzle with <code>vi.fn()</code> doesn't test SQL logic at all. Local dev runs real <strong>PostgreSQL 19</strong> in Docker Compose (<code>pnpm db:up</code>) so you can inspect tables in DBeaver or Drizzle Studio, while Vitest uses in-memory PGlite (Postgres compiled to WASM) so <code>src/lib/__tests__/core.test.ts</code> tests real <code>ON CONFLICT DO NOTHING</code>, <code>jsonb</code> columns, transactions, and row-level credit updates quickly without touching the dev database.</p>
+          <p>SQLite has different SQL dialects (no native <code>jsonb</code>, different timestamp handling, different constraint error codes), and mocking Drizzle with <code>vi.fn()</code> doesn't test SQL logic at all. Local dev runs real <strong>PostgreSQL 19</strong> in Docker Compose (<code>pnpm db:up</code>) so you can inspect tables in DBeaver or Drizzle Studio, while Vitest uses in-memory PGlite (Postgres compiled to WASM) initialized via real Drizzle migrations so tests under <code>src/lib/__tests__/</code> and <code>src/app/api/__tests__/</code> exercise real <code>ON CONFLICT DO NOTHING</code>, <code>jsonb</code> columns, transactions, and row-level credit updates quickly without touching the dev database.</p>
         </div>
       </div>
 

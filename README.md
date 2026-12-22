@@ -38,7 +38,7 @@ See [documentation/roadmaps/production-integration-roadmap.md](documentation/roa
    - `BETTER_AUTH_SECRET` (`openssl rand -base64 32`) and `BETTER_AUTH_URL`
    - `OPENAI_API_KEY` (and optional `OPENAI_MODEL`, default `gpt-4o-mini`)
    - `SEARCH_PROVIDER` (`tavily` | `serper` | `brave`) + corresponding API key
-   - `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`
+   - `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`
    - `RATE_LIMIT_SALT` (random string)
    - Optional OAuth: `GITHUB_CLIENT_ID`/`SECRET`, `GOOGLE_CLIENT_ID`/`SECRET`
 3. Push schema & seed demo user:
@@ -70,3 +70,10 @@ See [documentation/roadmaps/production-integration-roadmap.md](documentation/roa
 - `pnpm db:migrate` — Apply Drizzle migrations to Postgres
 - `pnpm db:studio` — Open Drizzle Studio browser GUI
 - `pnpm db:seed` — Seed the demo user
+
+## Documentation & Diagrams
+
+- [Interactive Architecture Guide](documentation/guide/index.html)
+- [System Architecture Diagram](documentation/diagrams/fridgematch-architecture.html)
+- [Stripe Payment Sequence Diagram](documentation/diagrams/stripe-payment-sequence.html)
+- [Production Integration Roadmap](documentation/roadmaps/production-integration-roadmap.md)
