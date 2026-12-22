@@ -1,15 +1,34 @@
-import { generateObject } from "ai";
+import { generateText, Output } from "ai";
 import { createOpenAI } from "@ai-sdk/openai";
+import { z } from "zod";
 import { env, serviceModes } from "@/env";
 import { logger } from "@/lib/logger";
 import { UpstreamServiceError } from "@/lib/errors";
 import {
-  extractedRecipesSchema,
   type DietaryFilter,
   type RecipeResult,
 } from "@/lib/types";
 import type { WebSearchSnippet } from "@/lib/search/web-search";
 import { extractDomain } from "@/lib/search/normalize";
+
+// OpenAI Structured Outputs rejects JSON Schema `"format": "uri"` (from z.string().url())
+// and requires every property to be listed in `required` (use `.nullable()`, not `.optional()`).
+// URL authenticity is enforced deterministically via `allowedUrls.has(recipe.url)` below.
+const aiExtractedRecipesSchema = z.object({
+  recipes: z.array(
+    z.object({
+      title: z.string(),
+      url: z.string(),
+      sourceDomain: z.string(),
+      rating: z.number().nullable(),
+      reviewCount: z.number().int().nullable(),
+      cookTime: z.string().nullable(),
+      matchedIngredients: z.array(z.string()),
+      missingIngredients: z.array(z.string()),
+      summary: z.string().nullable(),
+    })
+  ),
+});
 
 export interface ExtractionOutput {
   aiProvider: "openai" | "mock";
@@ -115,9 +134,9 @@ export async function extractAndRankRecipes(
     .join("\n\n");
 
   try {
-    const { object } = await generateObject({
+    const { output } = await generateText({
       model: openai(env.OPENAI_MODEL),
-      schema: extractedRecipesSchema,
+      output: Output.object({ schema: aiExtractedRecipesSchema }),
       system: [
         "You are FridgeMatch's structured recipe extraction engine.",
         "Your job is to extract real recipes STRICTLY from the provided web search snippets.",
@@ -138,17 +157,24 @@ export async function extractAndRankRecipes(
     });
 
     // Strict hallucination guard: drop any URL not present verbatim in the search snippets
-    const verified = object.recipes
+    const verified: RecipeResult[] = output.recipes
       .filter((recipe) => allowedUrls.has(recipe.url))
       .map((recipe) => ({
-        ...recipe,
+        title: recipe.title,
+        url: recipe.url,
         sourceDomain: extractDomain(recipe.url),
+        rating: recipe.rating,
+        reviewCount: recipe.reviewCount,
+        cookTime: recipe.cookTime,
+        matchedIngredients: recipe.matchedIngredients,
+        missingIngredients: recipe.missingIngredients,
+        ...(recipe.summary ? { summary: recipe.summary } : {}),
       }));
 
-    if (verified.length < object.recipes.length) {
+    if (verified.length < output.recipes.length) {
       logger.warn(
         {
-          returned: object.recipes.length,
+          returned: output.recipes.length,
           verified: verified.length,
         },
         "Filtered out unverified recipe URLs from LLM output"
@@ -160,7 +186,7 @@ export async function extractAndRankRecipes(
       recipes: rankRecipes(verified),
     };
   } catch (err) {
-    logger.error({ err }, "Vercel AI SDK generateObject failed");
+    logger.error({ err }, "Vercel AI SDK extraction failed");
     throw new UpstreamServiceError("AI Extraction");
   }
 }

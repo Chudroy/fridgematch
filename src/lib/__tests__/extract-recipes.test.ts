@@ -4,10 +4,13 @@ import type { WebSearchSnippet } from "@/lib/search/web-search";
 import { UpstreamServiceError } from "@/lib/errors";
 
 vi.mock("ai", () => ({
-  generateObject: vi.fn(),
+  generateText: vi.fn(),
+  Output: {
+    object: vi.fn((opts: unknown) => opts),
+  },
 }));
 
-import { generateObject } from "ai";
+import { generateText } from "ai";
 import { serviceModes } from "@/env";
 import {
   extractAndRankRecipes,
@@ -145,30 +148,34 @@ describe("extractAndRankRecipes", () => {
     ];
 
     try {
-      vi.mocked(generateObject).mockResolvedValueOnce({
-        object: {
+      vi.mocked(generateText).mockResolvedValueOnce({
+        output: {
           recipes: [
             {
               title: "Real Recipe",
               url: "https://www.seriouseats.com/real-recipe",
               sourceDomain: "wrong-domain.com",
               rating: 4.8,
+              reviewCount: null,
               cookTime: "20 mins",
               matchedIngredients: ["eggs"],
               missingIngredients: [],
+              summary: null,
             },
             {
               title: "Hallucinated Recipe",
               url: "https://invented.example.com/fake",
               sourceDomain: "invented.example.com",
               rating: 5.0,
+              reviewCount: null,
               cookTime: "10 mins",
               matchedIngredients: ["eggs"],
               missingIngredients: [],
+              summary: null,
             },
           ],
         },
-      } as unknown as Awaited<ReturnType<typeof generateObject>>);
+      } as unknown as Awaited<ReturnType<typeof generateText>>);
 
       const result = await extractAndRankRecipes(["eggs"], ["Keto"], snippets);
       expect(result.aiProvider).toBe("openai");
@@ -178,7 +185,7 @@ describe("extractAndRankRecipes", () => {
       );
       expect(result.recipes[0].sourceDomain).toBe("seriouseats.com");
 
-      vi.mocked(generateObject).mockRejectedValueOnce(new Error("API timeout"));
+      vi.mocked(generateText).mockRejectedValueOnce(new Error("API timeout"));
       await expect(
         extractAndRankRecipes(["eggs"], [], snippets)
       ).rejects.toBeInstanceOf(UpstreamServiceError);
