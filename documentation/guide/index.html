@@ -71,9 +71,9 @@
           <text x="312" y="251" fill="#e6ebf5" font-size="11.5" font-weight="700" text-anchor="middle">/api/recipes/saved</text>
           <text x="312" y="267" fill="#98a2b8" font-size="9.5" text-anchor="middle">Authenticated CRUD Bookmarks</text>
 
-          <!-- Postgres / PGlite -->
+          <!-- PostgreSQL -->
           <rect x="485" y="34" width="185" height="242" rx="8" fill="#171b24" stroke="#34d399" stroke-width="1.8" />
-          <text x="577" y="58" fill="#34d399" font-size="12" font-weight="700" text-anchor="middle">PostgreSQL / PGlite</text>
+          <text x="577" y="58" fill="#34d399" font-size="12" font-weight="700" text-anchor="middle">PostgreSQL 19</text>
           <text x="577" y="74" fill="#98a2b8" font-size="9.5" text-anchor="middle">Drizzle ORM (8 tables)</text>
           <line x1="500" y1="84" x2="655" y2="84" stroke="#252b38" />
           <text x="502" y="105" fill="#e6ebf5" font-size="10.5">• search_cache (SHA-256)</text>
@@ -207,9 +207,9 @@
         <div class="card">
           <h3>Local Mock Mode (<code>MOCK_MODE=true</code>)</h3>
           <ul>
-            <li>If <code>DATABASE_URL</code> is unset, <code>getDb()</code> lazily initializes <strong>PGlite</strong> (real embedded Postgres compiled to WebAssembly) persisted in <code>.data/fridgematch-pglite</code> (or in-memory during Vitest).</li>
-            <li><code>ensureDbReady()</code> runs the exact same PostgreSQL DDL (<code>LOCAL_DDL</code>) once per process.</li>
-            <li>All Drizzle queries, unique indexes, <code>ON CONFLICT DO NOTHING</code>, and <code>db.transaction()</code> blocks execute against real PostgreSQL semantics.</li>
+            <li>Local dev runs <strong>PostgreSQL 19</strong> in Docker Compose (<code>docker-compose.yml</code>, started with <code>pnpm db:up</code>) and connects via <code>DATABASE_URL</code> and <code>pg.Pool</code>—inspectable anytime in DBeaver or <code>pnpm db:studio</code>.</li>
+            <li>Migrations live in <code>drizzle/</code> and are applied with <code>pnpm db:migrate</code>; demo data is seeded with <code>pnpm db:seed</code>.</li>
+            <li>In-memory <strong>PGlite</strong> is used strictly when running Vitest (<code>NODE_ENV === "test"</code>) without <code>DATABASE_URL</code>, so unit tests run real PostgreSQL semantics without touching the dev container.</li>
           </ul>
         </div>
       </div>
@@ -223,23 +223,25 @@
   <span class="kw">if</span> (g.__fridgematchDb) <span class="kw">return</span> g.__fridgematchDb;
 
   <span class="kw">if</span> (env.DATABASE_URL) {
-    <span class="cm">// Production / remote PostgreSQL via node-postgres Pool</span>
+    <span class="cm">// Dev (Docker Compose PostgreSQL 19) &amp; production via node-postgres Pool</span>
     <span class="kw">const</span> pool = g.__fridgematchPool ?? <span class="kw">new</span> <span class="fn">Pool</span>({ connectionString: env.DATABASE_URL, max: <span class="num">10</span> });
     g.__fridgematchDb = <span class="fn">drizzlePg</span>(pool, { schema });
     <span class="kw">return</span> g.__fridgematchDb;
   }
 
-  <span class="cm">// Local embedded Postgres (PGlite): in-memory for Vitest, disk-persisted for dev</span>
+  <span class="cm">// In-memory PGlite is ONLY allowed in Vitest without DATABASE_URL</span>
+  <span class="kw">if</span> (env.NODE_ENV !== <span class="str">"test"</span>) {
+    <span class="kw">throw new</span> <span class="fn">Error</span>(<span class="str">"DATABASE_URL is not configured. Start Postgres with `pnpm db:up`..."</span>);
+  }
+
   <span class="kw">if</span> (!g.__fridgematchPglite) {
-    g.__fridgematchPglite = env.NODE_ENV === <span class="str">"test"</span>
-      ? <span class="kw">new</span> <span class="fn">PGlite</span>()
-      : <span class="kw">new</span> <span class="fn">PGlite</span>(path.<span class="fn">join</span>(process.<span class="fn">cwd</span>(), <span class="str">".data"</span>, <span class="str">"fridgematch-pglite"</span>));
+    g.__fridgematchPglite = <span class="kw">new</span> <span class="fn">PGlite</span>();
   }
   g.__fridgematchDb = <span class="fn">drizzlePglite</span>(g.__fridgematchPglite, { schema }) <span class="kw">as unknown as</span> <span class="type">AppDatabase</span>;
   <span class="kw">return</span> g.__fridgematchDb;
 }
 
-<span class="cm">// Why a JS Proxy? Importing `db` during `next build` must NOT open sockets or file locks.</span>
+<span class="cm">// Why a JS Proxy? Importing `db` during `next build` must NOT open connections.</span>
 <span class="kw">export const</span> db: <span class="type">AppDatabase</span> = <span class="kw">new</span> <span class="fn">Proxy</span>({} <span class="kw">as</span> <span class="type">AppDatabase</span>, {
   <span class="fn">get</span>(_target, prop, receiver) {
     <span class="kw">const</span> instance = <span class="fn">getDb</span>();
@@ -251,7 +253,7 @@
 
       <div class="callout">
         <div class="callout-title">Why that <code>Proxy</code> on <code>db</code> matters in Next.js</div>
-        During <code>next build</code>, Next.js spawns multiple parallel build workers that import route modules to inspect metadata. If importing <code>src/db/index.ts</code> immediately opened a PGlite file in <code>.data/fridgematch-pglite</code>, workers would collide on file locks. The lazy <code>Proxy</code> defers opening Postgres/PGlite until an actual HTTP request runs a query.
+        During <code>next build</code>, Next.js spawns multiple parallel build workers that import route modules to inspect metadata. If importing <code>src/db/index.ts</code> eagerly created a <code>pg.Pool</code> or initialized a DB driver, build workers would fail without <code>DATABASE_URL</code> or open unnecessary sockets. The lazy <code>Proxy</code> defers connecting until an actual request runs a query.
       </div>
 
       <h2>3. Next.js App Router API Routes in 60 Seconds</h2>

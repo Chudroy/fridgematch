@@ -1,0 +1,4509 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "browser-check",
+  "evidenceKind": "automated-browser",
+  "status": "fail",
+  "visualReview": "not-requested",
+  "provenance": "current",
+  "deliveryReceiptId": "7af1e742-dcb9-45db-bdee-2e9e2ee70541",
+  "artifact": {
+    "path": "/home/ngaritagoitia/Documentos/playground/fridgematch/.archify/sequence-stripe-payment-20261222-112855/stripe-payment.html",
+    "sha256": "6635bafb431e85c97994008ba79912ad629e276201206e700c4ff153aa6fe018",
+    "bytes": 959725
+  },
+  "state": {
+    "detail": "read",
+    "motion": "still"
+  },
+  "chrome": {
+    "status": "available",
+    "executable": "/usr/bin/google-chrome"
+  },
+  "diagnostics": [
+    {
+      "code": "viewer/primary-label-collision",
+      "severity": "error",
+      "message": "Label \"Setup — Local Dev Tunnel (pnpm stripe:listen; skip in prod)\" spills outside its bounds or overlaps other rendered content.",
+      "subject": {
+        "artifact": "/home/ngaritagoitia/Documentos/playground/fridgematch/.archify/sequence-stripe-payment-20261222-112855/stripe-payment.html",
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "theme": "light"
+        },
+        "diagramType": "sequence"
+      },
+      "evidence": {
+        "label": "Setup — Local Dev Tunnel (pnpm stripe:listen; skip in prod)",
+        "role": "sequence-segment",
+        "owner": "0",
+        "qualityProfile": "showcase",
+        "collisions": [
+          {
+            "line": 1,
+            "coordinateUnit": "svg",
+            "rect": {
+              "left": 62,
+              "top": 138.11,
+              "right": 380.33,
+              "bottom": 149.73
+            },
+            "kind": "spill",
+            "competitor": "own-label-mask",
+            "box": {
+              "left": 56,
+              "top": 134,
+              "right": 376.8,
+              "bottom": 152
+            },
+            "spill": {
+              "left": 0,
+              "top": 0,
+              "right": 3.53,
+              "bottom": 0
+            }
+          }
+        ]
+      },
+      "supportedFixes": [
+        "shorten the segment caption or adjust its range so the title clears the participant cards, deliver the updated source, and rerun browser-check"
+      ]
+    },
+    {
+      "code": "viewer/primary-label-collision",
+      "severity": "error",
+      "message": "Label \"Part A — Create Hosted Checkout Session (uses sk_test_...)\" spills outside its bounds or overlaps other rendered content.",
+      "subject": {
+        "artifact": "/home/ngaritagoitia/Documentos/playground/fridgematch/.archify/sequence-stripe-payment-20261222-112855/stripe-payment.html",
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "theme": "light"
+        },
+        "diagramType": "sequence"
+      },
+      "evidence": {
+        "label": "Part A — Create Hosted Checkout Session (uses sk_test_...)",
+        "role": "sequence-segment",
+        "owner": "1",
+        "qualityProfile": "showcase",
+        "collisions": [
+          {
+            "line": 1,
+            "coordinateUnit": "svg",
+            "rect": {
+              "left": 62,
+              "top": 282.11,
+              "right": 374.94,
+              "bottom": 293.73
+            },
+            "kind": "spill",
+            "competitor": "own-label-mask",
+            "box": {
+              "left": 56,
+              "top": 278,
+              "right": 371.6,
+              "bottom": 296
+            },
+            "spill": {
+              "left": 0,
+              "top": 0,
+              "right": 3.34,
+              "bottom": 0
+            }
+          }
+        ]
+      },
+      "supportedFixes": [
+        "shorten the segment caption or adjust its range so the title clears the participant cards, deliver the updated source, and rerun browser-check"
+      ]
+    },
+    {
+      "code": "viewer/primary-label-collision",
+      "severity": "error",
+      "message": "Label \"Part B — Hosted Payment & 5a Browser Redirect (UI toast only)\" spills outside its bounds or overlaps other rendered content.",
+      "subject": {
+        "artifact": "/home/ngaritagoitia/Documentos/playground/fridgematch/.archify/sequence-stripe-payment-20261222-112855/stripe-payment.html",
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "theme": "light"
+        },
+        "diagramType": "sequence"
+      },
+      "evidence": {
+        "label": "Part B — Hosted Payment & 5a Browser Redirect (UI toast only)",
+        "role": "sequence-segment",
+        "owner": "2",
+        "qualityProfile": "showcase",
+        "collisions": [
+          {
+            "line": 1,
+            "coordinateUnit": "svg",
+            "rect": {
+              "left": 62,
+              "top": 548.11,
+              "right": 391.13,
+              "bottom": 559.73
+            },
+            "kind": "spill",
+            "competitor": "own-label-mask",
+            "box": {
+              "left": 56,
+              "top": 544,
+              "right": 387.2,
+              "bottom": 562
+            },
+            "spill": {
+              "left": 0,
+              "top": 0,
+              "right": 3.93,
+              "bottom": 0
+            }
+          }
+        ]
+      },
+      "supportedFixes": [
+        "shorten the segment caption or adjust its range so the title clears the participant cards, deliver the updated source, and rerun browser-check"
+      ]
+    },
+    {
+      "code": "viewer/primary-label-collision",
+      "severity": "error",
+      "message": "Label \"Part C — 5b Async Webhook via stripe-cli (uses whsec_...)\" spills outside its bounds or overlaps other rendered content.",
+      "subject": {
+        "artifact": "/home/ngaritagoitia/Documentos/playground/fridgematch/.archify/sequence-stripe-payment-20261222-112855/stripe-payment.html",
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "theme": "light"
+        },
+        "diagramType": "sequence"
+      },
+      "evidence": {
+        "label": "Part C — 5b Async Webhook via stripe-cli (uses whsec_...)",
+        "role": "sequence-segment",
+        "owner": "3",
+        "qualityProfile": "showcase",
+        "collisions": [
+          {
+            "line": 1,
+            "coordinateUnit": "svg",
+            "rect": {
+              "left": 62,
+              "top": 702.11,
+              "right": 369.55,
+              "bottom": 713.73
+            },
+            "kind": "spill",
+            "competitor": "own-label-mask",
+            "box": {
+              "left": 56,
+              "top": 698,
+              "right": 366.4,
+              "bottom": 716
+            },
+            "spill": {
+              "left": 0,
+              "top": 0,
+              "right": 3.15,
+              "bottom": 0
+            }
+          }
+        ]
+      },
+      "supportedFixes": [
+        "shorten the segment caption or adjust its range so the title clears the participant cards, deliver the updated source, and rerun browser-check"
+      ]
+    },
+    {
+      "code": "viewer/primary-label-collision",
+      "severity": "error",
+      "message": "Label \"Fallback — Pure Mock Mode (when STRIPE_SECRET_KEY is empty)\" spills outside its bounds or overlaps other rendered content.",
+      "subject": {
+        "artifact": "/home/ngaritagoitia/Documentos/playground/fridgematch/.archify/sequence-stripe-payment-20261222-112855/stripe-payment.html",
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "theme": "light"
+        },
+        "diagramType": "sequence"
+      },
+      "evidence": {
+        "label": "Fallback — Pure Mock Mode (when STRIPE_SECRET_KEY is empty)",
+        "role": "sequence-segment",
+        "owner": "4",
+        "qualityProfile": "showcase",
+        "collisions": [
+          {
+            "line": 1,
+            "coordinateUnit": "svg",
+            "rect": {
+              "left": 62,
+              "top": 1004.11,
+              "right": 380.33,
+              "bottom": 1015.73
+            },
+            "kind": "spill",
+            "competitor": "own-label-mask",
+            "box": {
+              "left": 56,
+              "top": 1000,
+              "right": 376.8,
+              "bottom": 1018
+            },
+            "spill": {
+              "left": 0,
+              "top": 0,
+              "right": 3.53,
+              "bottom": 0
+            }
+          }
+        ]
+      },
+      "supportedFixes": [
+        "shorten the segment caption or adjust its range so the title clears the participant cards, deliver the updated source, and rerun browser-check"
+      ]
+    },
+    {
+      "code": "viewer/primary-label-collision",
+      "severity": "error",
+      "message": "Label \"Setup — Local Dev Tunnel (pnpm stripe:listen; skip in prod)\" spills outside its bounds or overlaps other rendered content.",
+      "subject": {
+        "artifact": "/home/ngaritagoitia/Documentos/playground/fridgematch/.archify/sequence-stripe-payment-20261222-112855/stripe-payment.html",
+        "viewport": {
+          "width": 1600,
+          "height": 1000,
+          "theme": "light"
+        },
+        "diagramType": "sequence"
+      },
+      "evidence": {
+        "label": "Setup — Local Dev Tunnel (pnpm stripe:listen; skip in prod)",
+        "role": "sequence-segment",
+        "owner": "0",
+        "qualityProfile": "showcase",
+        "collisions": [
+          {
+            "line": 1,
+            "coordinateUnit": "svg",
+            "rect": {
+              "left": 62,
+              "top": 137.67,
+              "right": 380.6,
+              "bottom": 149.67
+            },
+            "kind": "spill",
+            "competitor": "own-label-mask",
+            "box": {
+              "left": 56,
+              "top": 134,
+              "right": 376.8,
+              "bottom": 152
+            },
+            "spill": {
+              "left": 0,
+              "top": 0,
+              "right": 3.8,
+              "bottom": 0
+            }
+          }
+        ]
+      },
+      "supportedFixes": [
+        "shorten the segment caption or adjust its range so the title clears the participant cards, deliver the updated source, and rerun browser-check"
+      ]
+    },
+    {
+      "code": "viewer/primary-label-collision",
+      "severity": "error",
+      "message": "Label \"Part A — Create Hosted Checkout Session (uses sk_test_...)\" spills outside its bounds or overlaps other rendered content.",
+      "subject": {
+        "artifact": "/home/ngaritagoitia/Documentos/playground/fridgematch/.archify/sequence-stripe-payment-20261222-112855/stripe-payment.html",
+        "viewport": {
+          "width": 1600,
+          "height": 1000,
+          "theme": "light"
+        },
+        "diagramType": "sequence"
+      },
+      "evidence": {
+        "label": "Part A — Create Hosted Checkout Session (uses sk_test_...)",
+        "role": "sequence-segment",
+        "owner": "1",
+        "qualityProfile": "showcase",
+        "collisions": [
+          {
+            "line": 1,
+            "coordinateUnit": "svg",
+            "rect": {
+              "left": 62,
+              "top": 281.67,
+              "right": 375.21,
+              "bottom": 293.67
+            },
+            "kind": "spill",
+            "competitor": "own-label-mask",
+            "box": {
+              "left": 56,
+              "top": 278,
+              "right": 371.6,
+              "bottom": 296
+            },
+            "spill": {
+              "left": 0,
+              "top": 0,
+              "right": 3.61,
+              "bottom": 0
+            }
+          }
+        ]
+      },
+      "supportedFixes": [
+        "shorten the segment caption or adjust its range so the title clears the participant cards, deliver the updated source, and rerun browser-check"
+      ]
+    },
+    {
+      "code": "viewer/primary-label-collision",
+      "severity": "error",
+      "message": "Label \"Part B — Hosted Payment & 5a Browser Redirect (UI toast only)\" spills outside its bounds or overlaps other rendered content.",
+      "subject": {
+        "artifact": "/home/ngaritagoitia/Documentos/playground/fridgematch/.archify/sequence-stripe-payment-20261222-112855/stripe-payment.html",
+        "viewport": {
+          "width": 1600,
+          "height": 1000,
+          "theme": "light"
+        },
+        "diagramType": "sequence"
+      },
+      "evidence": {
+        "label": "Part B — Hosted Payment & 5a Browser Redirect (UI toast only)",
+        "role": "sequence-segment",
+        "owner": "2",
+        "qualityProfile": "showcase",
+        "collisions": [
+          {
+            "line": 1,
+            "coordinateUnit": "svg",
+            "rect": {
+              "left": 62,
+              "top": 547.67,
+              "right": 391.41,
+              "bottom": 559.67
+            },
+            "kind": "spill",
+            "competitor": "own-label-mask",
+            "box": {
+              "left": 56,
+              "top": 544,
+              "right": 387.2,
+              "bottom": 562
+            },
+            "spill": {
+              "left": 0,
+              "top": 0,
+              "right": 4.21,
+              "bottom": 0
+            }
+          }
+        ]
+      },
+      "supportedFixes": [
+        "shorten the segment caption or adjust its range so the title clears the participant cards, deliver the updated source, and rerun browser-check"
+      ]
+    },
+    {
+      "code": "viewer/primary-label-collision",
+      "severity": "error",
+      "message": "Label \"Part C — 5b Async Webhook via stripe-cli (uses whsec_...)\" spills outside its bounds or overlaps other rendered content.",
+      "subject": {
+        "artifact": "/home/ngaritagoitia/Documentos/playground/fridgematch/.archify/sequence-stripe-payment-20261222-112855/stripe-payment.html",
+        "viewport": {
+          "width": 1600,
+          "height": 1000,
+          "theme": "light"
+        },
+        "diagramType": "sequence"
+      },
+      "evidence": {
+        "label": "Part C — 5b Async Webhook via stripe-cli (uses whsec_...)",
+        "role": "sequence-segment",
+        "owner": "3",
+        "qualityProfile": "showcase",
+        "collisions": [
+          {
+            "line": 1,
+            "coordinateUnit": "svg",
+            "rect": {
+              "left": 62,
+              "top": 701.67,
+              "right": 369.8,
+              "bottom": 713.67
+            },
+            "kind": "spill",
+            "competitor": "own-label-mask",
+            "box": {
+              "left": 56,
+              "top": 698,
+              "right": 366.4,
+              "bottom": 716
+            },
+            "spill": {
+              "left": 0,
+              "top": 0,
+              "right": 3.4,
+              "bottom": 0
+            }
+          }
+        ]
+      },
+      "supportedFixes": [
+        "shorten the segment caption or adjust its range so the title clears the participant cards, deliver the updated source, and rerun browser-check"
+      ]
+    },
+    {
+      "code": "viewer/primary-label-collision",
+      "severity": "error",
+      "message": "Label \"Fallback — Pure Mock Mode (when STRIPE_SECRET_KEY is empty)\" spills outside its bounds or overlaps other rendered content.",
+      "subject": {
+        "artifact": "/home/ngaritagoitia/Documentos/playground/fridgematch/.archify/sequence-stripe-payment-20261222-112855/stripe-payment.html",
+        "viewport": {
+          "width": 1600,
+          "height": 1000,
+          "theme": "light"
+        },
+        "diagramType": "sequence"
+      },
+      "evidence": {
+        "label": "Fallback — Pure Mock Mode (when STRIPE_SECRET_KEY is empty)",
+        "role": "sequence-segment",
+        "owner": "4",
+        "qualityProfile": "showcase",
+        "collisions": [
+          {
+            "line": 1,
+            "coordinateUnit": "svg",
+            "rect": {
+              "left": 62,
+              "top": 1003.67,
+              "right": 380.6,
+              "bottom": 1015.67
+            },
+            "kind": "spill",
+            "competitor": "own-label-mask",
+            "box": {
+              "left": 56,
+              "top": 1000,
+              "right": 376.8,
+              "bottom": 1018
+            },
+            "spill": {
+              "left": 0,
+              "top": 0,
+              "right": 3.8,
+              "bottom": 0
+            }
+          }
+        ]
+      },
+      "supportedFixes": [
+        "shorten the segment caption or adjust its range so the title clears the participant cards, deliver the updated source, and rerun browser-check"
+      ]
+    },
+    {
+      "code": "viewer/primary-label-collision",
+      "severity": "error",
+      "message": "Label \"Setup — Local Dev Tunnel (pnpm stripe:listen; skip in prod)\" spills outside its bounds or overlaps other rendered content.",
+      "subject": {
+        "artifact": "/home/ngaritagoitia/Documentos/playground/fridgematch/.archify/sequence-stripe-payment-20261222-112855/stripe-payment.html",
+        "viewport": {
+          "width": 1920,
+          "height": 1080,
+          "theme": "light"
+        },
+        "diagramType": "sequence"
+      },
+      "evidence": {
+        "label": "Setup — Local Dev Tunnel (pnpm stripe:listen; skip in prod)",
+        "role": "sequence-segment",
+        "owner": "0",
+        "qualityProfile": "showcase",
+        "collisions": [
+          {
+            "line": 1,
+            "coordinateUnit": "svg",
+            "rect": {
+              "left": 62,
+              "top": 137.67,
+              "right": 380.6,
+              "bottom": 149.67
+            },
+            "kind": "spill",
+            "competitor": "own-label-mask",
+            "box": {
+              "left": 56,
+              "top": 134,
+              "right": 376.8,
+              "bottom": 152
+            },
+            "spill": {
+              "left": 0,
+              "top": 0,
+              "right": 3.8,
+              "bottom": 0
+            }
+          }
+        ]
+      },
+      "supportedFixes": [
+        "shorten the segment caption or adjust its range so the title clears the participant cards, deliver the updated source, and rerun browser-check"
+      ]
+    },
+    {
+      "code": "viewer/primary-label-collision",
+      "severity": "error",
+      "message": "Label \"Part A — Create Hosted Checkout Session (uses sk_test_...)\" spills outside its bounds or overlaps other rendered content.",
+      "subject": {
+        "artifact": "/home/ngaritagoitia/Documentos/playground/fridgematch/.archify/sequence-stripe-payment-20261222-112855/stripe-payment.html",
+        "viewport": {
+          "width": 1920,
+          "height": 1080,
+          "theme": "light"
+        },
+        "diagramType": "sequence"
+      },
+      "evidence": {
+        "label": "Part A — Create Hosted Checkout Session (uses sk_test_...)",
+        "role": "sequence-segment",
+        "owner": "1",
+        "qualityProfile": "showcase",
+        "collisions": [
+          {
+            "line": 1,
+            "coordinateUnit": "svg",
+            "rect": {
+              "left": 62,
+              "top": 281.67,
+              "right": 375.21,
+              "bottom": 293.67
+            },
+            "kind": "spill",
+            "competitor": "own-label-mask",
+            "box": {
+              "left": 56,
+              "top": 278,
+              "right": 371.6,
+              "bottom": 296
+            },
+            "spill": {
+              "left": 0,
+              "top": 0,
+              "right": 3.61,
+              "bottom": 0
+            }
+          }
+        ]
+      },
+      "supportedFixes": [
+        "shorten the segment caption or adjust its range so the title clears the participant cards, deliver the updated source, and rerun browser-check"
+      ]
+    },
+    {
+      "code": "viewer/primary-label-collision",
+      "severity": "error",
+      "message": "Label \"Part B — Hosted Payment & 5a Browser Redirect (UI toast only)\" spills outside its bounds or overlaps other rendered content.",
+      "subject": {
+        "artifact": "/home/ngaritagoitia/Documentos/playground/fridgematch/.archify/sequence-stripe-payment-20261222-112855/stripe-payment.html",
+        "viewport": {
+          "width": 1920,
+          "height": 1080,
+          "theme": "light"
+        },
+        "diagramType": "sequence"
+      },
+      "evidence": {
+        "label": "Part B — Hosted Payment & 5a Browser Redirect (UI toast only)",
+        "role": "sequence-segment",
+        "owner": "2",
+        "qualityProfile": "showcase",
+        "collisions": [
+          {
+            "line": 1,
+            "coordinateUnit": "svg",
+            "rect": {
+              "left": 62,
+              "top": 547.67,
+              "right": 391.41,
+              "bottom": 559.67
+            },
+            "kind": "spill",
+            "competitor": "own-label-mask",
+            "box": {
+              "left": 56,
+              "top": 544,
+              "right": 387.2,
+              "bottom": 562
+            },
+            "spill": {
+              "left": 0,
+              "top": 0,
+              "right": 4.21,
+              "bottom": 0
+            }
+          }
+        ]
+      },
+      "supportedFixes": [
+        "shorten the segment caption or adjust its range so the title clears the participant cards, deliver the updated source, and rerun browser-check"
+      ]
+    },
+    {
+      "code": "viewer/primary-label-collision",
+      "severity": "error",
+      "message": "Label \"Part C — 5b Async Webhook via stripe-cli (uses whsec_...)\" spills outside its bounds or overlaps other rendered content.",
+      "subject": {
+        "artifact": "/home/ngaritagoitia/Documentos/playground/fridgematch/.archify/sequence-stripe-payment-20261222-112855/stripe-payment.html",
+        "viewport": {
+          "width": 1920,
+          "height": 1080,
+          "theme": "light"
+        },
+        "diagramType": "sequence"
+      },
+      "evidence": {
+        "label": "Part C — 5b Async Webhook via stripe-cli (uses whsec_...)",
+        "role": "sequence-segment",
+        "owner": "3",
+        "qualityProfile": "showcase",
+        "collisions": [
+          {
+            "line": 1,
+            "coordinateUnit": "svg",
+            "rect": {
+              "left": 62,
+              "top": 701.67,
+              "right": 369.8,
+              "bottom": 713.67
+            },
+            "kind": "spill",
+            "competitor": "own-label-mask",
+            "box": {
+              "left": 56,
+              "top": 698,
+              "right": 366.4,
+              "bottom": 716
+            },
+            "spill": {
+              "left": 0,
+              "top": 0,
+              "right": 3.4,
+              "bottom": 0
+            }
+          }
+        ]
+      },
+      "supportedFixes": [
+        "shorten the segment caption or adjust its range so the title clears the participant cards, deliver the updated source, and rerun browser-check"
+      ]
+    },
+    {
+      "code": "viewer/primary-label-collision",
+      "severity": "error",
+      "message": "Label \"Fallback — Pure Mock Mode (when STRIPE_SECRET_KEY is empty)\" spills outside its bounds or overlaps other rendered content.",
+      "subject": {
+        "artifact": "/home/ngaritagoitia/Documentos/playground/fridgematch/.archify/sequence-stripe-payment-20261222-112855/stripe-payment.html",
+        "viewport": {
+          "width": 1920,
+          "height": 1080,
+          "theme": "light"
+        },
+        "diagramType": "sequence"
+      },
+      "evidence": {
+        "label": "Fallback — Pure Mock Mode (when STRIPE_SECRET_KEY is empty)",
+        "role": "sequence-segment",
+        "owner": "4",
+        "qualityProfile": "showcase",
+        "collisions": [
+          {
+            "line": 1,
+            "coordinateUnit": "svg",
+            "rect": {
+              "left": 62,
+              "top": 1003.67,
+              "right": 380.6,
+              "bottom": 1015.67
+            },
+            "kind": "spill",
+            "competitor": "own-label-mask",
+            "box": {
+              "left": 56,
+              "top": 1000,
+              "right": 376.8,
+              "bottom": 1018
+            },
+            "spill": {
+              "left": 0,
+              "top": 0,
+              "right": 3.8,
+              "bottom": 0
+            }
+          }
+        ]
+      },
+      "supportedFixes": [
+        "shorten the segment caption or adjust its range so the title clears the participant cards, deliver the updated source, and rerun browser-check"
+      ]
+    },
+    {
+      "code": "viewer/primary-label-collision",
+      "severity": "error",
+      "message": "Label \"Setup — Local Dev Tunnel (pnpm stripe:listen; skip in prod)\" spills outside its bounds or overlaps other rendered content.",
+      "subject": {
+        "artifact": "/home/ngaritagoitia/Documentos/playground/fridgematch/.archify/sequence-stripe-payment-20261222-112855/stripe-payment.html",
+        "viewport": {
+          "width": 2048,
+          "height": 1320,
+          "theme": "light"
+        },
+        "diagramType": "sequence"
+      },
+      "evidence": {
+        "label": "Setup — Local Dev Tunnel (pnpm stripe:listen; skip in prod)",
+        "role": "sequence-segment",
+        "owner": "0",
+        "qualityProfile": "showcase",
+        "collisions": [
+          {
+            "line": 1,
+            "coordinateUnit": "svg",
+            "rect": {
+              "left": 62,
+              "top": 137.67,
+              "right": 380.6,
+              "bottom": 149.67
+            },
+            "kind": "spill",
+            "competitor": "own-label-mask",
+            "box": {
+              "left": 56,
+              "top": 134,
+              "right": 376.8,
+              "bottom": 152
+            },
+            "spill": {
+              "left": 0,
+              "top": 0,
+              "right": 3.8,
+              "bottom": 0
+            }
+          }
+        ]
+      },
+      "supportedFixes": [
+        "shorten the segment caption or adjust its range so the title clears the participant cards, deliver the updated source, and rerun browser-check"
+      ]
+    },
+    {
+      "code": "viewer/primary-label-collision",
+      "severity": "error",
+      "message": "Label \"Part A — Create Hosted Checkout Session (uses sk_test_...)\" spills outside its bounds or overlaps other rendered content.",
+      "subject": {
+        "artifact": "/home/ngaritagoitia/Documentos/playground/fridgematch/.archify/sequence-stripe-payment-20261222-112855/stripe-payment.html",
+        "viewport": {
+          "width": 2048,
+          "height": 1320,
+          "theme": "light"
+        },
+        "diagramType": "sequence"
+      },
+      "evidence": {
+        "label": "Part A — Create Hosted Checkout Session (uses sk_test_...)",
+        "role": "sequence-segment",
+        "owner": "1",
+        "qualityProfile": "showcase",
+        "collisions": [
+          {
+            "line": 1,
+            "coordinateUnit": "svg",
+            "rect": {
+              "left": 62,
+              "top": 281.67,
+              "right": 375.21,
+              "bottom": 293.67
+            },
+            "kind": "spill",
+            "competitor": "own-label-mask",
+            "box": {
+              "left": 56,
+              "top": 278,
+              "right": 371.6,
+              "bottom": 296
+            },
+            "spill": {
+              "left": 0,
+              "top": 0,
+              "right": 3.61,
+              "bottom": 0
+            }
+          }
+        ]
+      },
+      "supportedFixes": [
+        "shorten the segment caption or adjust its range so the title clears the participant cards, deliver the updated source, and rerun browser-check"
+      ]
+    },
+    {
+      "code": "viewer/primary-label-collision",
+      "severity": "error",
+      "message": "Label \"Part B — Hosted Payment & 5a Browser Redirect (UI toast only)\" spills outside its bounds or overlaps other rendered content.",
+      "subject": {
+        "artifact": "/home/ngaritagoitia/Documentos/playground/fridgematch/.archify/sequence-stripe-payment-20261222-112855/stripe-payment.html",
+        "viewport": {
+          "width": 2048,
+          "height": 1320,
+          "theme": "light"
+        },
+        "diagramType": "sequence"
+      },
+      "evidence": {
+        "label": "Part B — Hosted Payment & 5a Browser Redirect (UI toast only)",
+        "role": "sequence-segment",
+        "owner": "2",
+        "qualityProfile": "showcase",
+        "collisions": [
+          {
+            "line": 1,
+            "coordinateUnit": "svg",
+            "rect": {
+              "left": 62,
+              "top": 547.67,
+              "right": 391.41,
+              "bottom": 559.67
+            },
+            "kind": "spill",
+            "competitor": "own-label-mask",
+            "box": {
+              "left": 56,
+              "top": 544,
+              "right": 387.2,
+              "bottom": 562
+            },
+            "spill": {
+              "left": 0,
+              "top": 0,
+              "right": 4.21,
+              "bottom": 0
+            }
+          }
+        ]
+      },
+      "supportedFixes": [
+        "shorten the segment caption or adjust its range so the title clears the participant cards, deliver the updated source, and rerun browser-check"
+      ]
+    },
+    {
+      "code": "viewer/primary-label-collision",
+      "severity": "error",
+      "message": "Label \"Part C — 5b Async Webhook via stripe-cli (uses whsec_...)\" spills outside its bounds or overlaps other rendered content.",
+      "subject": {
+        "artifact": "/home/ngaritagoitia/Documentos/playground/fridgematch/.archify/sequence-stripe-payment-20261222-112855/stripe-payment.html",
+        "viewport": {
+          "width": 2048,
+          "height": 1320,
+          "theme": "light"
+        },
+        "diagramType": "sequence"
+      },
+      "evidence": {
+        "label": "Part C — 5b Async Webhook via stripe-cli (uses whsec_...)",
+        "role": "sequence-segment",
+        "owner": "3",
+        "qualityProfile": "showcase",
+        "collisions": [
+          {
+            "line": 1,
+            "coordinateUnit": "svg",
+            "rect": {
+              "left": 62,
+              "top": 701.67,
+              "right": 369.8,
+              "bottom": 713.67
+            },
+            "kind": "spill",
+            "competitor": "own-label-mask",
+            "box": {
+              "left": 56,
+              "top": 698,
+              "right": 366.4,
+              "bottom": 716
+            },
+            "spill": {
+              "left": 0,
+              "top": 0,
+              "right": 3.4,
+              "bottom": 0
+            }
+          }
+        ]
+      },
+      "supportedFixes": [
+        "shorten the segment caption or adjust its range so the title clears the participant cards, deliver the updated source, and rerun browser-check"
+      ]
+    },
+    {
+      "code": "viewer/primary-label-collision",
+      "severity": "error",
+      "message": "Label \"Fallback — Pure Mock Mode (when STRIPE_SECRET_KEY is empty)\" spills outside its bounds or overlaps other rendered content.",
+      "subject": {
+        "artifact": "/home/ngaritagoitia/Documentos/playground/fridgematch/.archify/sequence-stripe-payment-20261222-112855/stripe-payment.html",
+        "viewport": {
+          "width": 2048,
+          "height": 1320,
+          "theme": "light"
+        },
+        "diagramType": "sequence"
+      },
+      "evidence": {
+        "label": "Fallback — Pure Mock Mode (when STRIPE_SECRET_KEY is empty)",
+        "role": "sequence-segment",
+        "owner": "4",
+        "qualityProfile": "showcase",
+        "collisions": [
+          {
+            "line": 1,
+            "coordinateUnit": "svg",
+            "rect": {
+              "left": 62,
+              "top": 1003.67,
+              "right": 380.6,
+              "bottom": 1015.67
+            },
+            "kind": "spill",
+            "competitor": "own-label-mask",
+            "box": {
+              "left": 56,
+              "top": 1000,
+              "right": 376.8,
+              "bottom": 1018
+            },
+            "spill": {
+              "left": 0,
+              "top": 0,
+              "right": 3.8,
+              "bottom": 0
+            }
+          }
+        ]
+      },
+      "supportedFixes": [
+        "shorten the segment caption or adjust its range so the title clears the participant cards, deliver the updated source, and rerun browser-check"
+      ]
+    },
+    {
+      "code": "viewer/primary-label-collision",
+      "severity": "error",
+      "message": "Label \"Setup — Local Dev Tunnel (pnpm stripe:listen; skip in prod)\" spills outside its bounds or overlaps other rendered content.",
+      "subject": {
+        "artifact": "/home/ngaritagoitia/Documentos/playground/fridgematch/.archify/sequence-stripe-payment-20261222-112855/stripe-payment.html",
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "theme": "dark"
+        },
+        "diagramType": "sequence"
+      },
+      "evidence": {
+        "label": "Setup — Local Dev Tunnel (pnpm stripe:listen; skip in prod)",
+        "role": "sequence-segment",
+        "owner": "0",
+        "qualityProfile": "showcase",
+        "collisions": [
+          {
+            "line": 1,
+            "coordinateUnit": "svg",
+            "rect": {
+              "left": 62,
+              "top": 138.11,
+              "right": 380.33,
+              "bottom": 149.73
+            },
+            "kind": "spill",
+            "competitor": "own-label-mask",
+            "box": {
+              "left": 56,
+              "top": 134,
+              "right": 376.8,
+              "bottom": 152
+            },
+            "spill": {
+              "left": 0,
+              "top": 0,
+              "right": 3.53,
+              "bottom": 0
+            }
+          }
+        ]
+      },
+      "supportedFixes": [
+        "shorten the segment caption or adjust its range so the title clears the participant cards, deliver the updated source, and rerun browser-check"
+      ]
+    },
+    {
+      "code": "viewer/primary-label-collision",
+      "severity": "error",
+      "message": "Label \"Part A — Create Hosted Checkout Session (uses sk_test_...)\" spills outside its bounds or overlaps other rendered content.",
+      "subject": {
+        "artifact": "/home/ngaritagoitia/Documentos/playground/fridgematch/.archify/sequence-stripe-payment-20261222-112855/stripe-payment.html",
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "theme": "dark"
+        },
+        "diagramType": "sequence"
+      },
+      "evidence": {
+        "label": "Part A — Create Hosted Checkout Session (uses sk_test_...)",
+        "role": "sequence-segment",
+        "owner": "1",
+        "qualityProfile": "showcase",
+        "collisions": [
+          {
+            "line": 1,
+            "coordinateUnit": "svg",
+            "rect": {
+              "left": 62,
+              "top": 282.11,
+              "right": 374.94,
+              "bottom": 293.73
+            },
+            "kind": "spill",
+            "competitor": "own-label-mask",
+            "box": {
+              "left": 56,
+              "top": 278,
+              "right": 371.6,
+              "bottom": 296
+            },
+            "spill": {
+              "left": 0,
+              "top": 0,
+              "right": 3.34,
+              "bottom": 0
+            }
+          }
+        ]
+      },
+      "supportedFixes": [
+        "shorten the segment caption or adjust its range so the title clears the participant cards, deliver the updated source, and rerun browser-check"
+      ]
+    },
+    {
+      "code": "viewer/primary-label-collision",
+      "severity": "error",
+      "message": "Label \"Part B — Hosted Payment & 5a Browser Redirect (UI toast only)\" spills outside its bounds or overlaps other rendered content.",
+      "subject": {
+        "artifact": "/home/ngaritagoitia/Documentos/playground/fridgematch/.archify/sequence-stripe-payment-20261222-112855/stripe-payment.html",
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "theme": "dark"
+        },
+        "diagramType": "sequence"
+      },
+      "evidence": {
+        "label": "Part B — Hosted Payment & 5a Browser Redirect (UI toast only)",
+        "role": "sequence-segment",
+        "owner": "2",
+        "qualityProfile": "showcase",
+        "collisions": [
+          {
+            "line": 1,
+            "coordinateUnit": "svg",
+            "rect": {
+              "left": 62,
+              "top": 548.11,
+              "right": 391.13,
+              "bottom": 559.73
+            },
+            "kind": "spill",
+            "competitor": "own-label-mask",
+            "box": {
+              "left": 56,
+              "top": 544,
+              "right": 387.2,
+              "bottom": 562
+            },
+            "spill": {
+              "left": 0,
+              "top": 0,
+              "right": 3.93,
+              "bottom": 0
+            }
+          }
+        ]
+      },
+      "supportedFixes": [
+        "shorten the segment caption or adjust its range so the title clears the participant cards, deliver the updated source, and rerun browser-check"
+      ]
+    },
+    {
+      "code": "viewer/primary-label-collision",
+      "severity": "error",
+      "message": "Label \"Part C — 5b Async Webhook via stripe-cli (uses whsec_...)\" spills outside its bounds or overlaps other rendered content.",
+      "subject": {
+        "artifact": "/home/ngaritagoitia/Documentos/playground/fridgematch/.archify/sequence-stripe-payment-20261222-112855/stripe-payment.html",
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "theme": "dark"
+        },
+        "diagramType": "sequence"
+      },
+      "evidence": {
+        "label": "Part C — 5b Async Webhook via stripe-cli (uses whsec_...)",
+        "role": "sequence-segment",
+        "owner": "3",
+        "qualityProfile": "showcase",
+        "collisions": [
+          {
+            "line": 1,
+            "coordinateUnit": "svg",
+            "rect": {
+              "left": 62,
+              "top": 702.11,
+              "right": 369.55,
+              "bottom": 713.73
+            },
+            "kind": "spill",
+            "competitor": "own-label-mask",
+            "box": {
+              "left": 56,
+              "top": 698,
+              "right": 366.4,
+              "bottom": 716
+            },
+            "spill": {
+              "left": 0,
+              "top": 0,
+              "right": 3.15,
+              "bottom": 0
+            }
+          }
+        ]
+      },
+      "supportedFixes": [
+        "shorten the segment caption or adjust its range so the title clears the participant cards, deliver the updated source, and rerun browser-check"
+      ]
+    },
+    {
+      "code": "viewer/primary-label-collision",
+      "severity": "error",
+      "message": "Label \"Fallback — Pure Mock Mode (when STRIPE_SECRET_KEY is empty)\" spills outside its bounds or overlaps other rendered content.",
+      "subject": {
+        "artifact": "/home/ngaritagoitia/Documentos/playground/fridgematch/.archify/sequence-stripe-payment-20261222-112855/stripe-payment.html",
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "theme": "dark"
+        },
+        "diagramType": "sequence"
+      },
+      "evidence": {
+        "label": "Fallback — Pure Mock Mode (when STRIPE_SECRET_KEY is empty)",
+        "role": "sequence-segment",
+        "owner": "4",
+        "qualityProfile": "showcase",
+        "collisions": [
+          {
+            "line": 1,
+            "coordinateUnit": "svg",
+            "rect": {
+              "left": 62,
+              "top": 1004.11,
+              "right": 380.33,
+              "bottom": 1015.73
+            },
+            "kind": "spill",
+            "competitor": "own-label-mask",
+            "box": {
+              "left": 56,
+              "top": 1000,
+              "right": 376.8,
+              "bottom": 1018
+            },
+            "spill": {
+              "left": 0,
+              "top": 0,
+              "right": 3.53,
+              "bottom": 0
+            }
+          }
+        ]
+      },
+      "supportedFixes": [
+        "shorten the segment caption or adjust its range so the title clears the participant cards, deliver the updated source, and rerun browser-check"
+      ]
+    },
+    {
+      "code": "viewer/primary-label-collision",
+      "severity": "error",
+      "message": "Label \"Setup — Local Dev Tunnel (pnpm stripe:listen; skip in prod)\" spills outside its bounds or overlaps other rendered content.",
+      "subject": {
+        "artifact": "/home/ngaritagoitia/Documentos/playground/fridgematch/.archify/sequence-stripe-payment-20261222-112855/stripe-payment.html",
+        "viewport": {
+          "width": 2048,
+          "height": 1320,
+          "theme": "dark"
+        },
+        "diagramType": "sequence"
+      },
+      "evidence": {
+        "label": "Setup — Local Dev Tunnel (pnpm stripe:listen; skip in prod)",
+        "role": "sequence-segment",
+        "owner": "0",
+        "qualityProfile": "showcase",
+        "collisions": [
+          {
+            "line": 1,
+            "coordinateUnit": "svg",
+            "rect": {
+              "left": 62,
+              "top": 137.67,
+              "right": 380.6,
+              "bottom": 149.67
+            },
+            "kind": "spill",
+            "competitor": "own-label-mask",
+            "box": {
+              "left": 56,
+              "top": 134,
+              "right": 376.8,
+              "bottom": 152
+            },
+            "spill": {
+              "left": 0,
+              "top": 0,
+              "right": 3.8,
+              "bottom": 0
+            }
+          }
+        ]
+      },
+      "supportedFixes": [
+        "shorten the segment caption or adjust its range so the title clears the participant cards, deliver the updated source, and rerun browser-check"
+      ]
+    },
+    {
+      "code": "viewer/primary-label-collision",
+      "severity": "error",
+      "message": "Label \"Part A — Create Hosted Checkout Session (uses sk_test_...)\" spills outside its bounds or overlaps other rendered content.",
+      "subject": {
+        "artifact": "/home/ngaritagoitia/Documentos/playground/fridgematch/.archify/sequence-stripe-payment-20261222-112855/stripe-payment.html",
+        "viewport": {
+          "width": 2048,
+          "height": 1320,
+          "theme": "dark"
+        },
+        "diagramType": "sequence"
+      },
+      "evidence": {
+        "label": "Part A — Create Hosted Checkout Session (uses sk_test_...)",
+        "role": "sequence-segment",
+        "owner": "1",
+        "qualityProfile": "showcase",
+        "collisions": [
+          {
+            "line": 1,
+            "coordinateUnit": "svg",
+            "rect": {
+              "left": 62,
+              "top": 281.67,
+              "right": 375.21,
+              "bottom": 293.67
+            },
+            "kind": "spill",
+            "competitor": "own-label-mask",
+            "box": {
+              "left": 56,
+              "top": 278,
+              "right": 371.6,
+              "bottom": 296
+            },
+            "spill": {
+              "left": 0,
+              "top": 0,
+              "right": 3.61,
+              "bottom": 0
+            }
+          }
+        ]
+      },
+      "supportedFixes": [
+        "shorten the segment caption or adjust its range so the title clears the participant cards, deliver the updated source, and rerun browser-check"
+      ]
+    },
+    {
+      "code": "viewer/primary-label-collision",
+      "severity": "error",
+      "message": "Label \"Part B — Hosted Payment & 5a Browser Redirect (UI toast only)\" spills outside its bounds or overlaps other rendered content.",
+      "subject": {
+        "artifact": "/home/ngaritagoitia/Documentos/playground/fridgematch/.archify/sequence-stripe-payment-20261222-112855/stripe-payment.html",
+        "viewport": {
+          "width": 2048,
+          "height": 1320,
+          "theme": "dark"
+        },
+        "diagramType": "sequence"
+      },
+      "evidence": {
+        "label": "Part B — Hosted Payment & 5a Browser Redirect (UI toast only)",
+        "role": "sequence-segment",
+        "owner": "2",
+        "qualityProfile": "showcase",
+        "collisions": [
+          {
+            "line": 1,
+            "coordinateUnit": "svg",
+            "rect": {
+              "left": 62,
+              "top": 547.67,
+              "right": 391.41,
+              "bottom": 559.67
+            },
+            "kind": "spill",
+            "competitor": "own-label-mask",
+            "box": {
+              "left": 56,
+              "top": 544,
+              "right": 387.2,
+              "bottom": 562
+            },
+            "spill": {
+              "left": 0,
+              "top": 0,
+              "right": 4.21,
+              "bottom": 0
+            }
+          }
+        ]
+      },
+      "supportedFixes": [
+        "shorten the segment caption or adjust its range so the title clears the participant cards, deliver the updated source, and rerun browser-check"
+      ]
+    },
+    {
+      "code": "viewer/primary-label-collision",
+      "severity": "error",
+      "message": "Label \"Part C — 5b Async Webhook via stripe-cli (uses whsec_...)\" spills outside its bounds or overlaps other rendered content.",
+      "subject": {
+        "artifact": "/home/ngaritagoitia/Documentos/playground/fridgematch/.archify/sequence-stripe-payment-20261222-112855/stripe-payment.html",
+        "viewport": {
+          "width": 2048,
+          "height": 1320,
+          "theme": "dark"
+        },
+        "diagramType": "sequence"
+      },
+      "evidence": {
+        "label": "Part C — 5b Async Webhook via stripe-cli (uses whsec_...)",
+        "role": "sequence-segment",
+        "owner": "3",
+        "qualityProfile": "showcase",
+        "collisions": [
+          {
+            "line": 1,
+            "coordinateUnit": "svg",
+            "rect": {
+              "left": 62,
+              "top": 701.67,
+              "right": 369.8,
+              "bottom": 713.67
+            },
+            "kind": "spill",
+            "competitor": "own-label-mask",
+            "box": {
+              "left": 56,
+              "top": 698,
+              "right": 366.4,
+              "bottom": 716
+            },
+            "spill": {
+              "left": 0,
+              "top": 0,
+              "right": 3.4,
+              "bottom": 0
+            }
+          }
+        ]
+      },
+      "supportedFixes": [
+        "shorten the segment caption or adjust its range so the title clears the participant cards, deliver the updated source, and rerun browser-check"
+      ]
+    },
+    {
+      "code": "viewer/primary-label-collision",
+      "severity": "error",
+      "message": "Label \"Fallback — Pure Mock Mode (when STRIPE_SECRET_KEY is empty)\" spills outside its bounds or overlaps other rendered content.",
+      "subject": {
+        "artifact": "/home/ngaritagoitia/Documentos/playground/fridgematch/.archify/sequence-stripe-payment-20261222-112855/stripe-payment.html",
+        "viewport": {
+          "width": 2048,
+          "height": 1320,
+          "theme": "dark"
+        },
+        "diagramType": "sequence"
+      },
+      "evidence": {
+        "label": "Fallback — Pure Mock Mode (when STRIPE_SECRET_KEY is empty)",
+        "role": "sequence-segment",
+        "owner": "4",
+        "qualityProfile": "showcase",
+        "collisions": [
+          {
+            "line": 1,
+            "coordinateUnit": "svg",
+            "rect": {
+              "left": 62,
+              "top": 1003.67,
+              "right": 380.6,
+              "bottom": 1015.67
+            },
+            "kind": "spill",
+            "competitor": "own-label-mask",
+            "box": {
+              "left": 56,
+              "top": 1000,
+              "right": 376.8,
+              "bottom": 1018
+            },
+            "spill": {
+              "left": 0,
+              "top": 0,
+              "right": 3.8,
+              "bottom": 0
+            }
+          }
+        ]
+      },
+      "supportedFixes": [
+        "shorten the segment caption or adjust its range so the title clears the participant cards, deliver the updated source, and rerun browser-check"
+      ]
+    }
+  ],
+  "containment": {
+    "status": "pass",
+    "policy": "fit-or-reader-declared-readable-vertical-scroll",
+    "viewports": [
+      {
+        "width": 1440,
+        "height": 900,
+        "theme": "light",
+        "innerWidth": 1440,
+        "innerHeight": 900,
+        "scrollWidth": 1440,
+        "scrollHeight": 1935,
+        "overflowX": false,
+        "overflowY": true,
+        "verticalScrollAccepted": true,
+        "overflowDisposition": "readable-vertical-scroll",
+        "readerLayout": "adaptive",
+        "readerOverflow": "authored",
+        "readerFit": "width-first",
+        "diagramType": "sequence",
+        "qualityProfile": "showcase",
+        "primaryLabelCollisions": [
+          {
+            "role": "sequence-segment",
+            "owner": "0",
+            "label": "Setup — Local Dev Tunnel (pnpm stripe:listen; skip in prod)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 138.11,
+                  "right": 380.33,
+                  "bottom": 149.73
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 134,
+                  "right": 376.8,
+                  "bottom": 152
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 3.53,
+                  "bottom": 0
+                }
+              }
+            ]
+          },
+          {
+            "role": "sequence-segment",
+            "owner": "1",
+            "label": "Part A — Create Hosted Checkout Session (uses sk_test_...)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 282.11,
+                  "right": 374.94,
+                  "bottom": 293.73
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 278,
+                  "right": 371.6,
+                  "bottom": 296
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 3.34,
+                  "bottom": 0
+                }
+              }
+            ]
+          },
+          {
+            "role": "sequence-segment",
+            "owner": "2",
+            "label": "Part B — Hosted Payment & 5a Browser Redirect (UI toast only)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 548.11,
+                  "right": 391.13,
+                  "bottom": 559.73
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 544,
+                  "right": 387.2,
+                  "bottom": 562
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 3.93,
+                  "bottom": 0
+                }
+              }
+            ]
+          },
+          {
+            "role": "sequence-segment",
+            "owner": "3",
+            "label": "Part C — 5b Async Webhook via stripe-cli (uses whsec_...)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 702.11,
+                  "right": 369.55,
+                  "bottom": 713.73
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 698,
+                  "right": 366.4,
+                  "bottom": 716
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 3.15,
+                  "bottom": 0
+                }
+              }
+            ]
+          },
+          {
+            "role": "sequence-segment",
+            "owner": "4",
+            "label": "Fallback — Pure Mock Mode (when STRIPE_SECRET_KEY is empty)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 1004.11,
+                  "right": 380.33,
+                  "bottom": 1015.73
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 1000,
+                  "right": 376.8,
+                  "bottom": 1018
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 3.53,
+                  "bottom": 0
+                }
+              }
+            ]
+          }
+        ],
+        "primaryLabelCheckStatus": "checked",
+        "ok": true,
+        "readerWidth": 1376,
+        "diagramWidth": 1346,
+        "pageComposition": {
+          "bodyPaddingPx": 12,
+          "headerPx": 78,
+          "diagramChromePx": 78,
+          "svgPx": 1767,
+          "cardsPx": 0,
+          "viewBoxHeight": 1208
+        },
+        "viewBoxWidth": 920,
+        "minimumProjectedNodeTextPx": 6.5,
+        "minimumProjectedNonEdgeTextPx": 6.5,
+        "minimumProjectedEdgeTextPx": 7,
+        "minimumProjectedNodeText": "POST /webhooks/stripe",
+        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeTextOwner": {
+          "kind": "node",
+          "id": "webhook"
+        },
+        "minimumRequiredNodeTextPx": 6,
+        "readabilityOk": false,
+        "hasLegend": true,
+        "hasNavigationDock": true,
+        "legendDockIntersectionArea": 0,
+        "dockStageIntersectionArea": 0,
+        "dockStageGap": 10,
+        "requiredDockStageGap": 10,
+        "viewerChromeStageOk": true,
+        "viewerChromeReserve": 54,
+        "viewerChromeActive": true,
+        "viewerChromeOk": true,
+        "resolvedTheme": "light"
+      },
+      {
+        "width": 1600,
+        "height": 1000,
+        "theme": "light",
+        "innerWidth": 1600,
+        "innerHeight": 1000,
+        "scrollWidth": 1600,
+        "scrollHeight": 2046,
+        "overflowX": false,
+        "overflowY": true,
+        "verticalScrollAccepted": true,
+        "overflowDisposition": "readable-vertical-scroll",
+        "readerLayout": "adaptive",
+        "readerOverflow": "authored",
+        "readerFit": "width-first",
+        "diagramType": "sequence",
+        "qualityProfile": "showcase",
+        "primaryLabelCollisions": [
+          {
+            "role": "sequence-segment",
+            "owner": "0",
+            "label": "Setup — Local Dev Tunnel (pnpm stripe:listen; skip in prod)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 137.67,
+                  "right": 380.6,
+                  "bottom": 149.67
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 134,
+                  "right": 376.8,
+                  "bottom": 152
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 3.8,
+                  "bottom": 0
+                }
+              }
+            ]
+          },
+          {
+            "role": "sequence-segment",
+            "owner": "1",
+            "label": "Part A — Create Hosted Checkout Session (uses sk_test_...)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 281.67,
+                  "right": 375.21,
+                  "bottom": 293.67
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 278,
+                  "right": 371.6,
+                  "bottom": 296
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 3.61,
+                  "bottom": 0
+                }
+              }
+            ]
+          },
+          {
+            "role": "sequence-segment",
+            "owner": "2",
+            "label": "Part B — Hosted Payment & 5a Browser Redirect (UI toast only)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 547.67,
+                  "right": 391.41,
+                  "bottom": 559.67
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 544,
+                  "right": 387.2,
+                  "bottom": 562
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 4.21,
+                  "bottom": 0
+                }
+              }
+            ]
+          },
+          {
+            "role": "sequence-segment",
+            "owner": "3",
+            "label": "Part C — 5b Async Webhook via stripe-cli (uses whsec_...)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 701.67,
+                  "right": 369.8,
+                  "bottom": 713.67
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 698,
+                  "right": 366.4,
+                  "bottom": 716
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 3.4,
+                  "bottom": 0
+                }
+              }
+            ]
+          },
+          {
+            "role": "sequence-segment",
+            "owner": "4",
+            "label": "Fallback — Pure Mock Mode (when STRIPE_SECRET_KEY is empty)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 1003.67,
+                  "right": 380.6,
+                  "bottom": 1015.67
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 1000,
+                  "right": 376.8,
+                  "bottom": 1018
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 3.8,
+                  "bottom": 0
+                }
+              }
+            ]
+          }
+        ],
+        "primaryLabelCheckStatus": "checked",
+        "ok": true,
+        "readerWidth": 1536,
+        "diagramWidth": 1380,
+        "pageComposition": {
+          "bodyPaddingPx": 64,
+          "headerPx": 86,
+          "diagramChromePx": 84,
+          "svgPx": 1812,
+          "cardsPx": 0,
+          "viewBoxHeight": 1208
+        },
+        "viewBoxWidth": 920,
+        "minimumProjectedNodeTextPx": 6.5,
+        "minimumProjectedNonEdgeTextPx": 6.5,
+        "minimumProjectedEdgeTextPx": 7,
+        "minimumProjectedNodeText": "POST /webhooks/stripe",
+        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeTextOwner": {
+          "kind": "node",
+          "id": "webhook"
+        },
+        "minimumRequiredNodeTextPx": 6,
+        "readabilityOk": false,
+        "hasLegend": true,
+        "hasNavigationDock": true,
+        "legendDockIntersectionArea": 0,
+        "dockStageIntersectionArea": 0,
+        "dockStageGap": 10,
+        "requiredDockStageGap": 10,
+        "viewerChromeStageOk": true,
+        "viewerChromeReserve": 54,
+        "viewerChromeActive": true,
+        "viewerChromeOk": true,
+        "resolvedTheme": "light"
+      },
+      {
+        "width": 1920,
+        "height": 1080,
+        "theme": "light",
+        "innerWidth": 1920,
+        "innerHeight": 1080,
+        "scrollWidth": 1920,
+        "scrollHeight": 2047,
+        "overflowX": false,
+        "overflowY": true,
+        "verticalScrollAccepted": true,
+        "overflowDisposition": "readable-vertical-scroll",
+        "readerLayout": "adaptive",
+        "readerOverflow": "authored",
+        "readerFit": "width-first",
+        "diagramType": "sequence",
+        "qualityProfile": "showcase",
+        "primaryLabelCollisions": [
+          {
+            "role": "sequence-segment",
+            "owner": "0",
+            "label": "Setup — Local Dev Tunnel (pnpm stripe:listen; skip in prod)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 137.67,
+                  "right": 380.6,
+                  "bottom": 149.67
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 134,
+                  "right": 376.8,
+                  "bottom": 152
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 3.8,
+                  "bottom": 0
+                }
+              }
+            ]
+          },
+          {
+            "role": "sequence-segment",
+            "owner": "1",
+            "label": "Part A — Create Hosted Checkout Session (uses sk_test_...)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 281.67,
+                  "right": 375.21,
+                  "bottom": 293.67
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 278,
+                  "right": 371.6,
+                  "bottom": 296
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 3.61,
+                  "bottom": 0
+                }
+              }
+            ]
+          },
+          {
+            "role": "sequence-segment",
+            "owner": "2",
+            "label": "Part B — Hosted Payment & 5a Browser Redirect (UI toast only)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 547.67,
+                  "right": 391.41,
+                  "bottom": 559.67
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 544,
+                  "right": 387.2,
+                  "bottom": 562
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 4.21,
+                  "bottom": 0
+                }
+              }
+            ]
+          },
+          {
+            "role": "sequence-segment",
+            "owner": "3",
+            "label": "Part C — 5b Async Webhook via stripe-cli (uses whsec_...)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 701.67,
+                  "right": 369.8,
+                  "bottom": 713.67
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 698,
+                  "right": 366.4,
+                  "bottom": 716
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 3.4,
+                  "bottom": 0
+                }
+              }
+            ]
+          },
+          {
+            "role": "sequence-segment",
+            "owner": "4",
+            "label": "Fallback — Pure Mock Mode (when STRIPE_SECRET_KEY is empty)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 1003.67,
+                  "right": 380.6,
+                  "bottom": 1015.67
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 1000,
+                  "right": 376.8,
+                  "bottom": 1018
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 3.8,
+                  "bottom": 0
+                }
+              }
+            ]
+          }
+        ],
+        "primaryLabelCheckStatus": "checked",
+        "ok": true,
+        "readerWidth": 1856,
+        "diagramWidth": 1380,
+        "pageComposition": {
+          "bodyPaddingPx": 64,
+          "headerPx": 86,
+          "diagramChromePx": 84,
+          "svgPx": 1812,
+          "cardsPx": 0,
+          "viewBoxHeight": 1208
+        },
+        "viewBoxWidth": 920,
+        "minimumProjectedNodeTextPx": 6.5,
+        "minimumProjectedNonEdgeTextPx": 6.5,
+        "minimumProjectedEdgeTextPx": 7,
+        "minimumProjectedNodeText": "POST /webhooks/stripe",
+        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeTextOwner": {
+          "kind": "node",
+          "id": "webhook"
+        },
+        "minimumRequiredNodeTextPx": 6,
+        "readabilityOk": false,
+        "hasLegend": true,
+        "hasNavigationDock": true,
+        "legendDockIntersectionArea": 0,
+        "dockStageIntersectionArea": 0,
+        "dockStageGap": 10,
+        "requiredDockStageGap": 10,
+        "viewerChromeStageOk": true,
+        "viewerChromeReserve": 54,
+        "viewerChromeActive": true,
+        "viewerChromeOk": true,
+        "resolvedTheme": "light"
+      },
+      {
+        "width": 2048,
+        "height": 1320,
+        "theme": "light",
+        "innerWidth": 2048,
+        "innerHeight": 1320,
+        "scrollWidth": 2048,
+        "scrollHeight": 2065,
+        "overflowX": false,
+        "overflowY": true,
+        "verticalScrollAccepted": true,
+        "overflowDisposition": "readable-vertical-scroll",
+        "readerLayout": "adaptive",
+        "readerOverflow": "authored",
+        "readerFit": "width-first",
+        "diagramType": "sequence",
+        "qualityProfile": "showcase",
+        "primaryLabelCollisions": [
+          {
+            "role": "sequence-segment",
+            "owner": "0",
+            "label": "Setup — Local Dev Tunnel (pnpm stripe:listen; skip in prod)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 137.67,
+                  "right": 380.6,
+                  "bottom": 149.67
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 134,
+                  "right": 376.8,
+                  "bottom": 152
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 3.8,
+                  "bottom": 0
+                }
+              }
+            ]
+          },
+          {
+            "role": "sequence-segment",
+            "owner": "1",
+            "label": "Part A — Create Hosted Checkout Session (uses sk_test_...)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 281.67,
+                  "right": 375.21,
+                  "bottom": 293.67
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 278,
+                  "right": 371.6,
+                  "bottom": 296
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 3.61,
+                  "bottom": 0
+                }
+              }
+            ]
+          },
+          {
+            "role": "sequence-segment",
+            "owner": "2",
+            "label": "Part B — Hosted Payment & 5a Browser Redirect (UI toast only)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 547.67,
+                  "right": 391.41,
+                  "bottom": 559.67
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 544,
+                  "right": 387.2,
+                  "bottom": 562
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 4.21,
+                  "bottom": 0
+                }
+              }
+            ]
+          },
+          {
+            "role": "sequence-segment",
+            "owner": "3",
+            "label": "Part C — 5b Async Webhook via stripe-cli (uses whsec_...)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 701.67,
+                  "right": 369.8,
+                  "bottom": 713.67
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 698,
+                  "right": 366.4,
+                  "bottom": 716
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 3.4,
+                  "bottom": 0
+                }
+              }
+            ]
+          },
+          {
+            "role": "sequence-segment",
+            "owner": "4",
+            "label": "Fallback — Pure Mock Mode (when STRIPE_SECRET_KEY is empty)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 1003.67,
+                  "right": 380.6,
+                  "bottom": 1015.67
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 1000,
+                  "right": 376.8,
+                  "bottom": 1018
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 3.8,
+                  "bottom": 0
+                }
+              }
+            ]
+          }
+        ],
+        "primaryLabelCheckStatus": "checked",
+        "ok": true,
+        "readerWidth": 1920,
+        "diagramWidth": 1380,
+        "pageComposition": {
+          "bodyPaddingPx": 64,
+          "headerPx": 94,
+          "diagramChromePx": 94,
+          "svgPx": 1812,
+          "cardsPx": 0,
+          "viewBoxHeight": 1208
+        },
+        "viewBoxWidth": 920,
+        "minimumProjectedNodeTextPx": 6.5,
+        "minimumProjectedNonEdgeTextPx": 6.5,
+        "minimumProjectedEdgeTextPx": 7,
+        "minimumProjectedNodeText": "POST /webhooks/stripe",
+        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeTextOwner": {
+          "kind": "node",
+          "id": "webhook"
+        },
+        "minimumRequiredNodeTextPx": 6,
+        "readabilityOk": false,
+        "hasLegend": true,
+        "hasNavigationDock": true,
+        "legendDockIntersectionArea": 0,
+        "dockStageIntersectionArea": 0,
+        "dockStageGap": 10,
+        "requiredDockStageGap": 10,
+        "viewerChromeStageOk": true,
+        "viewerChromeReserve": 44,
+        "viewerChromeActive": true,
+        "viewerChromeOk": true,
+        "resolvedTheme": "light"
+      }
+    ]
+  },
+  "themeStates": {
+    "status": "pass",
+    "viewports": [
+      {
+        "width": 1440,
+        "height": 900,
+        "requestedTheme": "light",
+        "resolvedTheme": "light",
+        "ok": true
+      },
+      {
+        "width": 1600,
+        "height": 1000,
+        "requestedTheme": "light",
+        "resolvedTheme": "light",
+        "ok": true
+      },
+      {
+        "width": 1920,
+        "height": 1080,
+        "requestedTheme": "light",
+        "resolvedTheme": "light",
+        "ok": true
+      },
+      {
+        "width": 2048,
+        "height": 1320,
+        "requestedTheme": "light",
+        "resolvedTheme": "light",
+        "ok": true
+      },
+      {
+        "width": 1440,
+        "height": 900,
+        "requestedTheme": "dark",
+        "resolvedTheme": "dark",
+        "ok": true
+      },
+      {
+        "width": 2048,
+        "height": 1320,
+        "requestedTheme": "dark",
+        "resolvedTheme": "dark",
+        "ok": true
+      }
+    ]
+  },
+  "readability": {
+    "status": "fail",
+    "minimumProjectedNodeTextPx": 6,
+    "viewports": [
+      {
+        "width": 1440,
+        "height": 900,
+        "theme": "light",
+        "innerWidth": 1440,
+        "innerHeight": 900,
+        "scrollWidth": 1440,
+        "scrollHeight": 1935,
+        "overflowX": false,
+        "overflowY": true,
+        "verticalScrollAccepted": true,
+        "overflowDisposition": "readable-vertical-scroll",
+        "readerLayout": "adaptive",
+        "readerOverflow": "authored",
+        "readerFit": "width-first",
+        "diagramType": "sequence",
+        "qualityProfile": "showcase",
+        "primaryLabelCollisions": [
+          {
+            "role": "sequence-segment",
+            "owner": "0",
+            "label": "Setup — Local Dev Tunnel (pnpm stripe:listen; skip in prod)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 138.11,
+                  "right": 380.33,
+                  "bottom": 149.73
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 134,
+                  "right": 376.8,
+                  "bottom": 152
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 3.53,
+                  "bottom": 0
+                }
+              }
+            ]
+          },
+          {
+            "role": "sequence-segment",
+            "owner": "1",
+            "label": "Part A — Create Hosted Checkout Session (uses sk_test_...)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 282.11,
+                  "right": 374.94,
+                  "bottom": 293.73
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 278,
+                  "right": 371.6,
+                  "bottom": 296
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 3.34,
+                  "bottom": 0
+                }
+              }
+            ]
+          },
+          {
+            "role": "sequence-segment",
+            "owner": "2",
+            "label": "Part B — Hosted Payment & 5a Browser Redirect (UI toast only)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 548.11,
+                  "right": 391.13,
+                  "bottom": 559.73
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 544,
+                  "right": 387.2,
+                  "bottom": 562
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 3.93,
+                  "bottom": 0
+                }
+              }
+            ]
+          },
+          {
+            "role": "sequence-segment",
+            "owner": "3",
+            "label": "Part C — 5b Async Webhook via stripe-cli (uses whsec_...)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 702.11,
+                  "right": 369.55,
+                  "bottom": 713.73
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 698,
+                  "right": 366.4,
+                  "bottom": 716
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 3.15,
+                  "bottom": 0
+                }
+              }
+            ]
+          },
+          {
+            "role": "sequence-segment",
+            "owner": "4",
+            "label": "Fallback — Pure Mock Mode (when STRIPE_SECRET_KEY is empty)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 1004.11,
+                  "right": 380.33,
+                  "bottom": 1015.73
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 1000,
+                  "right": 376.8,
+                  "bottom": 1018
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 3.53,
+                  "bottom": 0
+                }
+              }
+            ]
+          }
+        ],
+        "primaryLabelCheckStatus": "checked",
+        "ok": true,
+        "readerWidth": 1376,
+        "diagramWidth": 1346,
+        "pageComposition": {
+          "bodyPaddingPx": 12,
+          "headerPx": 78,
+          "diagramChromePx": 78,
+          "svgPx": 1767,
+          "cardsPx": 0,
+          "viewBoxHeight": 1208
+        },
+        "viewBoxWidth": 920,
+        "minimumProjectedNodeTextPx": 6.5,
+        "minimumProjectedNonEdgeTextPx": 6.5,
+        "minimumProjectedEdgeTextPx": 7,
+        "minimumProjectedNodeText": "POST /webhooks/stripe",
+        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeTextOwner": {
+          "kind": "node",
+          "id": "webhook"
+        },
+        "minimumRequiredNodeTextPx": 6,
+        "readabilityOk": false,
+        "hasLegend": true,
+        "hasNavigationDock": true,
+        "legendDockIntersectionArea": 0,
+        "dockStageIntersectionArea": 0,
+        "dockStageGap": 10,
+        "requiredDockStageGap": 10,
+        "viewerChromeStageOk": true,
+        "viewerChromeReserve": 54,
+        "viewerChromeActive": true,
+        "viewerChromeOk": true,
+        "resolvedTheme": "light"
+      },
+      {
+        "width": 1600,
+        "height": 1000,
+        "theme": "light",
+        "innerWidth": 1600,
+        "innerHeight": 1000,
+        "scrollWidth": 1600,
+        "scrollHeight": 2046,
+        "overflowX": false,
+        "overflowY": true,
+        "verticalScrollAccepted": true,
+        "overflowDisposition": "readable-vertical-scroll",
+        "readerLayout": "adaptive",
+        "readerOverflow": "authored",
+        "readerFit": "width-first",
+        "diagramType": "sequence",
+        "qualityProfile": "showcase",
+        "primaryLabelCollisions": [
+          {
+            "role": "sequence-segment",
+            "owner": "0",
+            "label": "Setup — Local Dev Tunnel (pnpm stripe:listen; skip in prod)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 137.67,
+                  "right": 380.6,
+                  "bottom": 149.67
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 134,
+                  "right": 376.8,
+                  "bottom": 152
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 3.8,
+                  "bottom": 0
+                }
+              }
+            ]
+          },
+          {
+            "role": "sequence-segment",
+            "owner": "1",
+            "label": "Part A — Create Hosted Checkout Session (uses sk_test_...)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 281.67,
+                  "right": 375.21,
+                  "bottom": 293.67
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 278,
+                  "right": 371.6,
+                  "bottom": 296
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 3.61,
+                  "bottom": 0
+                }
+              }
+            ]
+          },
+          {
+            "role": "sequence-segment",
+            "owner": "2",
+            "label": "Part B — Hosted Payment & 5a Browser Redirect (UI toast only)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 547.67,
+                  "right": 391.41,
+                  "bottom": 559.67
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 544,
+                  "right": 387.2,
+                  "bottom": 562
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 4.21,
+                  "bottom": 0
+                }
+              }
+            ]
+          },
+          {
+            "role": "sequence-segment",
+            "owner": "3",
+            "label": "Part C — 5b Async Webhook via stripe-cli (uses whsec_...)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 701.67,
+                  "right": 369.8,
+                  "bottom": 713.67
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 698,
+                  "right": 366.4,
+                  "bottom": 716
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 3.4,
+                  "bottom": 0
+                }
+              }
+            ]
+          },
+          {
+            "role": "sequence-segment",
+            "owner": "4",
+            "label": "Fallback — Pure Mock Mode (when STRIPE_SECRET_KEY is empty)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 1003.67,
+                  "right": 380.6,
+                  "bottom": 1015.67
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 1000,
+                  "right": 376.8,
+                  "bottom": 1018
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 3.8,
+                  "bottom": 0
+                }
+              }
+            ]
+          }
+        ],
+        "primaryLabelCheckStatus": "checked",
+        "ok": true,
+        "readerWidth": 1536,
+        "diagramWidth": 1380,
+        "pageComposition": {
+          "bodyPaddingPx": 64,
+          "headerPx": 86,
+          "diagramChromePx": 84,
+          "svgPx": 1812,
+          "cardsPx": 0,
+          "viewBoxHeight": 1208
+        },
+        "viewBoxWidth": 920,
+        "minimumProjectedNodeTextPx": 6.5,
+        "minimumProjectedNonEdgeTextPx": 6.5,
+        "minimumProjectedEdgeTextPx": 7,
+        "minimumProjectedNodeText": "POST /webhooks/stripe",
+        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeTextOwner": {
+          "kind": "node",
+          "id": "webhook"
+        },
+        "minimumRequiredNodeTextPx": 6,
+        "readabilityOk": false,
+        "hasLegend": true,
+        "hasNavigationDock": true,
+        "legendDockIntersectionArea": 0,
+        "dockStageIntersectionArea": 0,
+        "dockStageGap": 10,
+        "requiredDockStageGap": 10,
+        "viewerChromeStageOk": true,
+        "viewerChromeReserve": 54,
+        "viewerChromeActive": true,
+        "viewerChromeOk": true,
+        "resolvedTheme": "light"
+      },
+      {
+        "width": 1920,
+        "height": 1080,
+        "theme": "light",
+        "innerWidth": 1920,
+        "innerHeight": 1080,
+        "scrollWidth": 1920,
+        "scrollHeight": 2047,
+        "overflowX": false,
+        "overflowY": true,
+        "verticalScrollAccepted": true,
+        "overflowDisposition": "readable-vertical-scroll",
+        "readerLayout": "adaptive",
+        "readerOverflow": "authored",
+        "readerFit": "width-first",
+        "diagramType": "sequence",
+        "qualityProfile": "showcase",
+        "primaryLabelCollisions": [
+          {
+            "role": "sequence-segment",
+            "owner": "0",
+            "label": "Setup — Local Dev Tunnel (pnpm stripe:listen; skip in prod)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 137.67,
+                  "right": 380.6,
+                  "bottom": 149.67
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 134,
+                  "right": 376.8,
+                  "bottom": 152
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 3.8,
+                  "bottom": 0
+                }
+              }
+            ]
+          },
+          {
+            "role": "sequence-segment",
+            "owner": "1",
+            "label": "Part A — Create Hosted Checkout Session (uses sk_test_...)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 281.67,
+                  "right": 375.21,
+                  "bottom": 293.67
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 278,
+                  "right": 371.6,
+                  "bottom": 296
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 3.61,
+                  "bottom": 0
+                }
+              }
+            ]
+          },
+          {
+            "role": "sequence-segment",
+            "owner": "2",
+            "label": "Part B — Hosted Payment & 5a Browser Redirect (UI toast only)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 547.67,
+                  "right": 391.41,
+                  "bottom": 559.67
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 544,
+                  "right": 387.2,
+                  "bottom": 562
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 4.21,
+                  "bottom": 0
+                }
+              }
+            ]
+          },
+          {
+            "role": "sequence-segment",
+            "owner": "3",
+            "label": "Part C — 5b Async Webhook via stripe-cli (uses whsec_...)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 701.67,
+                  "right": 369.8,
+                  "bottom": 713.67
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 698,
+                  "right": 366.4,
+                  "bottom": 716
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 3.4,
+                  "bottom": 0
+                }
+              }
+            ]
+          },
+          {
+            "role": "sequence-segment",
+            "owner": "4",
+            "label": "Fallback — Pure Mock Mode (when STRIPE_SECRET_KEY is empty)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 1003.67,
+                  "right": 380.6,
+                  "bottom": 1015.67
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 1000,
+                  "right": 376.8,
+                  "bottom": 1018
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 3.8,
+                  "bottom": 0
+                }
+              }
+            ]
+          }
+        ],
+        "primaryLabelCheckStatus": "checked",
+        "ok": true,
+        "readerWidth": 1856,
+        "diagramWidth": 1380,
+        "pageComposition": {
+          "bodyPaddingPx": 64,
+          "headerPx": 86,
+          "diagramChromePx": 84,
+          "svgPx": 1812,
+          "cardsPx": 0,
+          "viewBoxHeight": 1208
+        },
+        "viewBoxWidth": 920,
+        "minimumProjectedNodeTextPx": 6.5,
+        "minimumProjectedNonEdgeTextPx": 6.5,
+        "minimumProjectedEdgeTextPx": 7,
+        "minimumProjectedNodeText": "POST /webhooks/stripe",
+        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeTextOwner": {
+          "kind": "node",
+          "id": "webhook"
+        },
+        "minimumRequiredNodeTextPx": 6,
+        "readabilityOk": false,
+        "hasLegend": true,
+        "hasNavigationDock": true,
+        "legendDockIntersectionArea": 0,
+        "dockStageIntersectionArea": 0,
+        "dockStageGap": 10,
+        "requiredDockStageGap": 10,
+        "viewerChromeStageOk": true,
+        "viewerChromeReserve": 54,
+        "viewerChromeActive": true,
+        "viewerChromeOk": true,
+        "resolvedTheme": "light"
+      },
+      {
+        "width": 2048,
+        "height": 1320,
+        "theme": "light",
+        "innerWidth": 2048,
+        "innerHeight": 1320,
+        "scrollWidth": 2048,
+        "scrollHeight": 2065,
+        "overflowX": false,
+        "overflowY": true,
+        "verticalScrollAccepted": true,
+        "overflowDisposition": "readable-vertical-scroll",
+        "readerLayout": "adaptive",
+        "readerOverflow": "authored",
+        "readerFit": "width-first",
+        "diagramType": "sequence",
+        "qualityProfile": "showcase",
+        "primaryLabelCollisions": [
+          {
+            "role": "sequence-segment",
+            "owner": "0",
+            "label": "Setup — Local Dev Tunnel (pnpm stripe:listen; skip in prod)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 137.67,
+                  "right": 380.6,
+                  "bottom": 149.67
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 134,
+                  "right": 376.8,
+                  "bottom": 152
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 3.8,
+                  "bottom": 0
+                }
+              }
+            ]
+          },
+          {
+            "role": "sequence-segment",
+            "owner": "1",
+            "label": "Part A — Create Hosted Checkout Session (uses sk_test_...)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 281.67,
+                  "right": 375.21,
+                  "bottom": 293.67
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 278,
+                  "right": 371.6,
+                  "bottom": 296
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 3.61,
+                  "bottom": 0
+                }
+              }
+            ]
+          },
+          {
+            "role": "sequence-segment",
+            "owner": "2",
+            "label": "Part B — Hosted Payment & 5a Browser Redirect (UI toast only)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 547.67,
+                  "right": 391.41,
+                  "bottom": 559.67
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 544,
+                  "right": 387.2,
+                  "bottom": 562
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 4.21,
+                  "bottom": 0
+                }
+              }
+            ]
+          },
+          {
+            "role": "sequence-segment",
+            "owner": "3",
+            "label": "Part C — 5b Async Webhook via stripe-cli (uses whsec_...)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 701.67,
+                  "right": 369.8,
+                  "bottom": 713.67
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 698,
+                  "right": 366.4,
+                  "bottom": 716
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 3.4,
+                  "bottom": 0
+                }
+              }
+            ]
+          },
+          {
+            "role": "sequence-segment",
+            "owner": "4",
+            "label": "Fallback — Pure Mock Mode (when STRIPE_SECRET_KEY is empty)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 1003.67,
+                  "right": 380.6,
+                  "bottom": 1015.67
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 1000,
+                  "right": 376.8,
+                  "bottom": 1018
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 3.8,
+                  "bottom": 0
+                }
+              }
+            ]
+          }
+        ],
+        "primaryLabelCheckStatus": "checked",
+        "ok": true,
+        "readerWidth": 1920,
+        "diagramWidth": 1380,
+        "pageComposition": {
+          "bodyPaddingPx": 64,
+          "headerPx": 94,
+          "diagramChromePx": 94,
+          "svgPx": 1812,
+          "cardsPx": 0,
+          "viewBoxHeight": 1208
+        },
+        "viewBoxWidth": 920,
+        "minimumProjectedNodeTextPx": 6.5,
+        "minimumProjectedNonEdgeTextPx": 6.5,
+        "minimumProjectedEdgeTextPx": 7,
+        "minimumProjectedNodeText": "POST /webhooks/stripe",
+        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeTextOwner": {
+          "kind": "node",
+          "id": "webhook"
+        },
+        "minimumRequiredNodeTextPx": 6,
+        "readabilityOk": false,
+        "hasLegend": true,
+        "hasNavigationDock": true,
+        "legendDockIntersectionArea": 0,
+        "dockStageIntersectionArea": 0,
+        "dockStageGap": 10,
+        "requiredDockStageGap": 10,
+        "viewerChromeStageOk": true,
+        "viewerChromeReserve": 44,
+        "viewerChromeActive": true,
+        "viewerChromeOk": true,
+        "resolvedTheme": "light"
+      },
+      {
+        "width": 1440,
+        "height": 900,
+        "theme": "dark",
+        "innerWidth": 1440,
+        "innerHeight": 900,
+        "scrollWidth": 1440,
+        "scrollHeight": 1935,
+        "overflowX": false,
+        "overflowY": true,
+        "verticalScrollAccepted": true,
+        "overflowDisposition": "readable-vertical-scroll",
+        "readerLayout": "adaptive",
+        "readerOverflow": "authored",
+        "readerFit": "width-first",
+        "diagramType": "sequence",
+        "qualityProfile": "showcase",
+        "primaryLabelCollisions": [
+          {
+            "role": "sequence-segment",
+            "owner": "0",
+            "label": "Setup — Local Dev Tunnel (pnpm stripe:listen; skip in prod)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 138.11,
+                  "right": 380.33,
+                  "bottom": 149.73
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 134,
+                  "right": 376.8,
+                  "bottom": 152
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 3.53,
+                  "bottom": 0
+                }
+              }
+            ]
+          },
+          {
+            "role": "sequence-segment",
+            "owner": "1",
+            "label": "Part A — Create Hosted Checkout Session (uses sk_test_...)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 282.11,
+                  "right": 374.94,
+                  "bottom": 293.73
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 278,
+                  "right": 371.6,
+                  "bottom": 296
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 3.34,
+                  "bottom": 0
+                }
+              }
+            ]
+          },
+          {
+            "role": "sequence-segment",
+            "owner": "2",
+            "label": "Part B — Hosted Payment & 5a Browser Redirect (UI toast only)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 548.11,
+                  "right": 391.13,
+                  "bottom": 559.73
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 544,
+                  "right": 387.2,
+                  "bottom": 562
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 3.93,
+                  "bottom": 0
+                }
+              }
+            ]
+          },
+          {
+            "role": "sequence-segment",
+            "owner": "3",
+            "label": "Part C — 5b Async Webhook via stripe-cli (uses whsec_...)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 702.11,
+                  "right": 369.55,
+                  "bottom": 713.73
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 698,
+                  "right": 366.4,
+                  "bottom": 716
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 3.15,
+                  "bottom": 0
+                }
+              }
+            ]
+          },
+          {
+            "role": "sequence-segment",
+            "owner": "4",
+            "label": "Fallback — Pure Mock Mode (when STRIPE_SECRET_KEY is empty)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 1004.11,
+                  "right": 380.33,
+                  "bottom": 1015.73
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 1000,
+                  "right": 376.8,
+                  "bottom": 1018
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 3.53,
+                  "bottom": 0
+                }
+              }
+            ]
+          }
+        ],
+        "primaryLabelCheckStatus": "checked",
+        "ok": true,
+        "readerWidth": 1376,
+        "diagramWidth": 1346,
+        "pageComposition": {
+          "bodyPaddingPx": 12,
+          "headerPx": 78,
+          "diagramChromePx": 78,
+          "svgPx": 1767,
+          "cardsPx": 0,
+          "viewBoxHeight": 1208
+        },
+        "viewBoxWidth": 920,
+        "minimumProjectedNodeTextPx": 6.5,
+        "minimumProjectedNonEdgeTextPx": 6.5,
+        "minimumProjectedEdgeTextPx": 7,
+        "minimumProjectedNodeText": "POST /webhooks/stripe",
+        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeTextOwner": {
+          "kind": "node",
+          "id": "webhook"
+        },
+        "minimumRequiredNodeTextPx": 6,
+        "readabilityOk": false,
+        "hasLegend": true,
+        "hasNavigationDock": true,
+        "legendDockIntersectionArea": 0,
+        "dockStageIntersectionArea": 0,
+        "dockStageGap": 10,
+        "requiredDockStageGap": 10,
+        "viewerChromeStageOk": true,
+        "viewerChromeReserve": 54,
+        "viewerChromeActive": true,
+        "viewerChromeOk": true,
+        "resolvedTheme": "dark"
+      },
+      {
+        "width": 2048,
+        "height": 1320,
+        "theme": "dark",
+        "innerWidth": 2048,
+        "innerHeight": 1320,
+        "scrollWidth": 2048,
+        "scrollHeight": 2065,
+        "overflowX": false,
+        "overflowY": true,
+        "verticalScrollAccepted": true,
+        "overflowDisposition": "readable-vertical-scroll",
+        "readerLayout": "adaptive",
+        "readerOverflow": "authored",
+        "readerFit": "width-first",
+        "diagramType": "sequence",
+        "qualityProfile": "showcase",
+        "primaryLabelCollisions": [
+          {
+            "role": "sequence-segment",
+            "owner": "0",
+            "label": "Setup — Local Dev Tunnel (pnpm stripe:listen; skip in prod)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 137.67,
+                  "right": 380.6,
+                  "bottom": 149.67
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 134,
+                  "right": 376.8,
+                  "bottom": 152
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 3.8,
+                  "bottom": 0
+                }
+              }
+            ]
+          },
+          {
+            "role": "sequence-segment",
+            "owner": "1",
+            "label": "Part A — Create Hosted Checkout Session (uses sk_test_...)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 281.67,
+                  "right": 375.21,
+                  "bottom": 293.67
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 278,
+                  "right": 371.6,
+                  "bottom": 296
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 3.61,
+                  "bottom": 0
+                }
+              }
+            ]
+          },
+          {
+            "role": "sequence-segment",
+            "owner": "2",
+            "label": "Part B — Hosted Payment & 5a Browser Redirect (UI toast only)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 547.67,
+                  "right": 391.41,
+                  "bottom": 559.67
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 544,
+                  "right": 387.2,
+                  "bottom": 562
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 4.21,
+                  "bottom": 0
+                }
+              }
+            ]
+          },
+          {
+            "role": "sequence-segment",
+            "owner": "3",
+            "label": "Part C — 5b Async Webhook via stripe-cli (uses whsec_...)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 701.67,
+                  "right": 369.8,
+                  "bottom": 713.67
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 698,
+                  "right": 366.4,
+                  "bottom": 716
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 3.4,
+                  "bottom": 0
+                }
+              }
+            ]
+          },
+          {
+            "role": "sequence-segment",
+            "owner": "4",
+            "label": "Fallback — Pure Mock Mode (when STRIPE_SECRET_KEY is empty)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 1003.67,
+                  "right": 380.6,
+                  "bottom": 1015.67
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 1000,
+                  "right": 376.8,
+                  "bottom": 1018
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 3.8,
+                  "bottom": 0
+                }
+              }
+            ]
+          }
+        ],
+        "primaryLabelCheckStatus": "checked",
+        "ok": true,
+        "readerWidth": 1920,
+        "diagramWidth": 1380,
+        "pageComposition": {
+          "bodyPaddingPx": 64,
+          "headerPx": 94,
+          "diagramChromePx": 94,
+          "svgPx": 1812,
+          "cardsPx": 0,
+          "viewBoxHeight": 1208
+        },
+        "viewBoxWidth": 920,
+        "minimumProjectedNodeTextPx": 6.5,
+        "minimumProjectedNonEdgeTextPx": 6.5,
+        "minimumProjectedEdgeTextPx": 7,
+        "minimumProjectedNodeText": "POST /webhooks/stripe",
+        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeTextOwner": {
+          "kind": "node",
+          "id": "webhook"
+        },
+        "minimumRequiredNodeTextPx": 6,
+        "readabilityOk": false,
+        "hasLegend": true,
+        "hasNavigationDock": true,
+        "legendDockIntersectionArea": 0,
+        "dockStageIntersectionArea": 0,
+        "dockStageGap": 10,
+        "requiredDockStageGap": 10,
+        "viewerChromeStageOk": true,
+        "viewerChromeReserve": 44,
+        "viewerChromeActive": true,
+        "viewerChromeOk": true,
+        "resolvedTheme": "dark"
+      }
+    ]
+  },
+  "viewerChrome": {
+    "status": "pass",
+    "viewports": [
+      {
+        "width": 1440,
+        "height": 900,
+        "theme": "light",
+        "innerWidth": 1440,
+        "innerHeight": 900,
+        "scrollWidth": 1440,
+        "scrollHeight": 1935,
+        "overflowX": false,
+        "overflowY": true,
+        "verticalScrollAccepted": true,
+        "overflowDisposition": "readable-vertical-scroll",
+        "readerLayout": "adaptive",
+        "readerOverflow": "authored",
+        "readerFit": "width-first",
+        "diagramType": "sequence",
+        "qualityProfile": "showcase",
+        "primaryLabelCollisions": [
+          {
+            "role": "sequence-segment",
+            "owner": "0",
+            "label": "Setup — Local Dev Tunnel (pnpm stripe:listen; skip in prod)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 138.11,
+                  "right": 380.33,
+                  "bottom": 149.73
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 134,
+                  "right": 376.8,
+                  "bottom": 152
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 3.53,
+                  "bottom": 0
+                }
+              }
+            ]
+          },
+          {
+            "role": "sequence-segment",
+            "owner": "1",
+            "label": "Part A — Create Hosted Checkout Session (uses sk_test_...)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 282.11,
+                  "right": 374.94,
+                  "bottom": 293.73
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 278,
+                  "right": 371.6,
+                  "bottom": 296
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 3.34,
+                  "bottom": 0
+                }
+              }
+            ]
+          },
+          {
+            "role": "sequence-segment",
+            "owner": "2",
+            "label": "Part B — Hosted Payment & 5a Browser Redirect (UI toast only)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 548.11,
+                  "right": 391.13,
+                  "bottom": 559.73
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 544,
+                  "right": 387.2,
+                  "bottom": 562
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 3.93,
+                  "bottom": 0
+                }
+              }
+            ]
+          },
+          {
+            "role": "sequence-segment",
+            "owner": "3",
+            "label": "Part C — 5b Async Webhook via stripe-cli (uses whsec_...)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 702.11,
+                  "right": 369.55,
+                  "bottom": 713.73
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 698,
+                  "right": 366.4,
+                  "bottom": 716
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 3.15,
+                  "bottom": 0
+                }
+              }
+            ]
+          },
+          {
+            "role": "sequence-segment",
+            "owner": "4",
+            "label": "Fallback — Pure Mock Mode (when STRIPE_SECRET_KEY is empty)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 1004.11,
+                  "right": 380.33,
+                  "bottom": 1015.73
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 1000,
+                  "right": 376.8,
+                  "bottom": 1018
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 3.53,
+                  "bottom": 0
+                }
+              }
+            ]
+          }
+        ],
+        "primaryLabelCheckStatus": "checked",
+        "ok": true,
+        "readerWidth": 1376,
+        "diagramWidth": 1346,
+        "pageComposition": {
+          "bodyPaddingPx": 12,
+          "headerPx": 78,
+          "diagramChromePx": 78,
+          "svgPx": 1767,
+          "cardsPx": 0,
+          "viewBoxHeight": 1208
+        },
+        "viewBoxWidth": 920,
+        "minimumProjectedNodeTextPx": 6.5,
+        "minimumProjectedNonEdgeTextPx": 6.5,
+        "minimumProjectedEdgeTextPx": 7,
+        "minimumProjectedNodeText": "POST /webhooks/stripe",
+        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeTextOwner": {
+          "kind": "node",
+          "id": "webhook"
+        },
+        "minimumRequiredNodeTextPx": 6,
+        "readabilityOk": false,
+        "hasLegend": true,
+        "hasNavigationDock": true,
+        "legendDockIntersectionArea": 0,
+        "dockStageIntersectionArea": 0,
+        "dockStageGap": 10,
+        "requiredDockStageGap": 10,
+        "viewerChromeStageOk": true,
+        "viewerChromeReserve": 54,
+        "viewerChromeActive": true,
+        "viewerChromeOk": true,
+        "resolvedTheme": "light"
+      },
+      {
+        "width": 1600,
+        "height": 1000,
+        "theme": "light",
+        "innerWidth": 1600,
+        "innerHeight": 1000,
+        "scrollWidth": 1600,
+        "scrollHeight": 2046,
+        "overflowX": false,
+        "overflowY": true,
+        "verticalScrollAccepted": true,
+        "overflowDisposition": "readable-vertical-scroll",
+        "readerLayout": "adaptive",
+        "readerOverflow": "authored",
+        "readerFit": "width-first",
+        "diagramType": "sequence",
+        "qualityProfile": "showcase",
+        "primaryLabelCollisions": [
+          {
+            "role": "sequence-segment",
+            "owner": "0",
+            "label": "Setup — Local Dev Tunnel (pnpm stripe:listen; skip in prod)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 137.67,
+                  "right": 380.6,
+                  "bottom": 149.67
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 134,
+                  "right": 376.8,
+                  "bottom": 152
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 3.8,
+                  "bottom": 0
+                }
+              }
+            ]
+          },
+          {
+            "role": "sequence-segment",
+            "owner": "1",
+            "label": "Part A — Create Hosted Checkout Session (uses sk_test_...)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 281.67,
+                  "right": 375.21,
+                  "bottom": 293.67
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 278,
+                  "right": 371.6,
+                  "bottom": 296
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 3.61,
+                  "bottom": 0
+                }
+              }
+            ]
+          },
+          {
+            "role": "sequence-segment",
+            "owner": "2",
+            "label": "Part B — Hosted Payment & 5a Browser Redirect (UI toast only)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 547.67,
+                  "right": 391.41,
+                  "bottom": 559.67
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 544,
+                  "right": 387.2,
+                  "bottom": 562
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 4.21,
+                  "bottom": 0
+                }
+              }
+            ]
+          },
+          {
+            "role": "sequence-segment",
+            "owner": "3",
+            "label": "Part C — 5b Async Webhook via stripe-cli (uses whsec_...)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 701.67,
+                  "right": 369.8,
+                  "bottom": 713.67
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 698,
+                  "right": 366.4,
+                  "bottom": 716
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 3.4,
+                  "bottom": 0
+                }
+              }
+            ]
+          },
+          {
+            "role": "sequence-segment",
+            "owner": "4",
+            "label": "Fallback — Pure Mock Mode (when STRIPE_SECRET_KEY is empty)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 1003.67,
+                  "right": 380.6,
+                  "bottom": 1015.67
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 1000,
+                  "right": 376.8,
+                  "bottom": 1018
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 3.8,
+                  "bottom": 0
+                }
+              }
+            ]
+          }
+        ],
+        "primaryLabelCheckStatus": "checked",
+        "ok": true,
+        "readerWidth": 1536,
+        "diagramWidth": 1380,
+        "pageComposition": {
+          "bodyPaddingPx": 64,
+          "headerPx": 86,
+          "diagramChromePx": 84,
+          "svgPx": 1812,
+          "cardsPx": 0,
+          "viewBoxHeight": 1208
+        },
+        "viewBoxWidth": 920,
+        "minimumProjectedNodeTextPx": 6.5,
+        "minimumProjectedNonEdgeTextPx": 6.5,
+        "minimumProjectedEdgeTextPx": 7,
+        "minimumProjectedNodeText": "POST /webhooks/stripe",
+        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeTextOwner": {
+          "kind": "node",
+          "id": "webhook"
+        },
+        "minimumRequiredNodeTextPx": 6,
+        "readabilityOk": false,
+        "hasLegend": true,
+        "hasNavigationDock": true,
+        "legendDockIntersectionArea": 0,
+        "dockStageIntersectionArea": 0,
+        "dockStageGap": 10,
+        "requiredDockStageGap": 10,
+        "viewerChromeStageOk": true,
+        "viewerChromeReserve": 54,
+        "viewerChromeActive": true,
+        "viewerChromeOk": true,
+        "resolvedTheme": "light"
+      },
+      {
+        "width": 1920,
+        "height": 1080,
+        "theme": "light",
+        "innerWidth": 1920,
+        "innerHeight": 1080,
+        "scrollWidth": 1920,
+        "scrollHeight": 2047,
+        "overflowX": false,
+        "overflowY": true,
+        "verticalScrollAccepted": true,
+        "overflowDisposition": "readable-vertical-scroll",
+        "readerLayout": "adaptive",
+        "readerOverflow": "authored",
+        "readerFit": "width-first",
+        "diagramType": "sequence",
+        "qualityProfile": "showcase",
+        "primaryLabelCollisions": [
+          {
+            "role": "sequence-segment",
+            "owner": "0",
+            "label": "Setup — Local Dev Tunnel (pnpm stripe:listen; skip in prod)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 137.67,
+                  "right": 380.6,
+                  "bottom": 149.67
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 134,
+                  "right": 376.8,
+                  "bottom": 152
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 3.8,
+                  "bottom": 0
+                }
+              }
+            ]
+          },
+          {
+            "role": "sequence-segment",
+            "owner": "1",
+            "label": "Part A — Create Hosted Checkout Session (uses sk_test_...)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 281.67,
+                  "right": 375.21,
+                  "bottom": 293.67
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 278,
+                  "right": 371.6,
+                  "bottom": 296
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 3.61,
+                  "bottom": 0
+                }
+              }
+            ]
+          },
+          {
+            "role": "sequence-segment",
+            "owner": "2",
+            "label": "Part B — Hosted Payment & 5a Browser Redirect (UI toast only)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 547.67,
+                  "right": 391.41,
+                  "bottom": 559.67
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 544,
+                  "right": 387.2,
+                  "bottom": 562
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 4.21,
+                  "bottom": 0
+                }
+              }
+            ]
+          },
+          {
+            "role": "sequence-segment",
+            "owner": "3",
+            "label": "Part C — 5b Async Webhook via stripe-cli (uses whsec_...)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 701.67,
+                  "right": 369.8,
+                  "bottom": 713.67
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 698,
+                  "right": 366.4,
+                  "bottom": 716
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 3.4,
+                  "bottom": 0
+                }
+              }
+            ]
+          },
+          {
+            "role": "sequence-segment",
+            "owner": "4",
+            "label": "Fallback — Pure Mock Mode (when STRIPE_SECRET_KEY is empty)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 1003.67,
+                  "right": 380.6,
+                  "bottom": 1015.67
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 1000,
+                  "right": 376.8,
+                  "bottom": 1018
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 3.8,
+                  "bottom": 0
+                }
+              }
+            ]
+          }
+        ],
+        "primaryLabelCheckStatus": "checked",
+        "ok": true,
+        "readerWidth": 1856,
+        "diagramWidth": 1380,
+        "pageComposition": {
+          "bodyPaddingPx": 64,
+          "headerPx": 86,
+          "diagramChromePx": 84,
+          "svgPx": 1812,
+          "cardsPx": 0,
+          "viewBoxHeight": 1208
+        },
+        "viewBoxWidth": 920,
+        "minimumProjectedNodeTextPx": 6.5,
+        "minimumProjectedNonEdgeTextPx": 6.5,
+        "minimumProjectedEdgeTextPx": 7,
+        "minimumProjectedNodeText": "POST /webhooks/stripe",
+        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeTextOwner": {
+          "kind": "node",
+          "id": "webhook"
+        },
+        "minimumRequiredNodeTextPx": 6,
+        "readabilityOk": false,
+        "hasLegend": true,
+        "hasNavigationDock": true,
+        "legendDockIntersectionArea": 0,
+        "dockStageIntersectionArea": 0,
+        "dockStageGap": 10,
+        "requiredDockStageGap": 10,
+        "viewerChromeStageOk": true,
+        "viewerChromeReserve": 54,
+        "viewerChromeActive": true,
+        "viewerChromeOk": true,
+        "resolvedTheme": "light"
+      },
+      {
+        "width": 2048,
+        "height": 1320,
+        "theme": "light",
+        "innerWidth": 2048,
+        "innerHeight": 1320,
+        "scrollWidth": 2048,
+        "scrollHeight": 2065,
+        "overflowX": false,
+        "overflowY": true,
+        "verticalScrollAccepted": true,
+        "overflowDisposition": "readable-vertical-scroll",
+        "readerLayout": "adaptive",
+        "readerOverflow": "authored",
+        "readerFit": "width-first",
+        "diagramType": "sequence",
+        "qualityProfile": "showcase",
+        "primaryLabelCollisions": [
+          {
+            "role": "sequence-segment",
+            "owner": "0",
+            "label": "Setup — Local Dev Tunnel (pnpm stripe:listen; skip in prod)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 137.67,
+                  "right": 380.6,
+                  "bottom": 149.67
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 134,
+                  "right": 376.8,
+                  "bottom": 152
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 3.8,
+                  "bottom": 0
+                }
+              }
+            ]
+          },
+          {
+            "role": "sequence-segment",
+            "owner": "1",
+            "label": "Part A — Create Hosted Checkout Session (uses sk_test_...)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 281.67,
+                  "right": 375.21,
+                  "bottom": 293.67
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 278,
+                  "right": 371.6,
+                  "bottom": 296
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 3.61,
+                  "bottom": 0
+                }
+              }
+            ]
+          },
+          {
+            "role": "sequence-segment",
+            "owner": "2",
+            "label": "Part B — Hosted Payment & 5a Browser Redirect (UI toast only)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 547.67,
+                  "right": 391.41,
+                  "bottom": 559.67
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 544,
+                  "right": 387.2,
+                  "bottom": 562
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 4.21,
+                  "bottom": 0
+                }
+              }
+            ]
+          },
+          {
+            "role": "sequence-segment",
+            "owner": "3",
+            "label": "Part C — 5b Async Webhook via stripe-cli (uses whsec_...)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 701.67,
+                  "right": 369.8,
+                  "bottom": 713.67
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 698,
+                  "right": 366.4,
+                  "bottom": 716
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 3.4,
+                  "bottom": 0
+                }
+              }
+            ]
+          },
+          {
+            "role": "sequence-segment",
+            "owner": "4",
+            "label": "Fallback — Pure Mock Mode (when STRIPE_SECRET_KEY is empty)",
+            "collisions": [
+              {
+                "line": 1,
+                "coordinateUnit": "svg",
+                "rect": {
+                  "left": 62,
+                  "top": 1003.67,
+                  "right": 380.6,
+                  "bottom": 1015.67
+                },
+                "kind": "spill",
+                "competitor": "own-label-mask",
+                "box": {
+                  "left": 56,
+                  "top": 1000,
+                  "right": 376.8,
+                  "bottom": 1018
+                },
+                "spill": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 3.8,
+                  "bottom": 0
+                }
+              }
+            ]
+          }
+        ],
+        "primaryLabelCheckStatus": "checked",
+        "ok": true,
+        "readerWidth": 1920,
+        "diagramWidth": 1380,
+        "pageComposition": {
+          "bodyPaddingPx": 64,
+          "headerPx": 94,
+          "diagramChromePx": 94,
+          "svgPx": 1812,
+          "cardsPx": 0,
+          "viewBoxHeight": 1208
+        },
+        "viewBoxWidth": 920,
+        "minimumProjectedNodeTextPx": 6.5,
+        "minimumProjectedNonEdgeTextPx": 6.5,
+        "minimumProjectedEdgeTextPx": 7,
+        "minimumProjectedNodeText": "POST /webhooks/stripe",
+        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeTextOwner": {
+          "kind": "node",
+          "id": "webhook"
+        },
+        "minimumRequiredNodeTextPx": 6,
+        "readabilityOk": false,
+        "hasLegend": true,
+        "hasNavigationDock": true,
+        "legendDockIntersectionArea": 0,
+        "dockStageIntersectionArea": 0,
+        "dockStageGap": 10,
+        "requiredDockStageGap": 10,
+        "viewerChromeStageOk": true,
+        "viewerChromeReserve": 44,
+        "viewerChromeActive": true,
+        "viewerChromeOk": true,
+        "resolvedTheme": "light"
+      }
+    ]
+  },
+  "captures": {
+    "status": "not-requested",
+    "screenshots": [],
+    "contactSheet": null
+  },
+  "sidecars": {
+    "directory": "/home/ngaritagoitia/Documentos/playground/fridgematch/.archify/sequence-stripe-payment-20261222-112855/review-2",
+    "receipt": "stripe-payment.browser-check.json",
+    "files": []
+  }
+}

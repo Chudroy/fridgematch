@@ -1,6 +1,6 @@
 # FridgeMatch — Production Integration Roadmap
 
-This roadmap tracks every integration and hardening task required to move FridgeMatch from local `MOCK_MODE=true` (embedded PGlite + deterministic mocks) to a live production deployment.
+This roadmap tracks every integration and hardening task required to move FridgeMatch from local `MOCK_MODE=true` (Docker Compose PostgreSQL 19 + deterministic API mocks) to a live production deployment.
 
 ---
 
@@ -12,12 +12,12 @@ FridgeMatch already implements the full backend request flow, Drizzle schema, Be
 
 | Subsystem                  | Mock Mode Behavior (`MOCK_MODE=true`)                                                               | Production Target                                                                                    | Key Files                                                                                                                        |
 | :------------------------- | :-------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------- |
-| **Database**               | Embedded `@electric-sql/pglite` persisted under `.data/fridgematch-pglite` using inline `LOCAL_DDL` | Managed PostgreSQL (Neon, Supabase, RDS, or self-hosted) via `pg.Pool`                               | `src/db/index.ts`, `src/db/schema.ts`, `drizzle/0000_tired_cassandra_nova.sql`                                                   |
+| **Database**               | Local Docker Compose PostgreSQL 19 (`pnpm db:up`); in-memory PGlite in Vitest                       | Managed PostgreSQL (Neon, Supabase, RDS, or self-hosted) via `pg.Pool`                               | `src/db/index.ts`, `src/db/schema.ts`, `docker-compose.yml`, `drizzle/0000_tired_cassandra_nova.sql`                             |
 | **Web Search**             | 14-recipe static catalog + synthetic fallback (`MOCK_RECIPE_CATALOG`)                               | Live search API via Tavily, Serper, or Brave                                                         | `src/lib/search/web-search.ts`                                                                                                   |
 | **AI Extraction / Agent**  | Deterministic string overlap matcher (`mockExtractRecipes`)                                         | Vercel AI SDK (`ai` + `@ai-sdk/openai`) structured extraction (and optional multi-step agent)        | `src/lib/search/extract-recipes.ts`                                                                                              |
 | **Authentication & Email** | In-memory magic-link preview (`GET /api/auth/mock-magic-link`), email/password, 1-click demo user   | Better Auth with real secret, real SMTP/email provider for magic links, optional GitHub/Google OAuth | `src/lib/auth.ts`, `src/app/api/auth/[...all]/route.ts`, `src/components/auth-modal.tsx`                                         |
 | **Billing & Credits**      | Instant mock fulfillment (`evt_mock_*`) writing to `stripe_events` & `users.credits`                | Stripe Checkout Sessions + signed raw-body webhook fulfillment (`checkout.session.completed`)        | `src/lib/stripe.ts`, `src/app/api/checkout/route.ts`, `src/app/api/webhooks/stripe/route.ts`, `src/components/upgrade-modal.tsx` |
-| **Rate Limiting & Cache**  | Real Postgres SQL against PGlite with hardcoded fallback salt                                       | Real Postgres + strong `RATE_LIMIT_SALT` + trusted proxy IP headers + periodic TTL pruning           | `src/lib/rate-limit.ts`, `src/lib/search/cache.ts`, `src/env.ts`                                                                 |
+| **Rate Limiting & Cache**  | Real Postgres SQL against Docker Postgres 19 with hardcoded fallback salt                           | Real Postgres + strong `RATE_LIMIT_SALT` + trusted proxy IP headers + periodic TTL pruning           | `src/lib/rate-limit.ts`, `src/lib/search/cache.ts`, `src/env.ts`                                                                 |
 
 ---
 

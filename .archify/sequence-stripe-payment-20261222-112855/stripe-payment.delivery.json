@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "7fa38d0c-156a-45db-b4c3-15d10bf1ea88",
+  "status": "current",
+  "command": "deliver",
+  "type": "sequence",
+  "input": "/home/ngaritagoitia/Documentos/playground/fridgematch/.archify/sequence-stripe-payment-20261222-112855/candidate.json",
+  "output": "/home/ngaritagoitia/Documentos/playground/fridgematch/.archify/sequence-stripe-payment-20261222-112855/stripe-payment.html",
+  "specification": {
+    "sha256": "5aec4d5c62245c6f2462adf695ddb90c8cf71e71719ca4c43a65b4cbb4505362",
+    "bytes": 10426
+  },
+  "artifact": {
+    "sha256": "f2ab077ca9c0a6a556d541588ddc3e8ef7416538dc281f193156923cfce8f338",
+    "bytes": 959515
+  }
+}

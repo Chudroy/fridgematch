@@ -1,0 +1,313 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Stripe Test Mode, Keys & Webhook Flow",
+    "subtitle": "Where sk_test_..., whsec_..., pk_test_..., and the local stripe-cli container fit",
+    "locale": "en",
+    "output": ".archify/sequence-stripe-payment-20261222-112855/stripe-payment.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "git@github.com:Chudroy/fridgematch.git",
+      "provider": "github",
+      "link_mode": "local-only",
+      "revision": "c5148bbc82ce4a5aa29117bf41db6f4c25a737c8"
+    },
+    "views": [
+      {
+        "id": "view-keys",
+        "label": "Where Keys Are Used",
+        "focus": ["cli-connect", "cli-secret", "create-session", "webhook-emit", "tx-insert-event"],
+        "note": "sk_test_... calls Stripe; whsec_... signs and verifies webhooks; pk_test_... is unused."
+      },
+      {
+        "id": "view-5a-5b",
+        "label": "5a Redirect vs 5b Webhook",
+        "focus": ["redirect-success", "webhook-emit", "cli-forward", "tx-add-credits"],
+        "note": "5a is an untrusted UI redirect (toast only). 5b is the signed webhook that grants +50 credits."
+      },
+      {
+        "id": "view-idempotency",
+        "label": "Idempotent Postgres Tx",
+        "focus": ["webhook", "db", "tx-insert-event", "tx-event-result", "tx-add-credits", "mock-fulfill"],
+        "note": "stripe_events PK prevents double-crediting if Stripe replays an event."
+      }
+    ]
+  },
+  "participants": [
+    {
+      "id": "user",
+      "type": "external",
+      "label": "User",
+      "sublabel": "browser"
+    },
+    {
+      "id": "ui",
+      "type": "frontend",
+      "label": "UpgradeModal",
+      "sublabel": "pk_test_ unused",
+      "explanation": "Calls POST /api/checkout and redirects to Stripe's hosted URL. Because Checkout is hosted on stripe.com, NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY (pk_test_...) is not used at runtime.",
+      "sources": [
+        { "path": "src/components/upgrade-modal.tsx", "line": 44, "end_line": 72, "label": "handleCheckout" },
+        { "path": "src/env.ts", "line": 40, "end_line": 44, "label": "Stripe env vars" }
+      ]
+    },
+    {
+      "id": "checkout",
+      "type": "backend",
+      "label": "Checkout API",
+      "sublabel": "POST /api/checkout",
+      "explanation": "Checks the Better Auth session cookie, uses STRIPE_SECRET_KEY (sk_test_...) via getStripeClient() to create a $5 session with userId metadata, or runs mock fulfillment when unset.",
+      "sources": [
+        { "path": "src/app/api/checkout/route.ts", "line": 12, "end_line": 84, "label": "Checkout route" },
+        { "path": "src/lib/stripe.ts", "line": 19, "end_line": 27, "label": "getStripeClient" }
+      ]
+    },
+    {
+      "id": "stripe",
+      "type": "external",
+      "label": "Stripe",
+      "sublabel": "Test / Live servers",
+      "explanation": "Creates the hosted checkout page, redirects the user back to /?checkout=success (5a), and asynchronously emits HMAC-signed checkout.session.completed events (5b).",
+      "sources": [
+        { "path": "src/app/api/checkout/route.ts", "line": 21, "end_line": 60, "label": "Session creation" }
+      ]
+    },
+    {
+      "id": "cli",
+      "type": "cloud",
+      "label": "stripe-cli",
+      "sublabel": "Docker tunnel (dev)",
+      "explanation": "Local-dev bridge (pnpm stripe:listen). Authenticates with sk_test_..., prints whsec_... for .env.local, and forwards Stripe events to host.docker.internal:3000/api/webhooks/stripe. Not needed in production."
+    },
+    {
+      "id": "webhook",
+      "type": "backend",
+      "label": "Webhook API",
+      "sublabel": "POST /webhooks/stripe",
+      "explanation": "Reads raw request.text(), verifies the stripe-signature header using STRIPE_WEBHOOK_SECRET (whsec_...), and calls fulfillCreditPack() only after the HMAC check passes.",
+      "sources": [
+        { "path": "src/app/api/webhooks/stripe/route.ts", "line": 11, "end_line": 83, "label": "HMAC verify + handle" }
+      ]
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "PostgreSQL",
+      "sublabel": "stripe_events + users",
+      "explanation": "Executes INSERT INTO stripe_events ON CONFLICT DO NOTHING and UPDATE users.credits + 50 atomically inside one ACID transaction so duplicate webhooks never double-credit.",
+      "sources": [
+        { "path": "src/lib/stripe.ts", "line": 40, "end_line": 96, "label": "fulfillCreditPack tx" },
+        { "path": "src/db/schema.ts", "line": 114, "end_line": 120, "label": "stripe_events PK" }
+      ]
+    }
+  ],
+  "segments": [
+    { "from": 150, "to": 286, "label": "Setup — Local Tunnel" },
+    { "from": 300, "to": 552, "label": "Part A — Checkout Session" },
+    { "from": 566, "to": 706, "label": "Part B — 5a Redirect" },
+    { "from": 720, "to": 1008, "label": "Part C — 5b Webhook" },
+    { "from": 1022, "to": 1110, "label": "Mock Fallback" }
+  ],
+  "messages": [
+    {
+      "id": "cli-connect",
+      "from": "cli",
+      "to": "stripe",
+      "y": 176,
+      "label": "connect [KEY: sk_test_]",
+      "variant": "security",
+      "note": "Reads STRIPE_SECRET_KEY from .env.local"
+    },
+    {
+      "id": "cli-secret",
+      "from": "stripe",
+      "to": "cli",
+      "y": 242,
+      "label": "prints [KEY: whsec_]",
+      "variant": "return",
+      "note": "Copy into .env.local as STRIPE_WEBHOOK_SECRET"
+    },
+    {
+      "id": "click-pay",
+      "from": "user",
+      "to": "ui",
+      "y": 326,
+      "label": "click Chef Pack ($5)",
+      "variant": "default"
+    },
+    {
+      "id": "post-checkout",
+      "from": "ui",
+      "to": "checkout",
+      "y": 356,
+      "label": "POST /api/checkout",
+      "variant": "emphasis"
+    },
+    {
+      "id": "get-session",
+      "from": "checkout",
+      "to": "db",
+      "y": 386,
+      "label": "getSessionUser (cookie)",
+      "variant": "security"
+    },
+    {
+      "id": "session-ok",
+      "from": "db",
+      "to": "checkout",
+      "y": 416,
+      "label": "user { id, email }",
+      "variant": "return"
+    },
+    {
+      "id": "create-session",
+      "from": "checkout",
+      "to": "stripe",
+      "y": 446,
+      "label": "sessions.create [sk_test_]",
+      "variant": "emphasis",
+      "note": "Attaches metadata: userId, credits=50"
+    },
+    {
+      "id": "session-url",
+      "from": "stripe",
+      "to": "checkout",
+      "y": 506,
+      "label": "session.url",
+      "variant": "return"
+    },
+    {
+      "id": "checkout-ok",
+      "from": "checkout",
+      "to": "ui",
+      "y": 536,
+      "label": "200 { mode: stripe, url }",
+      "variant": "return"
+    },
+    {
+      "id": "redirect-stripe",
+      "from": "ui",
+      "to": "stripe",
+      "y": 592,
+      "label": "redirect to stripe.com",
+      "variant": "emphasis"
+    },
+    {
+      "id": "enter-card",
+      "from": "stripe",
+      "to": "user",
+      "y": 622,
+      "label": "pay (4242 4242 4242 4242)",
+      "variant": "default"
+    },
+    {
+      "id": "redirect-success",
+      "from": "stripe",
+      "to": "ui",
+      "y": 652,
+      "label": "5a: /?checkout=success",
+      "variant": "dashed",
+      "note": "Toast only — NO key, NO credits added"
+    },
+    {
+      "id": "webhook-emit",
+      "from": "stripe",
+      "to": "cli",
+      "y": 746,
+      "label": "5b: checkout.session.completed",
+      "variant": "security",
+      "note": "Signed with whsec_ (HMAC-SHA256)"
+    },
+    {
+      "id": "cli-forward",
+      "from": "cli",
+      "to": "webhook",
+      "y": 806,
+      "label": "POST raw body + signature",
+      "variant": "security",
+      "note": "Forwards to host.docker.internal:3000"
+    },
+    {
+      "id": "tx-insert-event",
+      "from": "webhook",
+      "to": "db",
+      "y": 866,
+      "label": "verify [whsec_] → TX INSERT",
+      "variant": "emphasis",
+      "note": "stripe_events ON CONFLICT DO NOTHING"
+    },
+    {
+      "id": "tx-event-result",
+      "from": "db",
+      "to": "webhook",
+      "y": 926,
+      "label": "new row or 0 (dup)",
+      "variant": "return"
+    },
+    {
+      "id": "tx-add-credits",
+      "from": "webhook",
+      "to": "db",
+      "y": 956,
+      "label": "UPDATE credits + 50",
+      "variant": "emphasis"
+    },
+    {
+      "id": "webhook-ack",
+      "from": "webhook",
+      "to": "cli",
+      "y": 988,
+      "label": "200 { alreadyProcessed }",
+      "variant": "return"
+    },
+    {
+      "id": "mock-fulfill",
+      "from": "checkout",
+      "to": "db",
+      "y": 1052,
+      "label": "fulfillCreditPack (mock)",
+      "variant": "dashed",
+      "note": "evt_mock_<uuid> — same ACID tx"
+    }
+  ],
+  "activations": [
+    { "participant": "cli", "from": 176, "to": 248, "type": "cloud" },
+    { "participant": "ui", "from": 326, "to": 542, "type": "frontend" },
+    { "participant": "checkout", "from": 356, "to": 542, "type": "backend" },
+    { "participant": "db", "from": 384, "to": 422, "type": "database" },
+    { "participant": "stripe", "from": 446, "to": 512, "type": "external" },
+    { "participant": "cli", "from": 746, "to": 994, "type": "cloud" },
+    { "participant": "webhook", "from": 806, "to": 994, "type": "backend" },
+    { "participant": "db", "from": 864, "to": 962, "type": "database" }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "The 3 Keys at a Glance",
+      "items": [
+        "STRIPE_SECRET_KEY (sk_test_...): Your server & stripe-cli → Stripe (Setup + Part A)",
+        "STRIPE_WEBHOOK_SECRET (whsec_...): Stripe → Your server HMAC verification (Part C)",
+        "NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY (pk_test_...): Unused today because Checkout is Stripe-hosted"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Why stripe-cli Exists Locally",
+      "items": [
+        "Stripe's servers cannot reach http://localhost:3000 on your laptop",
+        "stripe-cli opens an outbound tunnel and forwards events to host.docker.internal:3000/api/webhooks/stripe",
+        "In production, Stripe POSTs straight to your public HTTPS domain (no CLI container needed)"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "5a Redirect vs 5b Webhook",
+      "items": [
+        "Both fire whenever STRIPE_SECRET_KEY is set (Test Mode or Live Mode)",
+        "5a (/?checkout=success) is untrusted browser navigation — toast only, 0 DB writes",
+        "5b (POST /api/webhooks/stripe) verifies raw request.text() with whsec_... and commits stripe_events + credits atomically"
+      ]
+    }
+  ]
+}

@@ -218,11 +218,11 @@
       <!-- Topic 14 -->
       <div class="qa-card" data-category="architecture">
         <button class="qa-card-q" type="button">
-          <span>14. Why use PGlite for local/test mode instead of SQLite or mocking Drizzle functions?</span>
+          <span>14. Why use in-memory PGlite for tests (and Docker Compose PostgreSQL 19 for dev) instead of SQLite or mocking Drizzle?</span>
           <span class="qa-card-chevron">SHOW</span>
         </button>
         <div class="qa-card-a">
-          <p>SQLite has different SQL dialects (no native <code>jsonb</code>, different timestamp handling, different constraint error codes), and mocking Drizzle with <code>vi.fn()</code> doesn't test SQL logic at all. PGlite is real PostgreSQL compiled to WASM, so our Vitest suite in <code>src/lib/__tests__/core.test.ts</code> tests real <code>ON CONFLICT DO NOTHING</code>, real <code>jsonb</code> columns, real transactions, and real row-level credit updates with zero Docker setup.</p>
+          <p>SQLite has different SQL dialects (no native <code>jsonb</code>, different timestamp handling, different constraint error codes), and mocking Drizzle with <code>vi.fn()</code> doesn't test SQL logic at all. Local dev runs real <strong>PostgreSQL 19</strong> in Docker Compose (<code>pnpm db:up</code>) so you can inspect tables in DBeaver or Drizzle Studio, while Vitest uses in-memory PGlite (Postgres compiled to WASM) so <code>src/lib/__tests__/core.test.ts</code> tests real <code>ON CONFLICT DO NOTHING</code>, <code>jsonb</code> columns, transactions, and row-level credit updates quickly without touching the dev database.</p>
         </div>
       </div>
 
@@ -275,7 +275,7 @@
         <ol start="2">
           <li>Open DevTools → <strong>Network</strong> tab, visit <code>http://localhost:3000</code>, and click <strong>Try sample</strong>.</li>
           <li>Inspect the <code>POST /api/demo</code> response headers (notice the real <code>Set-Cookie</code> header from Better Auth!) and the <code>POST /api/search</code> JSON response (<code>cacheHit: false</code>, <code>creditDeducted: true</code>).</li>
-          <li>Click <strong>Search</strong> a second time with the exact same ingredients: observe <code>cacheHit: true</code>, <code>creditDeducted: false</code>, and near-instant latency from PGlite <code>search_cache</code>.</li>
+          <li>Click <strong>Search</strong> a second time with the exact same ingredients: observe <code>cacheHit: true</code>, <code>creditDeducted: false</code>, and near-instant latency from Postgres <code>search_cache</code>.</li>
           <li>Click your credits count in the header and run the simulated $5 Chef Pack top-up, then check the terminal Pino logs to see the Postgres <code>stripe_events</code> transaction log.</li>
         </ol>
       </div>

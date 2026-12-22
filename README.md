@@ -12,14 +12,17 @@ FridgeMatch answers **"what can I cook with what is already in my fridge?"** by 
 
 ## Local Quickstart (Zero External Keys Required)
 
-Requires Node `26.15.0` LTS (pinned in `.nvmrc`) and `pnpm`.
+Requires Node `26.15.0` LTS (pinned in `.nvmrc`), `pnpm`, and Docker.
 
-Set `MOCK_MODE=true` in `.env.local`, which uses:
-- An embedded local PostgreSQL instance (`@electric-sql/pglite` persisted in `.data/`) so real SQL, Drizzle queries, Better Auth sessions, unique constraints, and Stripe idempotency transactions all work locally.
-- Deterministic mock web search, AI extraction, and simulated Stripe webhook fulfillment until you add real API keys.
+Set `MOCK_MODE=true` and `DATABASE_URL=postgresql://postgres:postgres@localhost:5432/fridgematch` in `.env.local`:
+- Local PostgreSQL 19 runs in Docker Compose (`docker-compose.yml`), so you can inspect tables anytime with DBeaver (`localhost:5432`, db `fridgematch`, user/pass `postgres`) or `pnpm db:studio`.
+- External APIs (web search, AI extraction, and Stripe webhook fulfillment) use deterministic local mocks until you add real API keys.
 
 ```bash
 pnpm install
+pnpm db:up
+pnpm db:migrate
+pnpm db:seed
 pnpm dev
 ```
 
@@ -52,8 +55,18 @@ See [documentation/roadmaps/production-integration-roadmap.md](documentation/roa
 - `pnpm dev` — Start Next.js dev server
 - `pnpm build` — Production build
 - `pnpm typecheck` — TypeScript check
-- `pnpm test` — Run Vitest test suite
+- `pnpm test` — Run all Vitest unit and integration tests
+- `pnpm test:unit` — Run unit tests only
+- `pnpm test:integration` — Run API integration tests only
+- `pnpm test:coverage` — Run tests and generate `coverage/lcov.info` for SonarQube
+- `pnpm sonar:up` — Start SonarQube + PostgreSQL via Docker Compose (`http://localhost:9000`)
+- `pnpm sonar:configure` — Provision strict Quality Gate (`FridgeMatch Strict`), strict TypeScript profile (`FridgeMatch Strict TS`), and print an analysis token
+- `SONAR_TOKEN=<token> pnpm sonar:scan` — Run SonarScanner CLI in Docker and enforce the strict Quality Gate
+- `pnpm sonar:down` — Stop SonarQube services
 - `pnpm audit` — Security audit of dependencies
+- `pnpm db:up` — Start local PostgreSQL container (`docker compose up -d --wait`)
+- `pnpm db:down` — Stop local PostgreSQL container (`docker compose down`)
 - `pnpm db:generate` — Generate Drizzle SQL migrations
 - `pnpm db:migrate` — Apply Drizzle migrations to Postgres
+- `pnpm db:studio` — Open Drizzle Studio browser GUI
 - `pnpm db:seed` — Seed the demo user

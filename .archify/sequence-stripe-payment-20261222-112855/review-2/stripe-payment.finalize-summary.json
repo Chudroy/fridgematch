@@ -1,0 +1,451 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "fail",
+  "type": "sequence",
+  "quality": "showcase",
+  "specification": {
+    "path": "/home/ngaritagoitia/Documentos/playground/fridgematch/.archify/sequence-stripe-payment-20261222-112855/candidate.json",
+    "sha256": "2535fa47f9132f96d46fb416c070ddd8bb2b5fe3c9cb3a1bf9831841a312327c",
+    "bytes": 10625
+  },
+  "artifact": {
+    "path": "/home/ngaritagoitia/Documentos/playground/fridgematch/.archify/sequence-stripe-payment-20261222-112855/stripe-payment.html",
+    "sha256": "6635bafb431e85c97994008ba79912ad629e276201206e700c4ff153aa6fe018",
+    "bytes": 959725
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "fail"
+  },
+  "failedStage": "browser-check",
+  "diagnostics": [
+    {
+      "code": "viewer/primary-label-collision",
+      "severity": "error",
+      "message": "Label \"Setup — Local Dev Tunnel (pnpm stripe:listen; skip in prod)\" spills outside its bounds or overlaps other rendered content.",
+      "subject": {
+        "artifact": "/home/ngaritagoitia/Documentos/playground/fridgematch/.archify/sequence-stripe-payment-20261222-112855/stripe-payment.html",
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "theme": "light"
+        },
+        "diagramType": "sequence"
+      },
+      "evidence": {
+        "label": "Setup — Local Dev Tunnel (pnpm stripe:listen; skip in prod)",
+        "role": "sequence-segment",
+        "owner": "0",
+        "qualityProfile": "showcase",
+        "collisions": [
+          {
+            "line": 1,
+            "coordinateUnit": "svg",
+            "rect": {
+              "left": 62,
+              "top": 138.11,
+              "right": 380.33,
+              "bottom": 149.73
+            },
+            "kind": "spill",
+            "competitor": "own-label-mask",
+            "box": {
+              "left": 56,
+              "top": 134,
+              "right": 376.8,
+              "bottom": 152
+            },
+            "spill": {
+              "left": 0,
+              "top": 0,
+              "right": 3.53,
+              "bottom": 0
+            }
+          }
+        ]
+      },
+      "supportedFixes": [
+        "shorten the segment caption or adjust its range so the title clears the participant cards, deliver the updated source, and rerun browser-check"
+      ]
+    },
+    {
+      "code": "viewer/primary-label-collision",
+      "severity": "error",
+      "message": "Label \"Setup — Local Dev Tunnel (pnpm stripe:listen; skip in prod)\" spills outside its bounds or overlaps other rendered content.",
+      "subject": {
+        "artifact": "/home/ngaritagoitia/Documentos/playground/fridgematch/.archify/sequence-stripe-payment-20261222-112855/stripe-payment.html",
+        "viewport": {
+          "width": 1600,
+          "height": 1000,
+          "theme": "light"
+        },
+        "diagramType": "sequence"
+      },
+      "evidence": {
+        "label": "Setup — Local Dev Tunnel (pnpm stripe:listen; skip in prod)",
+        "role": "sequence-segment",
+        "owner": "0",
+        "qualityProfile": "showcase",
+        "collisions": [
+          {
+            "line": 1,
+            "coordinateUnit": "svg",
+            "rect": {
+              "left": 62,
+              "top": 137.67,
+              "right": 380.6,
+              "bottom": 149.67
+            },
+            "kind": "spill",
+            "competitor": "own-label-mask",
+            "box": {
+              "left": 56,
+              "top": 134,
+              "right": 376.8,
+              "bottom": 152
+            },
+            "spill": {
+              "left": 0,
+              "top": 0,
+              "right": 3.8,
+              "bottom": 0
+            }
+          }
+        ]
+      },
+      "supportedFixes": [
+        "shorten the segment caption or adjust its range so the title clears the participant cards, deliver the updated source, and rerun browser-check"
+      ]
+    },
+    {
+      "code": "viewer/primary-label-collision",
+      "severity": "error",
+      "message": "Label \"Setup — Local Dev Tunnel (pnpm stripe:listen; skip in prod)\" spills outside its bounds or overlaps other rendered content.",
+      "subject": {
+        "artifact": "/home/ngaritagoitia/Documentos/playground/fridgematch/.archify/sequence-stripe-payment-20261222-112855/stripe-payment.html",
+        "viewport": {
+          "width": 1920,
+          "height": 1080,
+          "theme": "light"
+        },
+        "diagramType": "sequence"
+      },
+      "evidence": {
+        "label": "Setup — Local Dev Tunnel (pnpm stripe:listen; skip in prod)",
+        "role": "sequence-segment",
+        "owner": "0",
+        "qualityProfile": "showcase",
+        "collisions": [
+          {
+            "line": 1,
+            "coordinateUnit": "svg",
+            "rect": {
+              "left": 62,
+              "top": 137.67,
+              "right": 380.6,
+              "bottom": 149.67
+            },
+            "kind": "spill",
+            "competitor": "own-label-mask",
+            "box": {
+              "left": 56,
+              "top": 134,
+              "right": 376.8,
+              "bottom": 152
+            },
+            "spill": {
+              "left": 0,
+              "top": 0,
+              "right": 3.8,
+              "bottom": 0
+            }
+          }
+        ]
+      },
+      "supportedFixes": [
+        "shorten the segment caption or adjust its range so the title clears the participant cards, deliver the updated source, and rerun browser-check"
+      ]
+    },
+    {
+      "code": "viewer/primary-label-collision",
+      "severity": "error",
+      "message": "Label \"Setup — Local Dev Tunnel (pnpm stripe:listen; skip in prod)\" spills outside its bounds or overlaps other rendered content.",
+      "subject": {
+        "artifact": "/home/ngaritagoitia/Documentos/playground/fridgematch/.archify/sequence-stripe-payment-20261222-112855/stripe-payment.html",
+        "viewport": {
+          "width": 2048,
+          "height": 1320,
+          "theme": "light"
+        },
+        "diagramType": "sequence"
+      },
+      "evidence": {
+        "label": "Setup — Local Dev Tunnel (pnpm stripe:listen; skip in prod)",
+        "role": "sequence-segment",
+        "owner": "0",
+        "qualityProfile": "showcase",
+        "collisions": [
+          {
+            "line": 1,
+            "coordinateUnit": "svg",
+            "rect": {
+              "left": 62,
+              "top": 137.67,
+              "right": 380.6,
+              "bottom": 149.67
+            },
+            "kind": "spill",
+            "competitor": "own-label-mask",
+            "box": {
+              "left": 56,
+              "top": 134,
+              "right": 376.8,
+              "bottom": 152
+            },
+            "spill": {
+              "left": 0,
+              "top": 0,
+              "right": 3.8,
+              "bottom": 0
+            }
+          }
+        ]
+      },
+      "supportedFixes": [
+        "shorten the segment caption or adjust its range so the title clears the participant cards, deliver the updated source, and rerun browser-check"
+      ]
+    },
+    {
+      "code": "viewer/primary-label-collision",
+      "severity": "error",
+      "message": "Label \"Setup — Local Dev Tunnel (pnpm stripe:listen; skip in prod)\" spills outside its bounds or overlaps other rendered content.",
+      "subject": {
+        "artifact": "/home/ngaritagoitia/Documentos/playground/fridgematch/.archify/sequence-stripe-payment-20261222-112855/stripe-payment.html",
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "theme": "dark"
+        },
+        "diagramType": "sequence"
+      },
+      "evidence": {
+        "label": "Setup — Local Dev Tunnel (pnpm stripe:listen; skip in prod)",
+        "role": "sequence-segment",
+        "owner": "0",
+        "qualityProfile": "showcase",
+        "collisions": [
+          {
+            "line": 1,
+            "coordinateUnit": "svg",
+            "rect": {
+              "left": 62,
+              "top": 138.11,
+              "right": 380.33,
+              "bottom": 149.73
+            },
+            "kind": "spill",
+            "competitor": "own-label-mask",
+            "box": {
+              "left": 56,
+              "top": 134,
+              "right": 376.8,
+              "bottom": 152
+            },
+            "spill": {
+              "left": 0,
+              "top": 0,
+              "right": 3.53,
+              "bottom": 0
+            }
+          }
+        ]
+      },
+      "supportedFixes": [
+        "shorten the segment caption or adjust its range so the title clears the participant cards, deliver the updated source, and rerun browser-check"
+      ]
+    },
+    {
+      "code": "viewer/primary-label-collision",
+      "severity": "error",
+      "message": "Label \"Setup — Local Dev Tunnel (pnpm stripe:listen; skip in prod)\" spills outside its bounds or overlaps other rendered content.",
+      "subject": {
+        "artifact": "/home/ngaritagoitia/Documentos/playground/fridgematch/.archify/sequence-stripe-payment-20261222-112855/stripe-payment.html",
+        "viewport": {
+          "width": 2048,
+          "height": 1320,
+          "theme": "dark"
+        },
+        "diagramType": "sequence"
+      },
+      "evidence": {
+        "label": "Setup — Local Dev Tunnel (pnpm stripe:listen; skip in prod)",
+        "role": "sequence-segment",
+        "owner": "0",
+        "qualityProfile": "showcase",
+        "collisions": [
+          {
+            "line": 1,
+            "coordinateUnit": "svg",
+            "rect": {
+              "left": 62,
+              "top": 137.67,
+              "right": 380.6,
+              "bottom": 149.67
+            },
+            "kind": "spill",
+            "competitor": "own-label-mask",
+            "box": {
+              "left": 56,
+              "top": 134,
+              "right": 376.8,
+              "bottom": 152
+            },
+            "spill": {
+              "left": 0,
+              "top": 0,
+              "right": 3.8,
+              "bottom": 0
+            }
+          }
+        ]
+      },
+      "supportedFixes": [
+        "shorten the segment caption or adjust its range so the title clears the participant cards, deliver the updated source, and rerun browser-check"
+      ]
+    },
+    {
+      "code": "viewer/primary-label-collision",
+      "severity": "error",
+      "message": "Label \"Part A — Create Hosted Checkout Session (uses sk_test_...)\" spills outside its bounds or overlaps other rendered content.",
+      "subject": {
+        "artifact": "/home/ngaritagoitia/Documentos/playground/fridgematch/.archify/sequence-stripe-payment-20261222-112855/stripe-payment.html",
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "theme": "light"
+        },
+        "diagramType": "sequence"
+      },
+      "evidence": {
+        "label": "Part A — Create Hosted Checkout Session (uses sk_test_...)",
+        "role": "sequence-segment",
+        "owner": "1",
+        "qualityProfile": "showcase",
+        "collisions": [
+          {
+            "line": 1,
+            "coordinateUnit": "svg",
+            "rect": {
+              "left": 62,
+              "top": 282.11,
+              "right": 374.94,
+              "bottom": 293.73
+            },
+            "kind": "spill",
+            "competitor": "own-label-mask",
+            "box": {
+              "left": 56,
+              "top": 278,
+              "right": 371.6,
+              "bottom": 296
+            },
+            "spill": {
+              "left": 0,
+              "top": 0,
+              "right": 3.34,
+              "bottom": 0
+            }
+          }
+        ]
+      },
+      "supportedFixes": [
+        "shorten the segment caption or adjust its range so the title clears the participant cards, deliver the updated source, and rerun browser-check"
+      ]
+    },
+    {
+      "code": "viewer/primary-label-collision",
+      "severity": "error",
+      "message": "Label \"Part B — Hosted Payment & 5a Browser Redirect (UI toast only)\" spills outside its bounds or overlaps other rendered content.",
+      "subject": {
+        "artifact": "/home/ngaritagoitia/Documentos/playground/fridgematch/.archify/sequence-stripe-payment-20261222-112855/stripe-payment.html",
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "theme": "light"
+        },
+        "diagramType": "sequence"
+      },
+      "evidence": {
+        "label": "Part B — Hosted Payment & 5a Browser Redirect (UI toast only)",
+        "role": "sequence-segment",
+        "owner": "2",
+        "qualityProfile": "showcase",
+        "collisions": [
+          {
+            "line": 1,
+            "coordinateUnit": "svg",
+            "rect": {
+              "left": 62,
+              "top": 548.11,
+              "right": 391.13,
+              "bottom": 559.73
+            },
+            "kind": "spill",
+            "competitor": "own-label-mask",
+            "box": {
+              "left": 56,
+              "top": 544,
+              "right": 387.2,
+              "bottom": 562
+            },
+            "spill": {
+              "left": 0,
+              "top": 0,
+              "right": 3.93,
+              "bottom": 0
+            }
+          }
+        ]
+      },
+      "supportedFixes": [
+        "shorten the segment caption or adjust its range so the title clears the participant cards, deliver the updated source, and rerun browser-check"
+      ]
+    }
+  ],
+  "diagnosticSummary": {
+    "total": 30,
+    "shown": 8,
+    "truncated": true,
+    "omittedByCode": {
+      "viewer/primary-label-collision": 22
+    }
+  },
+  "evidence": {
+    "receipt": "/home/ngaritagoitia/Documentos/playground/fridgematch/.archify/sequence-stripe-payment-20261222-112855/review-2/stripe-payment.finalize.json",
+    "summaryReceipt": "/home/ngaritagoitia/Documentos/playground/fridgematch/.archify/sequence-stripe-payment-20261222-112855/review-2/stripe-payment.finalize-summary.json",
+    "browserCheckReceipt": "/home/ngaritagoitia/Documentos/playground/fridgematch/.archify/sequence-stripe-payment-20261222-112855/review-2/stripe-payment.browser-check.json"
+  },
+  "update": {
+    "status": "update_available",
+    "installedVersion": "3.3.5",
+    "availableVersion": "3.4.0",
+    "releaseNotes": "https://github.com/tt-a1i/archify/releases/tag/v3.4.0",
+    "severity": "normal",
+    "summary": "Ships offline Direct Edit, four hand-drawn presets, Direction 1 icons, .pptx/.excalidraw export, Big-3 layout upgrades, and Kotlin/TS fixes.",
+    "checkedAt": "2026-12-21T15:53:26.334Z",
+    "source": "cache",
+    "noticeRequired": true,
+    "noticeText": "Archify update: 3.3.5 → 3.4.0. A previous check at 2026-12-21T15:53:26.334Z found a newer release. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.4.0. Would you like me to update Archify?",
+    "eventKey": "archify@sha256:559015d0ad1e863ad381d6fe42c0b7362a966a5d3ac41b161681603213dfa799"
+  },
+  "visualReview": "not-requested",
+  "durationMs": 8329,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}
