@@ -18,7 +18,7 @@
         <li><a class="nav-link" href="index.html"><span class="nav-num">1</span>Overview &amp; PostgreSQL</a></li>
         <li><a class="nav-link" href="search-flow.html"><span class="nav-num">2</span>Trace: POST /api/search</a></li>
         <li><a class="nav-link" href="stripe-billing.html"><span class="nav-num">3</span>Trace: Stripe &amp; Webhooks</a></li>
-        <li><a class="nav-link" href="auth-and-demo.html"><span class="nav-num">4</span>Better Auth, Sessions &amp; Demo</a></li>
+        <li><a class="nav-link" href="auth-and-ownership.html"><span class="nav-num">4</span>Better Auth, Sessions &amp; Ownership</a></li>
         <li><a class="nav-link active" href="deep-dive.html"><span class="nav-num">5</span>Trade-offs &amp; Verification</a></li>
       </ul>
 
@@ -273,15 +273,15 @@
 <pre>MOCK_MODE=true pnpm dev</pre>
         </div>
         <ol start="2">
-          <li>Open DevTools → <strong>Network</strong> tab, visit <code>http://localhost:3000</code>, and click <strong>Try sample</strong>.</li>
-          <li>Inspect the <code>POST /api/demo</code> response headers (notice the real <code>Set-Cookie</code> header from Better Auth!) and the <code>POST /api/search</code> JSON response (<code>cacheHit: false</code>, <code>creditDeducted: true</code>).</li>
-          <li>Click <strong>Search</strong> a second time with the exact same ingredients: observe <code>cacheHit: true</code>, <code>creditDeducted: false</code>, and near-instant latency from Postgres <code>search_cache</code>.</li>
-          <li>Click your credits count in the header and run the simulated $5 Chef Pack top-up, then check the terminal Pino logs to see the Postgres <code>stripe_events</code> transaction log.</li>
+          <li>Open DevTools → <strong>Network</strong> tab, visit <code>http://localhost:3000</code>, and click one of the <strong>Try:</strong> sample ingredient presets.</li>
+          <li>Inspect the anonymous <code>POST /api/search</code> JSON response (<code>cacheHit: false</code>, <code>rateLimit.remaining: 2</code>).</li>
+          <li>Click <strong>Search</strong> a second time with the exact same ingredients: observe <code>cacheHit: true</code> and near-instant latency from Postgres <code>search_cache</code>.</li>
+          <li>Click <strong>Sign in</strong>, create an account (receives <code>5</code> starter credits automatically), inspect the <code>Set-Cookie</code> header from Better Auth, then click your credits count in the header and run the simulated $5 Chef Pack top-up to see the Postgres <code>stripe_events</code> transaction log.</li>
         </ol>
       </div>
 
       <div class="page-nav">
-        <a href="auth-and-demo.html">← Better Auth, Sessions &amp; Demo</a>
+        <a href="auth-and-ownership.html">← Better Auth, Sessions &amp; Ownership</a>
         <a href="index.html">Back to Overview ↑</a>
       </div>
     </main>

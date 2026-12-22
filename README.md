@@ -8,7 +8,7 @@ FridgeMatch answers **"what can I cook with what is already in my fridge?"** by 
 - **Deterministic 7-Day Cache:** Ingredients are lowercased, trimmed, deduplicated, sorted alphabetically, and combined with dietary filters to compute a SHA-256 key stored in Postgres `search_cache`. Cache hits return in `<50ms` at `$0` API cost and `0` credits.
 - **Abuse Protection:** Strict Zod payload validation + 24-hour sliding-window rate limiting (3 anonymous searches / 24h) via hashed IPs in Postgres `rate_limits`, returning `429` with `resetAt` and `Retry-After`.
 - **Billing Integrity:** Stripe Checkout (`POST /api/checkout`) + raw-body webhook signature verification (`POST /api/webhooks/stripe`) + PostgreSQL transaction with `stripe_events` idempotency guard and atomic `users.credits` increment.
-- **1-Click Reviewer Demo:** `POST /api/demo` seeds and authenticates visitors into a demo account with 15 credits and sample ingredients via a real Better Auth session.
+- **Frictionless Onboarding:** Anonymous visitors get **3 free searches / 24h** with 1-click sample ingredient presets on the landing screen; creating an account grants **5 free credits**, dietary filters, and saved recipe bookmarks via Better Auth sessions.
 
 ## Local Quickstart (Zero External Keys Required)
 
@@ -22,11 +22,10 @@ Set `MOCK_MODE=true` and `DATABASE_URL=postgresql://postgres:postgres@localhost:
 pnpm install
 pnpm db:up
 pnpm db:migrate
-pnpm db:seed
 pnpm dev
 ```
 
-Visit [http://localhost:3000](http://localhost:3000) and click **Try Sample Fridge**.
+Visit [http://localhost:3000](http://localhost:3000), try one of the sample ingredient presets (3 free anonymous searches), or sign up for 5 starter credits, dietary filters, and saved recipes.
 
 ## Switching to Live Production Services
 
@@ -41,10 +40,9 @@ See [documentation/roadmaps/production-integration-roadmap.md](documentation/roa
    - `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`
    - `RATE_LIMIT_SALT` (random string)
    - Optional OAuth: `GITHUB_CLIENT_ID`/`SECRET`, `GOOGLE_CLIENT_ID`/`SECRET`
-3. Push schema & seed demo user:
+3. Apply Drizzle migrations:
    ```bash
    pnpm db:migrate
-   pnpm db:seed
    ```
 4. Configure your Stripe Webhook endpoint in the Stripe Dashboard pointing to:
    `https://<your-domain>/api/webhooks/stripe` listening for `checkout.session.completed`.
@@ -69,7 +67,6 @@ See [documentation/roadmaps/production-integration-roadmap.md](documentation/roa
 - `pnpm db:generate` — Generate Drizzle SQL migrations
 - `pnpm db:migrate` — Apply Drizzle migrations to Postgres
 - `pnpm db:studio` — Open Drizzle Studio browser GUI
-- `pnpm db:seed` — Seed the demo user
 
 ## Documentation & Diagrams
 

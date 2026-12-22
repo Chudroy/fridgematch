@@ -18,7 +18,7 @@
         <li><a class="nav-link active" href="index.html"><span class="nav-num">1</span>Overview &amp; PostgreSQL</a></li>
         <li><a class="nav-link" href="search-flow.html"><span class="nav-num">2</span>Trace: POST /api/search</a></li>
         <li><a class="nav-link" href="stripe-billing.html"><span class="nav-num">3</span>Trace: Stripe &amp; Webhooks</a></li>
-        <li><a class="nav-link" href="auth-and-demo.html"><span class="nav-num">4</span>Better Auth, Sessions &amp; Demo</a></li>
+        <li><a class="nav-link" href="auth-and-ownership.html"><span class="nav-num">4</span>Better Auth, Sessions &amp; Ownership</a></li>
         <li><a class="nav-link" href="deep-dive.html"><span class="nav-num">5</span>Trade-offs &amp; Verification</a></li>
       </ul>
 
@@ -64,7 +64,7 @@
           <text x="312" y="147" fill="#98a2b8" font-size="9.5" text-anchor="middle">Stripe Session · HMAC Verify · Tx</text>
 
           <rect x="215" y="170" width="195" height="48" rx="6" fill="#171b24" stroke="#a78bfa" />
-          <text x="312" y="191" fill="#e6ebf5" font-size="11.5" font-weight="700" text-anchor="middle">/api/auth/* &amp; /api/demo</text>
+          <text x="312" y="191" fill="#e6ebf5" font-size="11.5" font-weight="700" text-anchor="middle">/api/auth/*</text>
           <text x="312" y="207" fill="#98a2b8" font-size="9.5" text-anchor="middle">Better Auth · HTTP-Only Cookies</text>
 
           <rect x="215" y="230" width="195" height="48" rx="6" fill="#171b24" stroke="#60a5fa" />
@@ -136,7 +136,7 @@
               <td><code>users</code></td>
               <td><span class="badge violet">Auth</span> <span class="badge amber">Billing</span></td>
               <td><code>id</code> (PK), <code>email</code> (UNIQUE)</td>
-              <td>Better Auth user record extended with <code>credits</code> (default <code>5</code>) and <code>is_demo</code> boolean.</td>
+              <td>Better Auth user record extended with <code>credits</code> (default <code>5</code>).</td>
             </tr>
             <tr>
               <td><code>sessions</code></td>
@@ -208,7 +208,7 @@
           <h3>Local Mock Mode (<code>MOCK_MODE=true</code>)</h3>
           <ul>
             <li>Local dev runs <strong>PostgreSQL 19</strong> in Docker Compose (<code>docker-compose.yml</code>, started with <code>pnpm db:up</code>) and connects via <code>DATABASE_URL</code> and <code>pg.Pool</code>—inspectable anytime in DBeaver or <code>pnpm db:studio</code>.</li>
-            <li>Migrations live in <code>drizzle/</code> and are applied with <code>pnpm db:migrate</code>; demo data is seeded with <code>pnpm db:seed</code>.</li>
+            <li>Migrations live in <code>drizzle/</code> and are applied with <code>pnpm db:migrate</code> (also run automatically on in-memory PGlite during Vitest).</li>
             <li>In-memory <strong>PGlite</strong> is used strictly when running Vitest (<code>NODE_ENV === "test"</code>) without <code>DATABASE_URL</code>, so unit tests run real PostgreSQL semantics without touching the dev container.</li>
           </ul>
         </div>

@@ -12,10 +12,10 @@ FridgeMatch already implements the full backend request flow, Drizzle schema, Be
 
 | Subsystem                  | Mock Mode Behavior (`MOCK_MODE=true`)                                                               | Production Target                                                                                    | Key Files                                                                                                                        |
 | :------------------------- | :-------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------- |
-| **Database**               | Local Docker Compose PostgreSQL 19 (`pnpm db:up`); in-memory PGlite in Vitest                       | Managed PostgreSQL (Neon, Supabase, RDS, or self-hosted) via `pg.Pool`                               | `src/db/index.ts`, `src/db/schema.ts`, `docker-compose.yml`, `drizzle/0000_tired_cassandra_nova.sql`                             |
+| **Database**               | Local Docker Compose PostgreSQL 19 (`pnpm db:up`); in-memory PGlite in Vitest                       | Managed PostgreSQL (Neon, Supabase, RDS, or self-hosted) via `pg.Pool`                               | `src/db/index.ts`, `src/db/schema.ts`, `docker-compose.yml`, `drizzle/`                                                          |
 | **Web Search**             | 14-recipe static catalog + synthetic fallback (`MOCK_RECIPE_CATALOG`)                               | Live search API via Tavily, Serper, or Brave                                                         | `src/lib/search/web-search.ts`                                                                                                   |
 | **AI Extraction / Agent**  | Deterministic string overlap matcher (`mockExtractRecipes`)                                         | Vercel AI SDK (`ai` + `@ai-sdk/openai`) structured extraction (and optional multi-step agent)        | `src/lib/search/extract-recipes.ts`                                                                                              |
-| **Authentication & Email** | In-memory magic-link preview (`GET /api/auth/mock-magic-link`), email/password, 1-click demo user   | Better Auth with real secret, real SMTP/email provider for magic links, optional GitHub/Google OAuth | `src/lib/auth.ts`, `src/app/api/auth/[...all]/route.ts`, `src/components/auth-modal.tsx`                                         |
+| **Authentication & Email** | In-memory magic-link preview (`GET /api/auth/mock-magic-link`) + email/password (5 starter credits) | Better Auth with real secret, real SMTP/email provider for magic links, optional GitHub/Google OAuth | `src/lib/auth.ts`, `src/app/api/auth/[...all]/route.ts`, `src/components/auth-modal.tsx`                                         |
 | **Billing & Credits**      | Instant mock fulfillment (`evt_mock_*`) writing to `stripe_events` & `users.credits`                | Stripe Checkout Sessions + signed raw-body webhook fulfillment (`checkout.session.completed`)        | `src/lib/stripe.ts`, `src/app/api/checkout/route.ts`, `src/app/api/webhooks/stripe/route.ts`, `src/components/upgrade-modal.tsx` |
 | **Rate Limiting & Cache**  | Real Postgres SQL against Docker Postgres 19 with hardcoded fallback salt                           | Real Postgres + strong `RATE_LIMIT_SALT` + trusted proxy IP headers + periodic TTL pruning           | `src/lib/rate-limit.ts`, `src/lib/search/cache.ts`, `src/env.ts`                                                                 |
 
@@ -27,18 +27,10 @@ FridgeMatch already implements the full backend request flow, Drizzle schema, Be
 
 - [ ] **Provision a PostgreSQL database** (Neon, Supabase, Railway, RDS, or local Docker Postgres).
 - [ ] **Configure `DATABASE_URL`** in `.env.local` (or hosting secrets) with SSL enabled for remote databases (`?sslmode=require`).
-- [ ] **Run Drizzle migrations** against the live database:
+- [ ] **Run Drizzle migrations** against the live database (`drizzle.config.ts` automatically loads `.env.local` if present):
 
   ```bash
-  set -a && source .env.local && set +a
   pnpm db:migrate
-  ```
-
-- [ ] **Seed the demo account** (optional if keeping the 1-click reviewer demo):
-
-  ```bash
-  set -a && source .env.local && set +a
-  pnpm db:seed
   ```
 
 - [ ] **Verify connectivity** by calling `GET /api/health` and confirming:
@@ -48,9 +40,7 @@ FridgeMatch already implements the full backend request flow, Drizzle schema, Be
 
 ### Known Code Gaps & Considerations
 
-- **Env loading for CLI scripts:** Neither `drizzle.config.ts` nor `src/db/seed.ts` automatically reads `.env.local`. Either export env vars in your shell (as shown above) or update the scripts to pass `node --env-file=.env.local` (supported natively in Node 26).
 - **Serverless connection pooling:** `src/db/index.ts` creates a standard `pg.Pool` with `max: 10`. If deploying to Vercel/serverless with Neon or Supabase, use the provider's pooled connection string (PgBouncer/transaction pooler) for runtime `DATABASE_URL` and a direct connection string for `pnpm db:migrate`.
-- **Schema parity:** Keep `drizzle/0000_tired_cassandra_nova.sql` (generated via `pnpm db:generate`) in sync with `LOCAL_DDL` in `src/db/index.ts` whenever you modify `src/db/schema.ts`.
 
 ---
 
@@ -125,9 +115,6 @@ Right now the AI layer is a **single-shot structured extractor** over search sni
   - **GitHub:** Create an OAuth App with callback `https://<your-domain>/api/auth/callback/github`; set `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`.
   - **Google:** Create OAuth 2.0 credentials with callback `https://<your-domain>/api/auth/callback/google`; set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
   - The Auth modal (`src/components/auth-modal.tsx`) automatically renders GitHub/Google buttons once these env vars are populated.
-- [ ] **Decide on the 1-click Demo endpoint (`POST /api/demo`):**
-  - Currently anyone can click **Try Sample Fridge** and sign into `demo@fridgematch.app`, which automatically refills to `DEMO_MIN_CREDITS = 15` on every call (`src/lib/demo.ts`).
-  - If this is a public production app backed by paid OpenAI/Tavily keys, gate `POST /api/demo` behind an explicit flag (e.g., `ENABLE_DEMO_MODE=true`) or add strict per-IP rate limiting so visitors cannot drain API credits for free.
 
 ---
 
