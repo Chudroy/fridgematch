@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { extractClientIp, hashClientIp } from "@/lib/rate-limit";
+import { RateLimitError } from "@/lib/errors";
+import {
+  consumeAnonymousRateLimit,
+  extractClientIp,
+  hashClientIp,
+} from "@/lib/rate-limit";
 
-describe("rate-limit utilities", () => {
+describe("rate-limit", () => {
   it("hashes client IPs deterministically to a 64-char SHA-256 hex digest", () => {
     const hashA1 = hashClientIp("198.51.100.10");
     const hashA2 = hashClientIp("198.51.100.10");
@@ -27,5 +32,20 @@ describe("rate-limit utilities", () => {
 
     const plain = new Request("http://localhost/api/search");
     expect(extractClientIp(plain)).toBe("127.0.0.1");
+  });
+
+  it("enforces anonymous sliding-window rate limiting (3 / 24h) and throws 429 with resetAt", async () => {
+    const ip = `203.0.113.${Math.floor(Math.random() * 200) + 1}`;
+
+    const r1 = await consumeAnonymousRateLimit(ip);
+    expect(r1.remaining).toBe(2);
+    const r2 = await consumeAnonymousRateLimit(ip);
+    expect(r2.remaining).toBe(1);
+    const r3 = await consumeAnonymousRateLimit(ip);
+    expect(r3.remaining).toBe(0);
+
+    await expect(consumeAnonymousRateLimit(ip)).rejects.toBeInstanceOf(
+      RateLimitError
+    );
   });
 });

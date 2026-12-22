@@ -2,11 +2,30 @@ import crypto from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { db, ensureDbReady } from "@/db";
 import { searchCache, users } from "@/db/schema";
-import { refundSearchCredit } from "@/lib/credits";
+import { deductSearchCredit, refundSearchCredit } from "@/lib/credits";
+import { PaymentRequiredError } from "@/lib/errors";
 import { getCachedSearch, setCachedSearch } from "@/lib/search/cache";
 import { normalizeSearchInput } from "@/lib/search/normalize";
 
-describe("credits and cache edge cases", () => {
+describe("credits and cache", () => {
+  it("deducts search credits atomically and rejects when credits reach 0", async () => {
+    await ensureDbReady();
+    const userId = `credit-user-${crypto.randomUUID()}`;
+    await db.insert(users).values({
+      id: userId,
+      name: "Credit Tester",
+      email: `${userId}@example.com`,
+      credits: 1,
+    });
+
+    const remaining = await deductSearchCredit(userId);
+    expect(remaining).toBe(0);
+
+    await expect(deductSearchCredit(userId)).rejects.toBeInstanceOf(
+      PaymentRequiredError
+    );
+  });
+
   it("refunds search credit for an existing user and returns null for unknown user", async () => {
     await ensureDbReady();
     const userId = `refund-user-${crypto.randomUUID()}`;
@@ -22,6 +41,40 @@ describe("credits and cache edge cases", () => {
 
     const missing = await refundSearchCredit("nonexistent-user-id");
     expect(missing).toBeNull();
+  });
+
+  it("writes through and hits Postgres search_cache with hitCount increment", async () => {
+    const norm = normalizeSearchInput(
+      ["spinach", "chickpeas", "tomatoes"],
+      ["Vegan"]
+    );
+
+    await setCachedSearch({
+      cacheKey: norm.cacheKey,
+      normalizedIngredients: norm.ingredients,
+      dietaryFilters: norm.dietaryFilters,
+      sourceProvider: "mock",
+      aiProvider: "mock",
+      results: [
+        {
+          title: "Cached Skillet",
+          url: "https://minimalistbaker.com/test",
+          sourceDomain: "minimalistbaker.com",
+          rating: 4.9,
+          cookTime: "25 mins",
+          matchedIngredients: ["spinach", "chickpeas", "tomatoes"],
+          missingIngredients: ["cumin"],
+        },
+      ],
+    });
+
+    const hit1 = await getCachedSearch(norm.cacheKey);
+    expect(hit1).not.toBeNull();
+    expect(hit1!.hitCount).toBe(1);
+    expect(hit1!.results[0].title).toBe("Cached Skillet");
+
+    const hit2 = await getCachedSearch(norm.cacheKey);
+    expect(hit2!.hitCount).toBe(2);
   });
 
   it("treats expired search_cache rows as cache misses and supports upsert overwrite", async () => {
