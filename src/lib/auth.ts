@@ -80,13 +80,43 @@ export const auth = betterAuth({
   plugins: [
     magicLink({
       sendMagicLink: async ({ email, url }) => {
+        if (env.RESEND_API_KEY) {
+          const from = env.EMAIL_FROM ?? "FridgeMatch <onboarding@resend.dev>";
+          const res = await fetch("https://api.resend.com/emails", {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${env.RESEND_API_KEY}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              from,
+              to: [email],
+              subject: "Sign in to FridgeMatch",
+              text: `Sign in to FridgeMatch using this link:\n\n${url}\n\nIf you did not request this, you can safely ignore this email.`,
+              html: `<p>Click below to sign in to <strong>FridgeMatch</strong>:</p><p><a href="${url}">Sign in to FridgeMatch</a></p><p>If you did not request this, you can safely ignore this email.</p>`,
+            }),
+            signal: AbortSignal.timeout(10_000),
+          });
+
+          if (!res.ok) {
+            const detail = await res.text().catch(() => "");
+            logger.error(
+              { email, status: res.status, detail: detail.slice(0, 200) },
+              "Resend magic-link delivery failed"
+            );
+            throw new Error("Could not send magic sign-in email.");
+          }
+
+          logger.info({ email, provider: "resend" }, "Magic link email sent via Resend");
+          return;
+        }
+
         if (env.MOCK_MODE) {
           mockMagicLinks.set(email.toLowerCase(), { url, createdAt: Date.now() });
         }
-        // TODO (Production): Plug in Resend, Postmark, or SES here to send real magic-link emails.
         logger.info(
           { email, mockMode: env.MOCK_MODE, magicLinkUrl: env.MOCK_MODE ? url : "[REDACTED]" },
-          "Magic link generated"
+          "Magic link generated (mock mode)"
         );
       },
     }),

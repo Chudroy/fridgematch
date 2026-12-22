@@ -26,6 +26,8 @@ const envSchema = z
     GITHUB_CLIENT_SECRET: optionalString,
     GOOGLE_CLIENT_ID: optionalString,
     GOOGLE_CLIENT_SECRET: optionalString,
+    RESEND_API_KEY: optionalString,
+    EMAIL_FROM: optionalString,
 
     // Web Search
     SEARCH_PROVIDER: z.enum(["tavily", "serper", "brave", "mock"]).default("tavily"),
@@ -148,6 +150,7 @@ export const serviceModes = {
   stripe: env.STRIPE_SECRET_KEY ? ("stripe" as const) : ("mock" as const),
   oauthGithub: Boolean(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET),
   oauthGoogle: Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
+  email: env.RESEND_API_KEY ? ("resend" as const) : ("mock" as const),
 };
 
 export const runtimeSecrets = {

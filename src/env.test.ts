@@ -30,6 +30,7 @@ describe("env configuration validation", () => {
     expect(serviceModes.stripe).toBe("mock");
     expect(serviceModes.oauthGithub).toBe(false);
     expect(serviceModes.oauthGoogle).toBe(false);
+    expect(serviceModes.email).toBe("mock");
   });
 
   it("throws descriptive error when MOCK_MODE=false and required production keys are missing", async () => {
@@ -78,6 +79,7 @@ describe("env configuration validation", () => {
       GITHUB_CLIENT_SECRET: "gh-secret",
       GOOGLE_CLIENT_ID: "g-id",
       GOOGLE_CLIENT_SECRET: "g-secret",
+      RESEND_API_KEY: "re_test_123",
     });
     vi.resetModules();
 
@@ -89,6 +91,7 @@ describe("env configuration validation", () => {
       stripe: "stripe",
       oauthGithub: true,
       oauthGoogle: true,
+      email: "resend",
     });
   });
 });
