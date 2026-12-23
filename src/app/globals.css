@@ -7,9 +7,9 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-geist-sans);
+  --font-sans: var(--font-dm-sans);
+  --font-mono: var(--font-jetbrains-mono);
+  --font-heading: var(--font-dm-sans);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -26,6 +26,10 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+  --color-matcha: var(--matcha);
+  --color-matcha-soft: var(--matcha-soft);
+  --color-terracotta: var(--terracotta);
+  --color-terracotta-soft: var(--terracotta-soft);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -33,25 +37,33 @@
 }
 
 :root {
-  --background: #ffffff;
-  --foreground: #0a0a0a;
-  --card: #ffffff;
-  --card-foreground: #0a0a0a;
-  --popover: #ffffff;
-  --popover-foreground: #0a0a0a;
-  --primary: #0a0a0a;
-  --primary-foreground: #ffffff;
-  --secondary: #f5f5f5;
-  --secondary-foreground: #0a0a0a;
-  --muted: #f5f5f5;
-  --muted-foreground: #666666;
-  --accent: #f5f5f5;
-  --accent-foreground: #0a0a0a;
-  --destructive: #0a0a0a;
-  --border: #e5e5e5;
-  --input: #e5e5e5;
-  --ring: #0a0a0a;
-  --radius: 0.375rem;
+  /* Soft Ceramic Palette */
+  --background: #f3f1ec;
+  --foreground: #24221f;
+  --card: #fbfaf7;
+  --card-foreground: #24221f;
+  --popover: #fbfaf7;
+  --popover-foreground: #24221f;
+  --primary: #24221f;
+  --primary-foreground: #fbfaf7;
+  --secondary: #eae6de;
+  --secondary-foreground: #24221f;
+  --muted: #eae6de;
+  --muted-foreground: #78726a;
+  --accent: #eae6de;
+  --accent-foreground: #24221f;
+  --destructive: #9c4a32;
+  --border: #e5e1d8;
+  --input: #e5e1d8;
+  --ring: #24221f;
+
+  /* Botanical & Clay accents */
+  --matcha: #47664b;
+  --matcha-soft: #e7efe8;
+  --terracotta: #9c4a32;
+  --terracotta-soft: #f6e9e4;
+
+  --radius: 0.75rem;
 }
 
 @layer base {
@@ -60,8 +72,29 @@
   }
   body {
     @apply bg-background text-foreground;
+    text-rendering: optimizeLegibility;
   }
   html {
     @apply font-sans;
   }
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+}
+
+@keyframes ceramic-progress {
+  0% {
+    transform: translateX(-100%);
+  }
+  50% {
+    transform: translateX(35%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+.animate-ceramic-progress {
+  animation: ceramic-progress 1.7s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }

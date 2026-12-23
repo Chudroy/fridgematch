@@ -20,6 +20,7 @@ export async function GET(request: Request) {
       user,
       rateLimit,
       mockMode: env.MOCK_MODE,
+      stripeTestMode: env.STRIPE_SECRET_KEY?.startsWith("sk_test_") ?? false,
       services: serviceModes,
     });
   } catch (err) {

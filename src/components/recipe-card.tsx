@@ -1,13 +1,6 @@
 "use client";
 
-import {
-  Bookmark,
-  BookmarkCheck,
-  Clock,
-  ExternalLink,
-  Star,
-} from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { ArrowUpRight, Bookmark, BookmarkCheck, Clock, Star } from "lucide-react";
 import type { RecipeResult } from "@/lib/types";
 
 interface RecipeCardProps {
@@ -17,6 +10,13 @@ interface RecipeCardProps {
   onToggleSave: (recipe: RecipeResult) => void;
 }
 
+function getReadinessLabel(missingCount: number, matchPercent: number): string {
+  if (missingCount === 0) {
+    return "Ready to cook · 100%";
+  }
+  return `${matchPercent}% match · missing ${missingCount}`;
+}
+
 export function RecipeCard({
   recipe,
   isSaved,
@@ -24,93 +24,100 @@ export function RecipeCard({
   onToggleSave,
 }: RecipeCardProps) {
   const matchedCount = recipe.matchedIngredients.length;
-  const totalCount = matchedCount + recipe.missingIngredients.length;
+  const missingCount = recipe.missingIngredients.length;
+  const totalCount = matchedCount + missingCount;
   const matchPercent =
     totalCount > 0 ? Math.round((matchedCount / totalCount) * 100) : 100;
+  const isHighReadiness = missingCount <= 2;
 
   return (
-    <article className="flex h-full flex-col justify-between rounded-md border p-4 transition-colors hover:border-foreground">
-      <div className="space-y-3">
-        <div className="flex items-start justify-between gap-2">
+    <article className="group rounded-2xl border border-border bg-card p-5 transition-colors hover:border-foreground/25 sm:p-6">
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0 space-y-2">
+          <div
+            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium tabular-nums ${
+              isHighReadiness
+                ? "bg-matcha-soft text-matcha"
+                : "bg-background text-muted-foreground"
+            }`}
+          >
+            {getReadinessLabel(missingCount, matchPercent)}
+          </div>
+
+          <a
+            href={recipe.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-start gap-1.5 text-[17px] font-medium leading-snug tracking-tight text-foreground decoration-foreground/30 underline-offset-4 hover:underline"
+          >
+            <span>{recipe.title}</span>
+            <ArrowUpRight className="mt-1 h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-foreground" />
+          </a>
+
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground">
-            <span className="font-mono">{recipe.sourceDomain}</span>
-            {recipe.rating !== null && (
-              <span className="inline-flex items-center gap-1 text-foreground">
-                <Star className="h-3 w-3 fill-foreground" />
-                {recipe.rating.toFixed(1)}
-              </span>
-            )}
+            <span className="font-mono text-[11.5px]">{recipe.sourceDomain}</span>
             {recipe.cookTime && (
               <span className="inline-flex items-center gap-1">
+                <span aria-hidden="true">·</span>
                 <Clock className="h-3 w-3" />
                 {recipe.cookTime}
               </span>
             )}
-          </div>
-
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            disabled={isSaving}
-            onClick={() => onToggleSave(recipe)}
-            aria-label={isSaved ? "Remove from saved recipes" : "Save recipe"}
-            className="h-7 w-7 shrink-0 text-muted-foreground hover:text-foreground"
-          >
-            {isSaved ? (
-              <BookmarkCheck className="h-4 w-4 text-foreground" />
-            ) : (
-              <Bookmark className="h-4 w-4" />
+            {recipe.rating !== null && (
+              <span className="inline-flex items-center gap-1 tabular-nums text-foreground/80">
+                <span aria-hidden="true" className="text-muted-foreground">
+                  ·
+                </span>
+                <Star className="h-3 w-3 fill-foreground/75 text-foreground/75" />
+                {recipe.rating.toFixed(1)}
+              </span>
             )}
-          </Button>
-        </div>
-
-        <a
-          href={recipe.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="block text-sm font-medium leading-snug hover:underline"
-        >
-          {recipe.title}
-        </a>
-
-        <div className="space-y-1">
-          <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-            <span>
-              {matchedCount}/{totalCount} ingredients
-            </span>
-            <span className="font-mono">{matchPercent}%</span>
           </div>
-          <div className="h-0.5 w-full bg-muted">
-            <div
-              className="h-full bg-foreground"
-              style={{ width: `${matchPercent}%` }}
-            />
-          </div>
-        </div>
 
-        <div className="space-y-2 pt-1 text-xs">
-          <p className="text-foreground">
-            {recipe.matchedIngredients.join(" · ")}
-          </p>
-          {recipe.missingIngredients.length > 0 && (
-            <p className="text-muted-foreground">
-              + {recipe.missingIngredients.join(", ")}
+          {recipe.summary && (
+            <p className="line-clamp-2 pt-0.5 text-sm leading-relaxed text-muted-foreground">
+              {recipe.summary}
             </p>
           )}
         </div>
+
+        <button
+          type="button"
+          disabled={isSaving}
+          onClick={() => onToggleSave(recipe)}
+          aria-label={isSaved ? "Remove from saved recipes" : "Save recipe"}
+          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors disabled:opacity-50 ${
+            isSaved
+              ? "border-foreground bg-foreground text-card"
+              : "border-border bg-transparent text-muted-foreground hover:border-foreground/60 hover:text-foreground"
+          }`}
+        >
+          {isSaved ? (
+            <BookmarkCheck className="h-3.5 w-3.5" />
+          ) : (
+            <Bookmark className="h-3.5 w-3.5" />
+          )}
+          <span>{isSaved ? "Saved" : "Save"}</span>
+        </button>
       </div>
 
-      <div className="mt-4 pt-3 border-t">
-        <a
-          href={recipe.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 text-xs font-medium hover:underline"
-        >
-          Open recipe
-          <ExternalLink className="h-3 w-3" />
-        </a>
+      <div className="mt-4 flex flex-wrap gap-1.5 border-t border-border pt-3.5">
+        {recipe.matchedIngredients.map((item) => (
+          <span
+            key={`have-${item}`}
+            className="rounded-full bg-matcha-soft px-2.5 py-0.5 text-xs text-matcha"
+          >
+            {item}
+          </span>
+        ))}
+        {recipe.missingIngredients.map((item) => (
+          <span
+            key={`need-${item}`}
+            className="rounded-full border border-dashed border-foreground/20 px-2.5 py-0.5 text-xs text-muted-foreground"
+          >
+            + {item}
+          </span>
+        ))}
       </div>
     </article>
   );

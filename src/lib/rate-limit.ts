@@ -15,19 +15,23 @@ export function hashClientIp(ip: string): string {
     .digest("hex");
 }
 
-export function extractClientIp(request: Request): string {
-  const forwarded = request.headers.get("x-forwarded-for");
+export function extractClientIpFromHeaders(requestHeaders: Headers): string {
+  const forwarded = requestHeaders.get("x-forwarded-for");
   if (forwarded) {
     const first = forwarded.split(",")[0]?.trim();
     if (first) {
       return first;
     }
   }
-  const realIp = request.headers.get("x-real-ip")?.trim();
+  const realIp = requestHeaders.get("x-real-ip")?.trim();
   if (realIp) {
     return realIp;
   }
   return "127.0.0.1";
+}
+
+export function extractClientIp(request: Request): string {
+  return extractClientIpFromHeaders(request.headers);
 }
 
 export interface RateLimitStatus {
