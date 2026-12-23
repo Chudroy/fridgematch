@@ -160,15 +160,17 @@ export async function POST(request: Request) {
       creditDeducted,
     } = await runLiveSearchWithCredits(normalized, user);
 
-    // 3. Write-through persistence to search_cache (7-day TTL)
-    await setCachedSearch({
-      cacheKey: normalized.cacheKey,
-      normalizedIngredients: normalized.ingredients,
-      dietaryFilters: normalized.dietaryFilters,
-      results: extractionOutput.recipes,
-      sourceProvider: webSearchOutput.provider,
-      aiProvider: extractionOutput.aiProvider,
-    });
+    // 3. Write-through persistence to search_cache (7-day TTL) — skip caching empty results
+    if (extractionOutput.recipes.length > 0) {
+      await setCachedSearch({
+        cacheKey: normalized.cacheKey,
+        normalizedIngredients: normalized.ingredients,
+        dietaryFilters: normalized.dietaryFilters,
+        results: extractionOutput.recipes,
+        sourceProvider: webSearchOutput.provider,
+        aiProvider: extractionOutput.aiProvider,
+      });
+    }
 
     const liveLatencyMs = measureLatencyMs(startedAt);
     logger.info(

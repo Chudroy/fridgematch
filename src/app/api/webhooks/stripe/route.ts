@@ -43,14 +43,31 @@ export async function POST(request: Request) {
       throw new BadRequestError("Invalid Stripe webhook signature.");
     }
 
-    if (event.type === "checkout.session.completed") {
+    if (
+      event.type === "checkout.session.completed" ||
+      event.type === "checkout.session.async_payment_succeeded"
+    ) {
       const session = event.data.object as Stripe.Checkout.Session;
+
+      // Never grant credits on asynchronous payment methods before funds settle
+      if (
+        event.type === "checkout.session.completed" &&
+        session.payment_status === "unpaid"
+      ) {
+        logger.info(
+          { eventId: event.id, sessionId: session.id },
+          "Deferring fulfillment for unpaid async checkout session"
+        );
+        return NextResponse.json({
+          received: true,
+          eventId: event.id,
+          deferred: true,
+        });
+      }
+
       const userId = session.metadata?.userId;
-      const rawCredits = Number(session.metadata?.credits ?? CHEF_PACK.credits);
-      const creditsToAdd =
-        Number.isFinite(rawCredits) && rawCredits > 0
-          ? Math.floor(rawCredits)
-          : CHEF_PACK.credits;
+      // Derive credit amount from server-side catalog instead of trusting unbounded metadata
+      const creditsToAdd = CHEF_PACK.credits;
 
       if (!userId) {
         logger.error(

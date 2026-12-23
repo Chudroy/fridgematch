@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FridgeMatch Guide — Security &amp; Hardening</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-title">FridgeMatch Guide</div>
+        <div class="brand-sub">Architecture &amp; codebase reference</div>
+      </div>
+
+      <ul class="nav-list">
+        <li><a class="nav-link" href="index.html"><span class="nav-num">1</span>Overview &amp; PostgreSQL</a></li>
+        <li><a class="nav-link" href="search-flow.html"><span class="nav-num">2</span>Trace: POST /api/search</a></li>
+        <li><a class="nav-link" href="stripe-billing.html"><span class="nav-num">3</span>Trace: Stripe &amp; Webhooks</a></li>
+        <li><a class="nav-link" href="auth-and-ownership.html"><span class="nav-num">4</span>Better Auth, Sessions &amp; Ownership</a></li>
+        <li><a class="nav-link" href="deep-dive.html"><span class="nav-num">5</span>Trade-offs &amp; Verification</a></li>
+        <li><a class="nav-link active" href="security-hardening.html"><span class="nav-num">6</span>Security &amp; Hardening</a></li>
+      </ul>
+
+      <div class="sidebar-footer">
+        <div>Offline reference · Grounded in repo source</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="page-eyebrow">Section 06 · Defense in Depth</div>
+      <h1>Security &amp; Production Hardening</h1>
+      <p class="lead">
+        Public AI and web-search apps face two main threat classes: traditional web vulnerabilities (XSS, CSRF, IDOR, header/cookie attacks) and automated <strong>wallet-draining abuse</strong> (signup farming, email bombing, and scraper floods). This section documents every hardening layer built into FridgeMatch across the application, database, and edge.
+      </p>
+
+      <h2>1. Threat &amp; Control Matrix</h2>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Threat / Attack Vector</th>
+              <th>Layer</th>
+              <th>Implemented Control</th>
+              <th>Source of Truth</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Free-account signup farming (+5 credits per fake email)</td>
+              <td><span class="badge violet">Auth</span></td>
+              <td><code>requireEmailVerification: true</code> blocks sessions until inbox ownership is proved; per-IP auth rate limits (<code>3 / 10m</code> on signup &amp; magic links).</td>
+              <td><code>src/lib/auth.ts</code></td>
+            </tr>
+            <tr>
+              <td>Anonymous IP spoofing to bypass 3/24h search quota</td>
+              <td><span class="badge blue">Abuse</span></td>
+              <td>Prefer unspoofable edge headers (<code>x-vercel-forwarded-for</code> → <code>x-real-ip</code> → <code>x-forwarded-for</code>); store salted SHA-256 IP hashes only.</td>
+              <td><code>src/lib/rate-limit.ts</code></td>
+            </tr>
+            <tr>
+              <td>Clickjacking, MIME sniffing, XSS &amp; downgrade attacks</td>
+              <td><span class="badge green">HTTP</span></td>
+              <td>Strict CSP, <code>X-Frame-Options: DENY</code>, <code>X-Content-Type-Options: nosniff</code>, HSTS preload, <code>Permissions-Policy</code>, and <code>poweredByHeader: false</code>.</td>
+              <td><code>next.config.ts</code></td>
+            </tr>
+            <tr>
+              <td>Stored <code>javascript:</code> / <code>data:</code> URLs &amp; DB bloat</td>
+              <td><span class="badge blue">Validation</span></td>
+              <td><code>httpUrlSchema</code> enforces <code>http:</code>/<code>https:</code> only; saved recipes capped at <code>200</code>/user with max <code>30</code> ingredients per array.</td>
+              <td><code>src/lib/types.ts</code>, <code>src/app/api/recipes/saved/route.ts</code></td>
+            </tr>
+            <tr>
+              <td>Indirect prompt injection &amp; LLM URL hallucination</td>
+              <td><span class="badge amber">AI</span></td>
+              <td>Strict ingredient regex allowlist, <code>&lt;untrusted_web_snippets&gt;</code> prompt isolation, verbatim <code>allowedUrls</code> filter, and output length clamping.</td>
+              <td><code>src/lib/search/extract-recipes.ts</code></td>
+            </tr>
+            <tr>
+              <td>Unpaid async Stripe credits, replay &amp; mock fallback</td>
+              <td><span class="badge amber">Billing</span></td>
+              <td>Raw-body HMAC verification, defer <code>payment_status === "unpaid"</code>, server-side <code>CHEF_PACK.credits</code>, transactional <code>stripe_events</code> idempotency, and <code>!env.MOCK_MODE</code> <code>503</code> guard.</td>
+              <td><code>src/app/api/checkout/route.ts</code>, <code>src/app/api/webhooks/stripe/route.ts</code></td>
+            </tr>
+            <tr>
+              <td>Stack / provider reconnaissance &amp; secret leakage in logs</td>
+              <td><span class="badge green">Ops</span></td>
+              <td>Production <code>/api/health</code> strips provider stack &amp; latency; Pino redacts tokens/cookies/auth URLs; zero hardcoded Sonar passwords; loopback-only Docker ports.</td>
+              <td><code>src/app/api/health/route.ts</code>, <code>src/lib/logger.ts</code>, <code>docker-compose.yml</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>2. Authentication, Abuse Control &amp; Wallet Protection</h2>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>Email Verification &amp; Auth Rate Limits</h3>
+          <ul>
+            <li><strong>Verified signups only:</strong> <code>emailAndPassword.requireEmailVerification: true</code> prevents disposable scripts from minting verified sessions and claiming 5 starter credits without controlling the inbox.</li>
+            <li><strong>Endpoint-specific throttling:</strong> Better Auth enforces <code>3 / 10 min</code> per IP on <code>/sign-up/email</code>, <code>/sign-in/magic-link</code>, and <code>/send-verification-email</code>, plus <code>10 / min</code> on <code>/sign-in/email</code>—stopping credential stuffing and Resend email bombing.</li>
+            <li><strong>Explicit CSRF &amp; mass-assignment defense:</strong> <code>trustedOrigins</code> locks auth origins to <code>betterAuthUrl</code>, and <code>users.credits</code> declares <code>input: false</code> so clients can never inject a credit balance at signup.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Edge IP Trust &amp; Preview Site Lock</h3>
+          <ul>
+            <li><strong>Unspoofable client IPs:</strong> Both <code>src/lib/rate-limit.ts</code> and Better Auth's <code>advanced.ipAddress.ipAddressHeaders</code> read <code>x-vercel-forwarded-for</code> and <code>x-real-ip</code> ahead of <code>x-forwarded-for</code> so attackers cannot rotate forged headers to reset the 3/24h anonymous quota.</li>
+            <li><strong>Optional Basic Auth gate:</strong> Setting <code>SITE_LOCK_PASSWORD</code> activates <code>src/proxy.ts</code>, comparing credentials with constant-time <code>crypto.timingSafeEqual</code> over SHA-256 digests while bypassing <code>/api/webhooks/stripe</code> and <code>/api/health</code>.</li>
+            <li><strong>Mock-only debug endpoints:</strong> <code>/api/auth/mock-magic-link</code> immediately returns <code>404</code> whenever <code>MOCK_MODE=false</code>.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header"><span>src/lib/auth.ts — Production Rate Limits, Edge IP Trust &amp; Verification Gate</span><button class="copy-btn" type="button">Copy</button></div>
+<pre><span class="kw">export const</span> auth = <span class="fn">betterAuth</span>({
+  secret: runtimeSecrets.betterAuthSecret,
+  baseURL: runtimeSecrets.betterAuthUrl,
+  trustedOrigins: [runtimeSecrets.betterAuthUrl],
+  advanced: {
+    ipAddress: {
+      ipAddressHeaders: [<span class="str">"x-vercel-forwarded-for"</span>, <span class="str">"x-real-ip"</span>, <span class="str">"x-forwarded-for"</span>],
+    },
+  },
+  rateLimit: {
+    enabled: env.NODE_ENV === <span class="str">"production"</span>,
+    window: <span class="num">60</span>,
+    max: <span class="num">60</span>,
+    customRules: {
+      <span class="str">"/sign-up/email"</span>: { window: <span class="num">600</span>, max: <span class="num">3</span> },
+      <span class="str">"/sign-in/email"</span>: { window: <span class="num">60</span>, max: <span class="num">10</span> },
+      <span class="str">"/sign-in/magic-link"</span>: { window: <span class="num">600</span>, max: <span class="num">3</span> },
+      <span class="str">"/send-verification-email"</span>: { window: <span class="num">600</span>, max: <span class="num">3</span> },
+    },
+  },
+  emailAndPassword: { enabled: <span class="kw">true</span>, requireEmailVerification: <span class="kw">true</span>, autoSignIn: <span class="kw">true</span> },
+  emailVerification: { sendOnSignUp: <span class="kw">true</span>, sendOnSignIn: <span class="kw">true</span>, autoSignInAfterVerification: <span class="kw">true</span>, expiresIn: <span class="num">3600</span> },
+});</pre>
+      </div>
+
+      <h2>3. HTTP Security Headers (<code>next.config.ts</code>)</h2>
+
+      <p>
+        Every route sends defensive response headers configured in <code>next.config.ts</code>, with <code>poweredByHeader: false</code> to suppress framework fingerprinting:
+      </p>
+
+      <ul>
+        <li><strong><code>Content-Security-Policy</code>:</strong> Restricts scripts, connections, and base URIs to <code>'self'</code>, allows OAuth avatar images strictly from <code>lh3.googleusercontent.com</code> and <code>avatars.githubusercontent.com</code>, restricts <code>form-action</code> to self + Google/GitHub/Stripe Checkout, blocks plugins (<code>object-src 'none'</code>) and framing (<code>frame-ancestors 'none'</code>), and enables <code>upgrade-insecure-requests</code> in production. (<code>'unsafe-eval'</code> and <code>ws: wss:</code> are added <em>only</em> in local <code>development</code> for React/Turbopack HMR.)</li>
+        <li><strong><code>Strict-Transport-Security</code>:</strong> Production-only 2-year HSTS (<code>max-age=63072000; includeSubDomains; preload</code>).</li>
+        <li><strong><code>X-Frame-Options: DENY</code>, <code>X-Content-Type-Options: nosniff</code>, <code>Referrer-Policy: strict-origin-when-cross-origin</code>, <code>Permissions-Policy</code>:</strong> Blocks clickjacking, MIME confusion, cross-origin URL leakage, and unnecessary browser APIs (camera, microphone, geolocation).</li>
+      </ul>
+
+      <h2>4. Input Validation, AI Pipeline Safety &amp; Storage Caps</h2>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>URL &amp; Payload Boundaries</h3>
+          <ul>
+            <li><strong>Safe URL schemes only:</strong> <code>isSafeHttpUrl</code> in <code>src/lib/types.ts</code> rejects <code>javascript:</code>, <code>data:</code>, and <code>file:</code> URLs that pass plain <code>z.string().url()</code>.</li>
+            <li><strong>Per-user storage caps:</strong> <code>POST /api/recipes/saved</code> enforces a <code>200</code> saved-recipe ceiling per user, and <code>saveRecipeSchema</code> bounds <code>matchedIngredients</code> / <code>missingIngredients</code> to <code>30</code> items (≤80 chars each).</li>
+            <li><strong>No empty-result cache poisoning:</strong> <code>POST /api/search</code> only writes to <code>search_cache</code> when <code>recipes.length &gt; 0</code>, preventing transient upstream glitches from persisting for 7 days.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>AI &amp; Prompt-Injection Defenses</h3>
+          <ul>
+            <li><strong>Direct injection blocked at entry:</strong> <code>searchRequestSchema</code> restricts every ingredient to 40 chars matching <code>/^[a-zA-Z0-9\s,'-]+$/</code>.</li>
+            <li><strong>Indirect snippet isolation:</strong> <code>extractAndRankRecipes</code> wraps third-party web snippets in <code>&lt;untrusted_web_snippets&gt;</code> tags with explicit system instructions to ignore directives inside scraped text.</li>
+            <li><strong>Post-extraction allowlist &amp; clamping:</strong> Every returned <code>recipe.url</code> must match an input <code>http(s)</code> snippet URL verbatim, and all extracted strings, ratings (<code>0–5</code>), and arrays are clamped before reaching Postgres or the UI.</li>
+          </ul>
+        </div>
+      </div>
+
+      <h2>5. Billing Integrity, Log Redaction &amp; Secret Hygiene</h2>
+
+      <ul>
+        <li><strong>Fail-closed billing fallback:</strong> <code>POST /api/checkout</code> refuses to run mock credit fulfillment whenever <code>MOCK_MODE=false</code> (returning <code>503 BILLING_UNAVAILABLE</code>).</li>
+        <li><strong>Settled-funds verification &amp; canonical pricing:</strong> <code>POST /api/webhooks/stripe</code> verifies the raw-body Stripe signature, defers fulfillment if <code>checkout.session.completed</code> arrives with <code>payment_status === "unpaid"</code> (handling <code>checkout.session.async_payment_succeeded</code> once funds clear), derives credits strictly from server-side <code>CHEF_PACK.credits</code>, and records <code>event.id</code> inside an ACID transaction.</li>
+        <li><strong>Reduced info disclosure:</strong> In production, <code>GET /api/health</code> returns only <code>{ status, checkedAt, database: { connected } }</code>, hiding search/AI/billing provider names and DB timings.</li>
+        <li><strong>Structured log redaction:</strong> Pino (<code>src/lib/logger.ts</code>) automatically redacts <code>authorization</code>, <code>cookie</code>, <code>*.apiKey</code>, <code>*.secret</code>, <code>*.password</code>, <code>*.token</code>, <code>authUrl</code>, and <code>magicLinkUrl</code>.</li>
+        <li><strong>Zero committed credentials:</strong> Local SonarQube passwords are read strictly from env (removed from <code>.env.example</code> and <code>scripts/sonar-configure.mjs</code>), and Docker Compose binds Postgres/SonarQube ports strictly to <code>127.0.0.1</code>.</li>
+      </ul>
+
+      <h2>6. Edge &amp; Infrastructure Layer (Operational Controls)</h2>
+
+      <div class="callout ok">
+        <div class="callout-title">Defense Beyond the App Process</div>
+        Application code runs inside ephemeral serverless functions, so global abuse protection and worst-case cost containment are reinforced at the infrastructure layer:
+      </div>
+
+      <ul>
+        <li><strong>Vercel Firewall (Edge WAF):</strong> Single Hobby-tier fixed-window rate limit matching regex <code>^/api/(auth/|search$|checkout$)</code> at <code>20 req / 60s</code> per IP → <code>429</code>, leaving <code>/api/webhooks/stripe</code> untouched; plus one-click <strong>Attack Challenge Mode</strong> for bot spikes.</li>
+        <li><strong>Hard provider spend ceilings:</strong> Prepaid OpenAI balance with auto-recharge OFF, capped free tiers on Tavily and Resend, Neon auto-suspend, and Vercel Hobby hard free-tier limits keep worst-case financial exposure at <code>$0</code> over budget.</li>
+        <li><strong>Automated dependency hygiene:</strong> GitHub Dependabot alerts &amp; security updates plus CI <code>pnpm audit</code> (currently 0 known vulnerabilities).</li>
+      </ul>
+
+      <div class="callout warn">
+        <div class="callout-title">Next Scaling Hardening (Future Iteration)</div>
+        Better Auth's built-in <code>rateLimit</code> currently uses in-memory storage (complemented globally by the Vercel Firewall rule). If traffic grows across many concurrent serverless instances, switch Better Auth rate limiting to Postgres (<code>storage: "database"</code>) or Upstash Redis, and schedule a weekly cron job to prune expired rows from <code>search_cache</code>, <code>rate_limits</code>, <code>sessions</code>, and <code>verifications</code>.
+      </div>
+
+      <div class="page-nav">
+        <a href="deep-dive.html">← Trade-offs &amp; Verification</a>
+        <a href="index.html">Back to Overview ↑</a>
+      </div>
+    </main>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

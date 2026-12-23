@@ -92,8 +92,8 @@ export const saveRecipeSchema = z.object({
   sourceDomain: z.string().trim().min(1).max(120),
   rating: z.number().min(0).max(5).nullable().optional(),
   cookTime: z.string().max(60).nullable().optional(),
-  matchedIngredients: z.array(z.string().max(80)).default([]),
-  missingIngredients: z.array(z.string().max(80)).default([]),
+  matchedIngredients: z.array(z.string().max(80)).max(30).default([]),
+  missingIngredients: z.array(z.string().max(80)).max(30).default([]),
 });
 
 export type SaveRecipeInput = z.infer<typeof saveRecipeSchema>;

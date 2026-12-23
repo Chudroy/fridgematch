@@ -99,6 +99,7 @@ async function sendAuthEmail({
 export const auth = betterAuth({
   secret: runtimeSecrets.betterAuthSecret,
   baseURL: runtimeSecrets.betterAuthUrl,
+  trustedOrigins: [runtimeSecrets.betterAuthUrl],
   database: drizzleAdapter(db, {
     provider: "pg",
     schema: {

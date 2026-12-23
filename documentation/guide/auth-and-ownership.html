@@ -20,6 +20,7 @@
         <li><a class="nav-link" href="stripe-billing.html"><span class="nav-num">3</span>Trace: Stripe &amp; Webhooks</a></li>
         <li><a class="nav-link active" href="auth-and-ownership.html"><span class="nav-num">4</span>Better Auth, Sessions &amp; Ownership</a></li>
         <li><a class="nav-link" href="deep-dive.html"><span class="nav-num">5</span>Trade-offs &amp; Verification</a></li>
+        <li><a class="nav-link" href="security-hardening.html"><span class="nav-num">6</span>Security &amp; Hardening</a></li>
       </ul>
 
       <div class="sidebar-footer">
@@ -78,7 +79,7 @@
       </p>
       <ol>
         <li><strong>Anonymous Visitors (0-signup):</strong> Land directly on the search console with clickable sample ingredient presets (<code>SampleFridgePresets</code> in <code>src/components/fridgematch-app.tsx</code>) and <strong>3 free searches per 24 hours</strong> tracked by hashed IP in <code>rate_limits</code>.</li>
-        <li><strong>Signed-In Users (5 free credits):</strong> Email/password signup runs with <code>autoSignIn: true</code> and immediately grants <code>5</code> starter search credits, dietary filters, saved recipe bookmarks, and Chef Pack top-ups via Stripe Checkout.</li>
+        <li><strong>Signed-In Users (5 free credits):</strong> Signing in with Google, GitHub, Magic Link, or a verified Email/Password account (gated by <code>requireEmailVerification: true</code>) grants <code>5</code> starter search credits, dietary filters, saved recipe bookmarks, and Chef Pack top-ups via Stripe Checkout.</li>
       </ol>
 
       <h3>How <code>/api/recipes/saved</code> Enforces Ownership (Preventing IDOR)</h3>

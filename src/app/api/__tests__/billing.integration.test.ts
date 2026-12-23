@@ -158,6 +158,33 @@ describe("Billing, Checkout, and Stripe Webhook API integration", () => {
         .where(eq(users.id, userId));
       expect(updatedUser.credits).toBe(53);
 
+      // Unpaid async checkout session -> deferred without granting credits
+      const unpaidEventId = `evt_unpaid_${crypto.randomUUID()}`;
+      constructEvent.mockReturnValueOnce({
+        id: unpaidEventId,
+        type: "checkout.session.completed",
+        data: {
+          object: {
+            id: "cs_test_unpaid",
+            payment_status: "unpaid",
+            metadata: { userId, credits: "50" },
+          },
+        },
+      });
+      const unpaidRes = await postWebhook(
+        new Request("http://localhost:3000/api/webhooks/stripe", {
+          method: "POST",
+          headers: { "stripe-signature": "t=1,v1=valid" },
+          body: "{}",
+        })
+      );
+      expect(unpaidRes.status).toBe(200);
+      expect(await unpaidRes.json()).toMatchObject({
+        received: true,
+        eventId: unpaidEventId,
+        deferred: true,
+      });
+
       // Missing userId metadata -> 400
       constructEvent.mockReturnValueOnce({
         id: `evt_missing_${crypto.randomUUID()}`,
