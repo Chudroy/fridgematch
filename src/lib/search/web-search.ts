@@ -46,13 +46,85 @@ function buildRecipeQuery(
   return `${dietClause}recipe using ${ingredients.join(", ")}`.trim();
 }
 
-const MEASUREMENT_PATTERN =
-  /(?:^|\n)\s*[-*•]\s|\b\d+(?:[./–-]\d+)?\s*(?:cups?|tbsp|tsp|tablespoons?|teaspoons?|pounds?|lbs?|oz|ounces?|cloves?|grams?|kg|ml|cans?|medium|large|small|bunch(?:es)?|pinch)\b/i;
+const MEASUREMENT_UNITS = new Set([
+  "cup",
+  "cups",
+  "tbsp",
+  "tsp",
+  "tablespoon",
+  "tablespoons",
+  "teaspoon",
+  "teaspoons",
+  "pound",
+  "pounds",
+  "lb",
+  "lbs",
+  "oz",
+  "clove",
+  "cloves",
+  "gram",
+  "grams",
+  "kg",
+  "ml",
+  "can",
+  "cans",
+]);
 
-const INGREDIENTS_HEADING_PATTERN =
-  /(?:^|\n)[#*\s]*(?:ingredients|what you(?:'|’)ll need)\b[^\n]*/gi;
+const QUANTITY_TOKEN_PATTERN = /\b\d+\s?([a-z]+)\b/gi;
 
 const MAX_RECIPE_EXCERPT_CHARS = 2_200;
+
+function isIngredientsHeadingLine(line: string): boolean {
+  const trimmed = line.trim();
+  if (trimmed.length === 0 || trimmed.length > 80) {
+    return false;
+  }
+  const normalized = trimmed.replace(/^[#*\s]+/, "").toLowerCase();
+  return (
+    normalized.startsWith("ingredients") ||
+    normalized.startsWith("what you'll need") ||
+    normalized.startsWith("what you’ll need")
+  );
+}
+
+function hasMeasurementCue(chunk: string): boolean {
+  for (const match of chunk.matchAll(QUANTITY_TOKEN_PATTERN)) {
+    if (MEASUREMENT_UNITS.has(match[1].toLowerCase())) {
+      return true;
+    }
+  }
+  return chunk
+    .split("\n")
+    .some((line) => /^[-*•]\s/.test(line.trimStart()));
+}
+
+function findIngredientsHeadingOffset(cleanedRaw: string): number {
+  const lines = cleanedRaw.split("\n");
+  const headingOffsets: number[] = [];
+  let offset = 0;
+
+  for (const line of lines) {
+    if (isIngredientsHeadingLine(line)) {
+      headingOffsets.push(offset);
+    }
+    offset += line.length + 1;
+  }
+
+  if (headingOffsets.length === 0) {
+    return -1;
+  }
+
+  // Prefer the last Ingredients heading followed by actual ingredient quantities
+  // (WordPress recipe cards typically appear after the intro story).
+  for (let i = headingOffsets.length - 1; i >= 0; i--) {
+    const idx = headingOffsets[i];
+    if (hasMeasurementCue(cleanedRaw.slice(idx, idx + 700))) {
+      return idx;
+    }
+  }
+
+  return headingOffsets[headingOffsets.length - 1];
+}
 
 /**
  * Extracts the recipe card / Ingredients block from a scraped recipe page so
@@ -71,21 +143,8 @@ export function extractRecipeExcerpt(
     return fallbackSnippet.slice(0, 1_200);
   }
 
-  const matches = Array.from(cleanedRaw.matchAll(INGREDIENTS_HEADING_PATTERN));
-  if (matches.length > 0) {
-    // Prefer the last Ingredients heading followed by actual ingredient quantities
-    // (WordPress recipe cards typically appear after the intro story).
-    let chosen = matches[matches.length - 1];
-    for (let i = matches.length - 1; i >= 0; i--) {
-      const idx = matches[i].index ?? 0;
-      const lookahead = cleanedRaw.slice(idx, idx + 700);
-      if (MEASUREMENT_PATTERN.test(lookahead)) {
-        chosen = matches[i];
-        break;
-      }
-    }
-
-    const headingIndex = chosen.index ?? 0;
+  const headingIndex = findIngredientsHeadingOffset(cleanedRaw);
+  if (headingIndex >= 0) {
     const start = Math.max(0, headingIndex - 320);
     const end = Math.min(cleanedRaw.length, start + MAX_RECIPE_EXCERPT_CHARS);
     return cleanedRaw.slice(start, end).trim();

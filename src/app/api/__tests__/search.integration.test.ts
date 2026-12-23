@@ -3,7 +3,9 @@ import { describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { users } from "@/db/schema";
+import { env, serviceModes } from "@/env";
 import { POST as postSearch } from "@/app/api/search/route";
+import * as cacheModule from "@/lib/search/cache";
 import * as webSearchModule from "@/lib/search/web-search";
 import { UpstreamServiceError } from "@/lib/errors";
 import { createAuthenticatedTestUser } from "./test-helpers";
@@ -204,5 +206,41 @@ describe("POST /api/search integration", () => {
     );
     expect(emptyCreditRes.status).toBe(402);
     expect((await emptyCreditRes.json()).error.code).toBe("INSUFFICIENT_CREDITS");
+  });
+
+  it("enforces the global daily live-search circuit breaker without deducting user credits", async () => {
+    const user = await createAuthenticatedTestUser("breaker");
+    const originalMode = serviceModes.search;
+    (serviceModes as { search: "tavily" | "serper" | "brave" | "mock" }).search =
+      "tavily";
+    const countSpy = vi
+      .spyOn(cacheModule, "countRecentLiveSearches")
+      .mockResolvedValueOnce(env.DAILY_LIVE_SEARCH_LIMIT);
+
+    try {
+      const blocked = await postSearch(
+        new Request("http://localhost:3000/api/search", {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            cookie: user.cookieHeader,
+          },
+          body: JSON.stringify({
+            ingredients: [`parsnip${crypto.randomUUID().slice(0, 6)}`],
+          }),
+        })
+      );
+      expect(blocked.status).toBe(503);
+      expect((await blocked.json()).error.code).toBe("DAILY_CAPACITY_REACHED");
+
+      const [stillFull] = await db
+        .select({ credits: users.credits })
+        .from(users)
+        .where(eq(users.id, user.userId));
+      expect(stillFull.credits).toBe(user.credits);
+    } finally {
+      countSpy.mockRestore();
+      (serviceModes as { search: typeof originalMode }).search = originalMode;
+    }
   });
 });

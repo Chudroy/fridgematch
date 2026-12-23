@@ -2,7 +2,6 @@
 
 import { useState, type FormEvent } from "react";
 import { ExternalLink, Mail } from "lucide-react";
-import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
 import {
@@ -30,6 +29,20 @@ function getEmailSubmitLabel(loading: boolean, mode: "signin" | "signup"): strin
     return "Please wait…";
   }
   return mode === "signup" ? "Create account (+5 free credits)" : "Sign in";
+}
+
+function InlineError({ message }: { message: string | null }) {
+  if (!message) {
+    return null;
+  }
+  return (
+    <p
+      role="alert"
+      className="rounded-xl border border-terracotta/25 bg-terracotta-soft px-3.5 py-2.5 text-xs text-terracotta"
+    >
+      {message}
+    </p>
+  );
 }
 
 function GoogleBrandIcon() {
@@ -114,6 +127,23 @@ function SocialAuthButtons({
   );
 }
 
+async function runEmailAuthRequest(
+  mode: "signin" | "signup",
+  email: string,
+  password: string,
+  name: string
+) {
+  if (mode === "signup") {
+    return authClient.signUp.email({
+      email,
+      password,
+      name: name.trim() || email.split("@")[0],
+      callbackURL: "/",
+    });
+  }
+  return authClient.signIn.email({ email, password });
+}
+
 function EmailPasswordTab({
   mockMode,
   loading,
@@ -131,12 +161,14 @@ function EmailPasswordTab({
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
+  const [formError, setFormError] = useState<string | null>(null);
   const [verificationSentTo, setVerificationSentTo] = useState<string | null>(
     null
   );
   const [verificationPreview, setVerificationPreview] = useState<string | null>(
     null
   );
+  const [resent, setResent] = useState(false);
 
   const loadMockPreview = async (targetEmail: string) => {
     if (!mockMode) {
@@ -153,58 +185,42 @@ function EmailPasswordTab({
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!email.trim() || !password) {
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || !password) {
       return;
     }
 
     setLoading(true);
+    setFormError(null);
     setVerificationPreview(null);
+    setResent(false);
     try {
-      const trimmedEmail = email.trim();
-      const res =
-        mode === "signup"
-          ? await authClient.signUp.email({
-              email: trimmedEmail,
-              password,
-              name: name.trim() || trimmedEmail.split("@")[0],
-              callbackURL: "/",
-            })
-          : await authClient.signIn.email({
-              email: trimmedEmail,
-              password,
-            });
+      const res = await runEmailAuthRequest(mode, trimmedEmail, password, name);
 
       if (res.error) {
         if (res.error.code === "EMAIL_NOT_VERIFIED") {
           setVerificationSentTo(trimmedEmail);
           await loadMockPreview(trimmedEmail);
-          toast.info("Please verify your email first. We sent a fresh link.");
           return;
         }
         const fallback =
           mode === "signup"
             ? "Could not create account."
             : "Invalid email or password.";
-        toast.error(res.error.message ?? fallback);
+        setFormError(res.error.message ?? fallback);
         return;
       }
 
       if (mode === "signup" && !res.data?.token) {
         setVerificationSentTo(trimmedEmail);
         await loadMockPreview(trimmedEmail);
-        toast.success("Verification email sent! Check your inbox.");
         return;
       }
 
-      toast.success(
-        mode === "signup"
-          ? "Account created! You received 5 starter search credits."
-          : "Welcome back!"
-      );
       await onAuthSuccess();
       onClose();
     } catch {
-      toast.error("Authentication request failed.");
+      setFormError("Authentication request failed. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -215,19 +231,20 @@ function EmailPasswordTab({
       return;
     }
     setLoading(true);
+    setFormError(null);
     try {
       const res = await authClient.sendVerificationEmail({
         email: verificationSentTo,
         callbackURL: "/",
       });
       if (res.error) {
-        toast.error(res.error.message ?? "Could not resend verification email.");
+        setFormError(res.error.message ?? "Could not resend verification email.");
         return;
       }
       await loadMockPreview(verificationSentTo);
-      toast.success("Verification email resent.");
+      setResent(true);
     } catch {
-      toast.error("Could not resend verification email.");
+      setFormError("Could not resend verification email.");
     } finally {
       setLoading(false);
     }
@@ -244,6 +261,8 @@ function EmailPasswordTab({
           </strong>
           . Click the link to verify your email and unlock your 5 free searches.
         </p>
+
+        <InlineError message={formError} />
 
         {verificationPreview && (
           <a
@@ -262,13 +281,14 @@ function EmailPasswordTab({
             onClick={() => void handleResendVerification()}
             className="font-medium text-foreground underline underline-offset-4 disabled:opacity-50"
           >
-            Resend email
+            {resent ? "Resent ✓" : "Resend email"}
           </button>
           <button
             type="button"
             onClick={() => {
               setVerificationSentTo(null);
               setVerificationPreview(null);
+              setFormError(null);
               setMode("signin");
             }}
             className="text-muted-foreground hover:text-foreground"
@@ -312,6 +332,8 @@ function EmailPasswordTab({
         className="h-10 rounded-xl bg-background px-3.5"
       />
 
+      <InlineError message={formError} />
+
       <Button
         type="submit"
         disabled={loading}
@@ -327,7 +349,10 @@ function EmailPasswordTab({
             <button
               type="button"
               className="font-medium text-foreground underline underline-offset-4"
-              onClick={() => setMode("signin")}
+              onClick={() => {
+                setFormError(null);
+                setMode("signin");
+              }}
             >
               Sign in
             </button>
@@ -338,7 +363,10 @@ function EmailPasswordTab({
             <button
               type="button"
               className="font-medium text-foreground underline underline-offset-4"
-              onClick={() => setMode("signup")}
+              onClick={() => {
+                setFormError(null);
+                setMode("signup");
+              }}
             >
               Create free account
             </button>
@@ -359,6 +387,8 @@ function MagicLinkTab({
   setLoading: (value: boolean) => void;
 }) {
   const [magicEmail, setMagicEmail] = useState("");
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
   const [magicLinkPreview, setMagicLinkPreview] = useState<string | null>(null);
 
   const handleSubmit = async (e: FormEvent) => {
@@ -369,6 +399,7 @@ function MagicLinkTab({
     }
 
     setLoading(true);
+    setFormError(null);
     setMagicLinkPreview(null);
     try {
       const result = await authClient.signIn.magicLink({
@@ -376,11 +407,11 @@ function MagicLinkTab({
         callbackURL: "/",
       });
       if (result.error) {
-        toast.error(result.error.message ?? "Could not send magic link.");
+        setFormError(result.error.message ?? "Could not send magic link.");
         return;
       }
 
-      toast.success("Magic link sent! Check your inbox.");
+      setSentTo(trimmedEmail);
 
       if (mockMode) {
         const previewRes = await fetch(
@@ -392,11 +423,47 @@ function MagicLinkTab({
         }
       }
     } catch {
-      toast.error("Failed to send magic link.");
+      setFormError("Failed to send magic link. Please try again.");
     } finally {
       setLoading(false);
     }
   };
+
+  if (sentTo) {
+    return (
+      <div className="space-y-3 rounded-xl border border-border bg-background p-4 text-sm">
+        <p className="font-medium text-foreground">Check your inbox</p>
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          We sent a one-click sign-in link to{" "}
+          <strong className="font-medium text-foreground">{sentTo}</strong>.
+        </p>
+
+        {magicLinkPreview && (
+          <a
+            href={magicLinkPreview}
+            className="inline-flex items-center gap-1 text-xs font-medium text-matcha underline underline-offset-4"
+          >
+            Open local magic sign-in link
+            <ExternalLink className="h-3 w-3" />
+          </a>
+        )}
+
+        <div className="pt-1 text-xs">
+          <button
+            type="button"
+            onClick={() => {
+              setSentTo(null);
+              setMagicLinkPreview(null);
+              setFormError(null);
+            }}
+            className="text-muted-foreground hover:text-foreground"
+          >
+            Use a different email
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-3">
@@ -408,6 +475,9 @@ function MagicLinkTab({
         onChange={(e) => setMagicEmail(e.target.value)}
         className="h-10 rounded-xl bg-background px-3.5"
       />
+
+      <InlineError message={formError} />
+
       <Button
         type="submit"
         disabled={loading}
@@ -416,22 +486,6 @@ function MagicLinkTab({
         <Mail className="h-4 w-4" />
         {loading ? "Sending…" : "Send magic sign-in link"}
       </Button>
-
-      {magicLinkPreview && (
-        <div className="rounded-xl border border-border bg-background p-3.5 text-xs">
-          <p className="font-medium text-foreground">Local preview link</p>
-          <p className="mt-1 text-muted-foreground">
-            No email provider configured locally. Open your sign-in link below:
-          </p>
-          <a
-            href={magicLinkPreview}
-            className="mt-2 inline-flex items-center gap-1 font-medium text-matcha underline underline-offset-4"
-          >
-            Open magic sign-in link
-            <ExternalLink className="h-3 w-3" />
-          </a>
-        </div>
-      )}
     </form>
   );
 }
@@ -445,34 +499,49 @@ export function AuthModal({
   onAuthSuccess,
 }: AuthModalProps) {
   const [loading, setLoading] = useState(false);
+  const [socialError, setSocialError] = useState<string | null>(null);
 
   const handleSocial = async (provider: "github" | "google") => {
     setLoading(true);
+    setSocialError(null);
     try {
       const res = await authClient.signIn.social({
         provider,
         callbackURL: "/",
       });
       if (res?.error) {
-        toast.error(res.error.message ?? `Could not start ${provider} sign-in.`);
+        setSocialError(
+          res.error.message ?? `Could not start ${provider} sign-in.`
+        );
         setLoading(false);
       }
     } catch {
-      toast.error(`Could not start ${provider} sign-in.`);
+      setSocialError(`Could not start ${provider} sign-in.`);
       setLoading(false);
     }
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) {
+          setSocialError(null);
+        }
+        onOpenChange(next);
+      }}
+    >
       <DialogContent className="rounded-2xl border border-border bg-card p-6 sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="text-lg font-medium tracking-tight">
             Sign in to FridgeMatch
           </DialogTitle>
           <DialogDescription>
-            Start with <strong className="font-medium text-foreground">5 free searches</strong>,
-            dietary filters, and saved recipes.
+            Start with{" "}
+            <strong className="font-medium text-foreground">
+              5 free searches
+            </strong>
+            , dietary filters, and saved recipes.
           </DialogDescription>
         </DialogHeader>
 
@@ -483,6 +552,8 @@ export function AuthModal({
             loading={loading}
             onSocial={handleSocial}
           />
+
+          <InlineError message={socialError} />
 
           {(oauthGithub || oauthGoogle) && (
             <div className="relative flex items-center py-0.5">

@@ -83,25 +83,27 @@ export function IngredientTagInput({
     onChange(ingredients.filter((i) => i !== target));
   };
 
+  const handleEnterKey = () => {
+    if (draft.trim()) {
+      commitDraft(draft);
+      return;
+    }
+    if (ingredients.length > 0 && onSubmitShortcut) {
+      onSubmitShortcut();
+    }
+  };
+
   const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter") {
       e.preventDefault();
-      if (draft.trim()) {
-        commitDraft(draft);
-        return;
-      }
-      if (ingredients.length > 0 && onSubmitShortcut) {
-        onSubmitShortcut();
-      }
+      handleEnterKey();
       return;
     }
-
     if ((e.key === "," || e.key === "Tab") && draft.trim()) {
       e.preventDefault();
       commitDraft(draft);
       return;
     }
-
     if (e.key === "Backspace" && draft === "" && ingredients.length > 0) {
       onChange(ingredients.slice(0, -1));
     }
@@ -116,8 +118,8 @@ export function IngredientTagInput({
   };
 
   return (
-    <div
-      onClick={() => inputRef.current?.focus()}
+    <label
+      htmlFor="pantry-ingredient-input"
       className="flex min-h-[48px] w-full cursor-text flex-wrap items-center gap-1.5 rounded-xl border border-transparent bg-background px-3 py-2 transition-colors focus-within:border-foreground/50 focus-within:bg-white"
     >
       {ingredients.map((item) => (
@@ -130,6 +132,7 @@ export function IngredientTagInput({
             type="button"
             disabled={disabled}
             onClick={(e) => {
+              e.preventDefault();
               e.stopPropagation();
               removeIngredient(item);
             }}
@@ -165,6 +168,6 @@ export function IngredientTagInput({
           {ingredients.length}/{MAX_INGREDIENTS}
         </span>
       )}
-    </div>
+    </label>
   );
 }

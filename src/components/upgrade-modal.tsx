@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { Check, Copy, CreditCard, ShieldCheck } from "lucide-react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -23,6 +22,102 @@ interface UpgradeModalProps {
   onCreditsUpdated: (newCredits: number, claimedTestTopUp?: boolean) => void;
 }
 
+function getCheckoutButtonLabel({
+  isBlockedByDemoCap,
+  loading,
+  stripeMode,
+  packCredits,
+}: {
+  isBlockedByDemoCap: boolean;
+  loading: boolean;
+  stripeMode: "stripe" | "mock";
+  packCredits: number;
+}): string {
+  if (isBlockedByDemoCap) {
+    return "Demo top-up already claimed";
+  }
+  if (loading) {
+    return "Opening checkout…";
+  }
+  if (stripeMode === "stripe") {
+    return "Continue to Stripe ($5)";
+  }
+  return `Simulate $5 Top-Up (+${packCredits} Credits)`;
+}
+
+function TestModeCardBox({
+  copied,
+  onCopy,
+}: {
+  copied: boolean;
+  onCopy: () => void;
+}) {
+  return (
+    <div className="rounded-xl border border-border bg-background/60 p-3.5 text-xs">
+      <div className="flex items-center justify-between gap-2 font-medium text-foreground">
+        <span className="inline-flex items-center gap-1.5">
+          <CreditCard className="h-3.5 w-3.5 text-muted-foreground" />
+          Test card details
+        </span>
+        <button
+          type="button"
+          onClick={onCopy}
+          className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 text-[11px] text-muted-foreground transition-colors hover:text-foreground"
+        >
+          {copied ? (
+            <Check className="h-3 w-3 text-matcha" />
+          ) : (
+            <Copy className="h-3 w-3" />
+          )}
+          {copied ? "Copied" : "Copy"}
+        </button>
+      </div>
+      <div className="mt-2 grid grid-cols-3 gap-1.5 font-mono text-[11px]">
+        <div className="col-span-3 rounded-lg bg-card px-2.5 py-1.5">
+          Card: <strong>4242 4242 4242 4242</strong>
+        </div>
+        <div className="rounded-lg bg-card px-2.5 py-1.5">
+          Exp: <strong>12/28</strong>
+        </div>
+        <div className="rounded-lg bg-card px-2.5 py-1.5">
+          CVC: <strong>424</strong>
+        </div>
+        <div className="rounded-lg bg-card px-2.5 py-1.5">
+          ZIP: <strong>42424</strong>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function TestModeNotice({
+  isTestOrMock,
+  isBlockedByDemoCap,
+  packCredits,
+  copied,
+  onCopy,
+}: {
+  isTestOrMock: boolean;
+  isBlockedByDemoCap: boolean;
+  packCredits: number;
+  copied: boolean;
+  onCopy: () => void;
+}) {
+  if (!isTestOrMock) {
+    return null;
+  }
+  if (isBlockedByDemoCap) {
+    return (
+      <div className="rounded-xl border border-border bg-background p-3.5 text-xs text-muted-foreground">
+        This account has already completed its one-time Stripe Test Mode top-up
+        (+{packCredits} credits). Cached repeat searches remain free to use
+        anytime.
+      </div>
+    );
+  }
+  return <TestModeCardBox copied={copied} onCopy={onCopy} />;
+}
+
 export function UpgradeModal({
   open,
   onOpenChange,
@@ -35,27 +130,24 @@ export function UpgradeModal({
 }: UpgradeModalProps) {
   const [loading, setLoading] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
 
   const isTestOrMock = stripeMode === "mock" || stripeTestMode;
   const isBlockedByDemoCap = isTestOrMock && testTopUpClaimed;
-
-  let checkoutButtonLabel = `Simulate $5 Top-Up (+${packCredits} Credits)`;
-  if (isBlockedByDemoCap) {
-    checkoutButtonLabel = "Demo top-up already claimed";
-  } else if (loading) {
-    checkoutButtonLabel = "Opening checkout…";
-  } else if (stripeMode === "stripe") {
-    checkoutButtonLabel = "Continue to Stripe ($5)";
-  }
+  const checkoutButtonLabel = getCheckoutButtonLabel({
+    isBlockedByDemoCap,
+    loading,
+    stripeMode,
+    packCredits,
+  });
 
   const copyTestCard = async () => {
     try {
       await navigator.clipboard.writeText("4242424242424242");
       setCopied(true);
-      toast.success("Copied test card number");
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      toast.info("Test card: 4242 4242 4242 4242");
+      // Clipboard API unavailable; card number is already shown verbatim below
     }
   };
 
@@ -64,6 +156,7 @@ export function UpgradeModal({
       return;
     }
     setLoading(true);
+    setCheckoutError(null);
     try {
       const res = await fetch("/api/checkout", { method: "POST" });
       const data = await res.json();
@@ -72,7 +165,7 @@ export function UpgradeModal({
         if (res.status === 409) {
           onCreditsUpdated(currentCredits, true);
         }
-        toast.error(data.error?.message ?? "Could not start checkout.");
+        setCheckoutError(data.error?.message ?? "Could not start checkout.");
         return;
       }
 
@@ -83,18 +176,25 @@ export function UpgradeModal({
 
       if (data.mode === "mock" && typeof data.creditsRemaining === "number") {
         onCreditsUpdated(data.creditsRemaining, true);
-        toast.success(`+${data.creditsAdded} search credits added.`);
         onOpenChange(false);
       }
     } catch {
-      toast.error("Network error while starting checkout.");
+      setCheckoutError("Network error while starting checkout. Please try again.");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) {
+          setCheckoutError(null);
+        }
+        onOpenChange(next);
+      }}
+    >
       <DialogContent className="rounded-2xl border border-border bg-card p-6 sm:max-w-md">
         <DialogHeader>
           <div className="flex items-center gap-2">
@@ -137,49 +237,21 @@ export function UpgradeModal({
             </li>
           </ul>
 
-          {isBlockedByDemoCap ? (
-            <div className="rounded-xl border border-border bg-background p-3.5 text-xs text-muted-foreground">
-              This account has already completed its one-time Stripe Test Mode
-              top-up (+{packCredits} credits). Cached repeat searches remain
-              free to use anytime.
-            </div>
-          ) : (
-            isTestOrMock && (
-              <div className="rounded-xl border border-border bg-background/60 p-3.5 text-xs">
-                <div className="flex items-center justify-between gap-2 font-medium text-foreground">
-                  <span className="inline-flex items-center gap-1.5">
-                    <CreditCard className="h-3.5 w-3.5 text-muted-foreground" />
-                    Test card details
-                  </span>
-                  <button
-                    type="button"
-                    onClick={copyTestCard}
-                    className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 text-[11px] text-muted-foreground transition-colors hover:text-foreground"
-                  >
-                    {copied ? (
-                      <Check className="h-3 w-3 text-matcha" />
-                    ) : (
-                      <Copy className="h-3 w-3" />
-                    )}
-                    {copied ? "Copied" : "Copy"}
-                  </button>
-                </div>
-                <div className="mt-2 grid grid-cols-3 gap-1.5 font-mono text-[11px]">
-                  <div className="col-span-3 rounded-lg bg-card px-2.5 py-1.5">
-                    Card: <strong>4242 4242 4242 4242</strong>
-                  </div>
-                  <div className="rounded-lg bg-card px-2.5 py-1.5">
-                    Exp: <strong>12/28</strong>
-                  </div>
-                  <div className="rounded-lg bg-card px-2.5 py-1.5">
-                    CVC: <strong>424</strong>
-                  </div>
-                  <div className="rounded-lg bg-card px-2.5 py-1.5">
-                    ZIP: <strong>42424</strong>
-                  </div>
-                </div>
-              </div>
-            )
+          <TestModeNotice
+            isTestOrMock={isTestOrMock}
+            isBlockedByDemoCap={isBlockedByDemoCap}
+            packCredits={packCredits}
+            copied={copied}
+            onCopy={() => void copyTestCard()}
+          />
+
+          {checkoutError && (
+            <p
+              role="alert"
+              className="rounded-xl border border-terracotta/25 bg-terracotta-soft px-3.5 py-2.5 text-xs text-terracotta"
+            >
+              {checkoutError}
+            </p>
           )}
 
           <Button
