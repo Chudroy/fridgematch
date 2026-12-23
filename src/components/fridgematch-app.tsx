@@ -21,9 +21,11 @@ import {
 import { RecipeCard } from "@/components/recipe-card";
 import { UpgradeModal } from "@/components/upgrade-modal";
 import { AuthModal } from "@/components/auth-modal";
+import { IntroModal } from "@/components/intro-modal";
 import { BrandLogo } from "@/components/brand-logo";
 
 const SAVED_RECIPES_ENDPOINT = "/api/recipes/saved";
+const INTRO_SEEN_STORAGE_KEY = "fridgematch:intro-seen";
 
 const QUICK_STAPLES = [
   "spinach",
@@ -154,6 +156,7 @@ function AppHeader({
   savedCount,
   onSelectHome,
   onToggleSaved,
+  onOpenIntro,
   onOpenUpgrade,
   onOpenAuth,
   onSignOut,
@@ -163,6 +166,7 @@ function AppHeader({
   savedCount: number;
   onSelectHome: () => void;
   onToggleSaved: () => void;
+  onOpenIntro: () => void;
   onOpenUpgrade: () => void;
   onOpenAuth: () => void;
   onSignOut: () => void;
@@ -180,7 +184,7 @@ function AppHeader({
         <span>FridgeMatch</span>
       </button>
 
-      <nav className="flex items-center gap-3.5 text-[13.5px] text-muted-foreground sm:gap-4">
+      <nav className="flex items-center gap-3 text-[13.5px] text-muted-foreground sm:gap-4">
         {user ? (
           <>
             <button
@@ -220,6 +224,16 @@ function AppHeader({
             Sign in
           </button>
         )}
+
+        <button
+          type="button"
+          onClick={onOpenIntro}
+          title="How FridgeMatch works"
+          aria-label="How FridgeMatch works"
+          className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-border bg-card font-mono text-xs font-medium text-muted-foreground transition-colors hover:border-foreground/50 hover:text-foreground"
+        >
+          ?
+        </button>
       </nav>
     </header>
   );
@@ -336,6 +350,12 @@ function PantryPanel({
         }}
         className="rounded-2xl border border-border bg-card p-6 sm:p-7"
       >
+        {!isSplit && (
+          <p className="mb-1 font-mono text-[10.5px] uppercase tracking-wider text-muted-foreground">
+            Reverse recipe search
+          </p>
+        )}
+
         <div className="flex items-baseline justify-between gap-2">
           <h1
             className={`font-medium tracking-tight text-foreground ${
@@ -358,8 +378,8 @@ function PantryPanel({
 
         {!isSplit && (
           <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
-            Type ingredients or tap a few staples below—we’ll rank real recipes
-            by what you already have.
+            List what you already have — we search real recipe sites and rank
+            dishes by the fewest missing ingredients.
           </p>
         )}
 
@@ -848,6 +868,15 @@ export function FridgeMatchApp({
 
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
+  const [introModalOpen, setIntroModalOpen] = useState(false);
+
+  const markIntroSeen = useCallback(() => {
+    try {
+      window.localStorage.setItem(INTRO_SEEN_STORAGE_KEY, "1");
+    } catch {
+      // Ignore storage access errors in restricted privacy modes
+    }
+  }, []);
 
   const resultsAnchorRef = useRef<HTMLDivElement>(null);
 
@@ -925,6 +954,21 @@ export function FridgeMatchApp({
         }, delay);
         timeouts.push(timerId);
       }
+    } else if (!initialData?.user) {
+      // Show the first-look intro once for new visitors (replayable anytime via `?`)
+      const introTimer = window.setTimeout(() => {
+        if (!active) {
+          return;
+        }
+        try {
+          if (!window.localStorage.getItem(INTRO_SEEN_STORAGE_KEY)) {
+            setIntroModalOpen(true);
+          }
+        } catch {
+          // Ignore storage access errors
+        }
+      }, 140);
+      timeouts.push(introTimer);
     }
 
     if (initialData) {
@@ -1203,6 +1247,7 @@ export function FridgeMatchApp({
         onToggleSaved={() =>
           setView((prev) => (prev === "saved" ? "search" : "saved"))
         }
+        onOpenIntro={() => setIntroModalOpen(true)}
         onOpenUpgrade={() => setUpgradeModalOpen(true)}
         onOpenAuth={() => setAuthModalOpen(true)}
         onSignOut={() => void handleSignOut()}
@@ -1262,6 +1307,28 @@ export function FridgeMatchApp({
       </main>
 
       <AppFooter />
+
+      <IntroModal
+        open={introModalOpen}
+        onOpenChange={(nextOpen) => {
+          setIntroModalOpen(nextOpen);
+          if (!nextOpen) {
+            markIntroSeen();
+          }
+        }}
+        onTrySample={() => {
+          markIntroSeen();
+          setIntroModalOpen(false);
+          handleSelectPreset(SAMPLE_FRIDGES[0].ingredients);
+        }}
+        onStartOwn={() => {
+          markIntroSeen();
+          setIntroModalOpen(false);
+          requestAnimationFrame(() => {
+            document.getElementById("pantry-ingredient-input")?.focus();
+          });
+        }}
+      />
 
       <AuthModal
         open={authModalOpen}
