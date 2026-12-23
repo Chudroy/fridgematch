@@ -3,6 +3,10 @@ import { logger } from "@/lib/logger";
 import { UpstreamServiceError } from "@/lib/errors";
 import type { DietaryFilter, SearchProvider } from "@/lib/types";
 import { extractDomain } from "@/lib/search/normalize";
+import {
+  enrichSnippetsWithJsonLd,
+  type StructuredRecipeMeta,
+} from "@/lib/search/recipe-jsonld";
 
 const DIET_VEGAN: DietaryFilter = "Vegan";
 const DIET_VEGETARIAN: DietaryFilter = "Vegetarian";
@@ -23,6 +27,8 @@ export interface WebSearchSnippet {
   url: string;
   sourceDomain: string;
   snippet: string;
+  // Verified Schema.org JSON-LD metadata parsed directly from the recipe page
+  structuredMeta?: StructuredRecipeMeta;
   // Optional structured hints used by mock extractor when OPENAI_API_KEY is unset
   mockMeta?: {
     ingredients: string[];
@@ -565,13 +571,16 @@ export async function searchWebRecipes(
   logger.info({ provider, query, dietaryFilters }, "Running recipe web search");
 
   if (provider === "tavily") {
-    return { provider, results: await searchTavily(query) };
+    const raw = await searchTavily(query);
+    return { provider, results: await enrichSnippetsWithJsonLd(raw) };
   }
   if (provider === "serper") {
-    return { provider, results: await searchSerper(query) };
+    const raw = await searchSerper(query);
+    return { provider, results: await enrichSnippetsWithJsonLd(raw) };
   }
   if (provider === "brave") {
-    return { provider, results: await searchBrave(query) };
+    const raw = await searchBrave(query);
+    return { provider, results: await enrichSnippetsWithJsonLd(raw) };
   }
 
   return {

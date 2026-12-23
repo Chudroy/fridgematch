@@ -1,6 +1,7 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { serviceModes } from "@/env";
 import { UpstreamServiceError } from "@/lib/errors";
+import * as recipeJsonLdModule from "@/lib/search/recipe-jsonld";
 import {
   extractRecipeExcerpt,
   searchWebRecipes,
@@ -80,6 +81,12 @@ describe("extractRecipeExcerpt", () => {
 });
 
 describe("searchWebRecipes (live providers)", () => {
+  beforeEach(() => {
+    vi.spyOn(recipeJsonLdModule, "enrichSnippetsWithJsonLd").mockImplementation(
+      async (items) => items
+    );
+  });
+
   it("parses Tavily responses and throws UpstreamServiceError on HTTP errors", async () => {
     const originalMode = serviceModes.search;
     (serviceModes as { search: "tavily" | "serper" | "brave" | "mock" }).search =

@@ -85,6 +85,12 @@
               <td><code>src/app/api/checkout/route.ts</code>, <code>src/app/api/webhooks/stripe/route.ts</code></td>
             </tr>
             <tr>
+              <td>SSRF via candidate recipe page enrichment</td>
+              <td><span class="badge green">Network</span></td>
+              <td>JSON-LD fetcher enforces <code>https:</code>-only port 443, pre-resolves DNS to block loopback/RFC1918/link-local/metadata IPs, re-validates redirects (max 1 hop), caps HTML at 512 KB, and times out at 3s.</td>
+              <td><code>src/lib/search/recipe-jsonld.ts</code></td>
+            </tr>
+            <tr>
               <td>Stack / provider reconnaissance &amp; secret leakage in logs</td>
               <td><span class="badge green">Ops</span></td>
               <td>Production <code>/api/health</code> strips provider stack &amp; latency; Pino redacts tokens/cookies/auth URLs; zero hardcoded Sonar passwords; loopback-only Docker ports.</td>

@@ -193,4 +193,56 @@ describe("extractAndRankRecipes", () => {
       (serviceModes as { ai: "openai" | "mock" }).ai = originalMode;
     }
   });
+
+  it("prefers verified JSON-LD structuredMeta rating, reviewCount, and cookTime over null LLM fields", async () => {
+    const originalMode = serviceModes.ai;
+    (serviceModes as { ai: "openai" | "mock" }).ai = "openai";
+
+    const snippets: WebSearchSnippet[] = [
+      {
+        title: "Greek Braised Potatoes",
+        url: "https://smittenkitchen.com/braised-potatoes",
+        sourceDomain: "smittenkitchen.com",
+        snippet: "Rating: 4.9/5 (210 reviews)\nCook Time: 55 mins",
+        structuredMeta: {
+          ingredients: ["olive oil", "new potatoes", "black olives"],
+          rating: 4.9,
+          reviewCount: 210,
+          cookTime: "55 mins",
+        },
+      },
+    ];
+
+    try {
+      vi.mocked(generateText).mockResolvedValueOnce({
+        output: {
+          recipes: [
+            {
+              title: "Greek Braised Potatoes",
+              url: "https://smittenkitchen.com/braised-potatoes",
+              sourceDomain: "smittenkitchen.com",
+              rating: null,
+              reviewCount: null,
+              cookTime: null,
+              matchedIngredients: ["olive oil", "potatoes"],
+              missingIngredients: ["black olives"],
+              summary: "Braised new potatoes with olives.",
+            },
+          ],
+        },
+      } as unknown as Awaited<ReturnType<typeof generateText>>);
+
+      const result = await extractAndRankRecipes(
+        ["olive oil", "potatoes"],
+        [],
+        snippets
+      );
+      expect(result.recipes).toHaveLength(1);
+      expect(result.recipes[0].rating).toBe(4.9);
+      expect(result.recipes[0].reviewCount).toBe(210);
+      expect(result.recipes[0].cookTime).toBe("55 mins");
+    } finally {
+      (serviceModes as { ai: "openai" | "mock" }).ai = originalMode;
+    }
+  });
 });

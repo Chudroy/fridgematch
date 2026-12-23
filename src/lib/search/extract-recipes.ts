@@ -125,9 +125,10 @@ export async function extractAndRankRecipes(
   }
 
   const openai = createOpenAI({ apiKey: env.OPENAI_API_KEY });
-  const allowedUrls = new Set(
-    snippets.map((s) => s.url).filter(isSafeHttpUrl)
+  const allowedSnippetsByUrl = new Map(
+    snippets.filter((s) => isSafeHttpUrl(s.url)).map((s) => [s.url, s])
   );
+  const allowedUrls = new Set(allowedSnippetsByUrl.keys());
 
   const snippetContext = snippets
     .filter((s) => isSafeHttpUrl(s.url))
@@ -171,28 +172,33 @@ export async function extractAndRankRecipes(
         .filter(Boolean)
         .slice(0, 25);
 
+    const clampRating = (val: number | null) =>
+      val !== null && val >= 0 && val <= 5 ? val : null;
+    const clampCount = (val: number | null) =>
+      val !== null && val >= 0 ? val : null;
+
     const verified: RecipeResult[] = output.recipes
       .filter((recipe) => allowedUrls.has(recipe.url))
       .slice(0, 10)
-      .map((recipe) => ({
-        title: recipe.title.trim().slice(0, 200),
-        url: recipe.url,
-        sourceDomain: extractDomain(recipe.url),
-        rating:
-          recipe.rating !== null && recipe.rating >= 0 && recipe.rating <= 5
-            ? recipe.rating
-            : null,
-        reviewCount:
-          recipe.reviewCount !== null && recipe.reviewCount >= 0
-            ? recipe.reviewCount
-            : null,
-        cookTime: recipe.cookTime ? recipe.cookTime.trim().slice(0, 60) : null,
-        matchedIngredients: sanitizeList(recipe.matchedIngredients),
-        missingIngredients: sanitizeList(recipe.missingIngredients),
-        ...(recipe.summary
-          ? { summary: recipe.summary.trim().slice(0, 320) }
-          : {}),
-      }))
+      .map((recipe) => {
+        const structured = allowedSnippetsByUrl.get(recipe.url)?.structuredMeta;
+        const aiCookTime = recipe.cookTime
+          ? recipe.cookTime.trim().slice(0, 60)
+          : null;
+        const summary = recipe.summary?.trim().slice(0, 320);
+
+        return {
+          title: recipe.title.trim().slice(0, 200),
+          url: recipe.url,
+          sourceDomain: extractDomain(recipe.url),
+          rating: structured?.rating ?? clampRating(recipe.rating),
+          reviewCount: structured?.reviewCount ?? clampCount(recipe.reviewCount),
+          cookTime: structured?.cookTime ?? aiCookTime,
+          matchedIngredients: sanitizeList(recipe.matchedIngredients),
+          missingIngredients: sanitizeList(recipe.missingIngredients),
+          ...(summary ? { summary } : {}),
+        };
+      })
       .filter((recipe) => recipe.title.length > 0 && recipe.matchedIngredients.length > 0);
 
     if (verified.length < output.recipes.length) {
