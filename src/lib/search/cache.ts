@@ -1,4 +1,4 @@
-import { and, eq, gt, sql } from "drizzle-orm";
+import { and, count, eq, gt, ne, sql } from "drizzle-orm";
 import { db, ensureDbReady } from "@/db";
 import { searchCache } from "@/db/schema";
 import type { DietaryFilter, RecipeResult } from "@/lib/types";
@@ -47,6 +47,25 @@ export async function getCachedSearch(
     createdAt: row.createdAt,
     expiresAt: row.expiresAt,
   };
+}
+
+export async function countRecentLiveSearches(
+  windowMs = 24 * 60 * 60 * 1000
+): Promise<number> {
+  await ensureDbReady();
+  const cutoff = new Date(Date.now() - windowMs);
+
+  const [{ total }] = await db
+    .select({ total: count() })
+    .from(searchCache)
+    .where(
+      and(
+        gt(searchCache.createdAt, cutoff),
+        ne(searchCache.sourceProvider, "mock")
+      )
+    );
+
+  return total;
 }
 
 export async function setCachedSearch(params: {

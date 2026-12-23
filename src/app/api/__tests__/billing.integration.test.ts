@@ -34,19 +34,29 @@ describe("Billing, Checkout, and Stripe Webhook API integration", () => {
     expect(checkoutRes.status).toBe(200);
     expect(checkoutBody.mode).toBe("mock");
     expect(checkoutBody.fulfilled).toBe(true);
-    expect(checkoutBody.creditsAdded).toBe(stripeLib.CHEF_PACK.credits);
+    expect(checkoutBody.creditsAdded).toBe(stripeLib.TEST_CHEF_PACK.credits);
     expect(checkoutBody.creditsRemaining).toBe(
-      user.credits + stripeLib.CHEF_PACK.credits
+      user.credits + stripeLib.TEST_CHEF_PACK.credits
     );
 
+    // Second demo top-up on the same account is blocked (409 Conflict)
+    const secondDemoRes = await postCheckout(
+      new Request("http://localhost:3000/api/checkout", {
+        method: "POST",
+        headers: { cookie: user.cookieHeader },
+      })
+    );
+    expect(secondDemoRes.status).toBe(409);
+
     // Defense-in-depth: never grant mock credits when MOCK_MODE is false
+    const freshUser = await createAuthenticatedTestUser("billing-prod");
     const originalMockMode = env.MOCK_MODE;
     (env as { MOCK_MODE: boolean }).MOCK_MODE = false;
     try {
       const blockedRes = await postCheckout(
         new Request("http://localhost:3000/api/checkout", {
           method: "POST",
-          headers: { cookie: user.cookieHeader },
+          headers: { cookie: freshUser.cookieHeader },
         })
       );
       expect(blockedRes.status).toBe(503);
@@ -136,7 +146,7 @@ describe("Billing, Checkout, and Stripe Webhook API integration", () => {
         received: true,
         eventId,
         alreadyProcessed: false,
-        creditsAdded: 50,
+        creditsAdded: stripeLib.TEST_CHEF_PACK.credits,
       });
 
       // Replay same event -> idempotent 0 credits added
@@ -156,7 +166,7 @@ describe("Billing, Checkout, and Stripe Webhook API integration", () => {
         .select({ credits: users.credits })
         .from(users)
         .where(eq(users.id, userId));
-      expect(updatedUser.credits).toBe(53);
+      expect(updatedUser.credits).toBe(3 + stripeLib.TEST_CHEF_PACK.credits);
 
       // Unpaid async checkout session -> deferred without granting credits
       const unpaidEventId = `evt_unpaid_${crypto.randomUUID()}`;

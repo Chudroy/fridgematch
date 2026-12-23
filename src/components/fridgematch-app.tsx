@@ -88,6 +88,8 @@ export interface InitialAppData {
   savedRecipes: SavedRecipeRecord[];
   mockMode: boolean;
   stripeTestMode: boolean;
+  testTopUpClaimed: boolean;
+  packCredits: number;
   services: AppServices;
 }
 
@@ -96,6 +98,8 @@ interface MeResponse {
   rateLimit: RateLimitInfo | null;
   mockMode: boolean;
   stripeTestMode?: boolean;
+  testTopUpClaimed?: boolean;
+  packCredits?: number;
   services: AppServices;
 }
 
@@ -746,7 +750,7 @@ function handleCheckoutQueryNotification() {
   const params = new URLSearchParams(window.location.search);
   const checkout = params.get("checkout");
   if (checkout === "success") {
-    toast.success("50 search credits added to your account.");
+    toast.success("Search credits added to your account.");
     window.history.replaceState({}, "", "/");
   } else if (checkout === "cancelled") {
     toast.info("Checkout cancelled.");
@@ -786,6 +790,12 @@ export function FridgeMatchApp({
   const [mockMode, setMockMode] = useState(initialData?.mockMode ?? false);
   const [stripeTestMode, setStripeTestMode] = useState(
     initialData?.stripeTestMode ?? false
+  );
+  const [testTopUpClaimed, setTestTopUpClaimed] = useState(
+    initialData?.testTopUpClaimed ?? false
+  );
+  const [packCredits, setPackCredits] = useState(
+    initialData?.packCredits ?? 10
   );
   const [services, setServices] = useState<AppServices>(
     initialData?.services ?? DEFAULT_SERVICES
@@ -840,6 +850,10 @@ export function FridgeMatchApp({
       setRateLimit(data.rateLimit);
       setMockMode(data.mockMode);
       setStripeTestMode(Boolean(data.stripeTestMode));
+      setTestTopUpClaimed(Boolean(data.testTopUpClaimed));
+      if (typeof data.packCredits === "number") {
+        setPackCredits(data.packCredits);
+      }
       setServices(data.services);
       if (data.user) {
         await fetchSavedRecipes();
@@ -873,6 +887,10 @@ export function FridgeMatchApp({
         setRateLimit(data.rateLimit);
         setMockMode(data.mockMode);
         setStripeTestMode(Boolean(data.stripeTestMode));
+        setTestTopUpClaimed(Boolean(data.testTopUpClaimed));
+        if (typeof data.packCredits === "number") {
+          setPackCredits(data.packCredits);
+        }
         setServices(data.services);
         if (data.user) {
           const savedRes = await fetch(SAVED_RECIPES_ENDPOINT);
@@ -1198,10 +1216,17 @@ export function FridgeMatchApp({
           onOpenChange={setUpgradeModalOpen}
           stripeMode={services.stripe}
           stripeTestMode={stripeTestMode}
+          testTopUpClaimed={testTopUpClaimed}
+          packCredits={packCredits}
           currentCredits={user.credits}
-          onCreditsUpdated={(newCredits) =>
-            setUser((prev) => (prev ? { ...prev, credits: newCredits } : prev))
-          }
+          onCreditsUpdated={(newCredits, claimed) => {
+            setUser((prev) =>
+              prev ? { ...prev, credits: newCredits } : prev
+            );
+            if (claimed) {
+              setTestTopUpClaimed(true);
+            }
+          }}
         />
       )}
     </div>

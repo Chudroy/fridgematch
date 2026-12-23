@@ -4,7 +4,11 @@ import { db, ensureDbReady } from "@/db";
 import { searchCache, users } from "@/db/schema";
 import { deductSearchCredit, refundSearchCredit } from "@/lib/credits";
 import { PaymentRequiredError } from "@/lib/errors";
-import { getCachedSearch, setCachedSearch } from "@/lib/search/cache";
+import {
+  countRecentLiveSearches,
+  getCachedSearch,
+  setCachedSearch,
+} from "@/lib/search/cache";
 import { normalizeSearchInput } from "@/lib/search/normalize";
 
 describe("credits and cache", () => {
@@ -119,5 +123,9 @@ describe("credits and cache", () => {
     expect(hit).not.toBeNull();
     expect(hit?.sourceProvider).toBe("tavily");
     expect(hit?.results[0].title).toBe("Fresh Recipe");
+
+    // Recent live search counter includes non-mock rows created in the last 24h
+    const recentLive = await countRecentLiveSearches();
+    expect(recentLive).toBeGreaterThanOrEqual(1);
   });
 });

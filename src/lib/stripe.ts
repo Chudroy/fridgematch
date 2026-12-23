@@ -14,6 +14,39 @@ export const CHEF_PACK = {
   currency: "usd",
 } as const;
 
+export const TEST_CHEF_PACK = {
+  id: "chef_pack_demo_10",
+  name: "Chef Pack (Demo)",
+  description: "10 live FridgeMatch recipe searches (one-time test top-up per account)",
+  credits: 10,
+  priceCents: 500,
+  currency: "usd",
+} as const;
+
+export type CreditPack = typeof CHEF_PACK | typeof TEST_CHEF_PACK;
+
+export function isStripeTestOrMockMode(): boolean {
+  if (serviceModes.stripe === "mock") {
+    return true;
+  }
+  return Boolean(env.STRIPE_SECRET_KEY?.startsWith("sk_test_"));
+}
+
+export function getActiveCreditPack(): CreditPack {
+  return isStripeTestOrMockMode() ? TEST_CHEF_PACK : CHEF_PACK;
+}
+
+export async function hasUserClaimedTestTopUp(userId: string): Promise<boolean> {
+  await ensureDbReady();
+  const [existing] = await db
+    .select({ eventId: stripeEvents.eventId })
+    .from(stripeEvents)
+    .where(eq(stripeEvents.userId, userId))
+    .limit(1);
+
+  return Boolean(existing);
+}
+
 let stripeClient: Stripe | null = null;
 
 export function getStripeClient(): Stripe | null {
@@ -41,10 +74,31 @@ export async function fulfillCreditPack(params: {
   eventType: string;
   userId: string;
   creditsToAdd: number;
+  enforceSingleTestTopUp?: boolean;
 }): Promise<FulfillCreditPackResult> {
   await ensureDbReady();
 
   return await db.transaction(async (tx) => {
+    if (params.enforceSingleTestTopUp) {
+      const [priorClaim] = await tx
+        .select({ eventId: stripeEvents.eventId })
+        .from(stripeEvents)
+        .where(eq(stripeEvents.userId, params.userId))
+        .limit(1);
+
+      if (priorClaim) {
+        logger.info(
+          { eventId: params.eventId, userId: params.userId },
+          "Ignoring duplicate test-mode top-up for user who already claimed demo credits"
+        );
+        return {
+          alreadyProcessed: true,
+          creditsAdded: 0,
+          creditsRemaining: null,
+        };
+      }
+    }
+
     const insertedEvents = await tx
       .insert(stripeEvents)
       .values({

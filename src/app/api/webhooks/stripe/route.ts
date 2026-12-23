@@ -1,7 +1,12 @@
 import { NextResponse } from "next/server";
 import type Stripe from "stripe";
 import { env } from "@/env";
-import { CHEF_PACK, fulfillCreditPack, getStripeClient } from "@/lib/stripe";
+import {
+  fulfillCreditPack,
+  getActiveCreditPack,
+  getStripeClient,
+  isStripeTestOrMockMode,
+} from "@/lib/stripe";
 import { BadRequestError, handleApiError } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 
@@ -67,7 +72,7 @@ export async function POST(request: Request) {
 
       const userId = session.metadata?.userId;
       // Derive credit amount from server-side catalog instead of trusting unbounded metadata
-      const creditsToAdd = CHEF_PACK.credits;
+      const creditsToAdd = getActiveCreditPack().credits;
 
       if (!userId) {
         logger.error(
@@ -82,6 +87,7 @@ export async function POST(request: Request) {
         eventType: event.type,
         userId,
         creditsToAdd,
+        enforceSingleTestTopUp: isStripeTestOrMockMode(),
       });
 
       return NextResponse.json({

@@ -4,6 +4,11 @@ import {
   extractClientIp,
   getAnonymousRateLimitStatus,
 } from "@/lib/rate-limit";
+import {
+  getActiveCreditPack,
+  hasUserClaimedTestTopUp,
+  isStripeTestOrMockMode,
+} from "@/lib/stripe";
 import { env, serviceModes } from "@/env";
 import { handleApiError } from "@/lib/errors";
 
@@ -15,12 +20,17 @@ export async function GET(request: Request) {
     const rateLimit = user
       ? null
       : await getAnonymousRateLimitStatus(extractClientIp(request));
+    const isTestOrMock = isStripeTestOrMockMode();
+    const testTopUpClaimed =
+      user && isTestOrMock ? await hasUserClaimedTestTopUp(user.id) : false;
 
     return NextResponse.json({
       user,
       rateLimit,
       mockMode: env.MOCK_MODE,
       stripeTestMode: env.STRIPE_SECRET_KEY?.startsWith("sk_test_") ?? false,
+      testTopUpClaimed,
+      packCredits: getActiveCreditPack().credits,
       services: serviceModes,
     });
   } catch (err) {

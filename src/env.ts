@@ -45,6 +45,10 @@ const envSchema = z
 
     // Rate limiting & logging
     RATE_LIMIT_SALT: optionalString,
+    DAILY_LIVE_SEARCH_LIMIT: z.preprocess(
+      emptyToUndefined,
+      z.coerce.number().int().min(1).max(10_000).default(30)
+    ),
     LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
   })
   .superRefine((data, ctx) => {

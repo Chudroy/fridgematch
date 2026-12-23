@@ -8,7 +8,12 @@ import {
   normalizeSearchInput,
   type NormalizedQuery,
 } from "@/lib/search/normalize";
-import { getCachedSearch, setCachedSearch } from "@/lib/search/cache";
+import {
+  countRecentLiveSearches,
+  getCachedSearch,
+  setCachedSearch,
+} from "@/lib/search/cache";
+import { env, serviceModes } from "@/env";
 import { searchWebRecipes } from "@/lib/search/web-search";
 import { extractAndRankRecipes } from "@/lib/search/extract-recipes";
 import { getSessionUser } from "@/lib/session";
@@ -18,6 +23,7 @@ import {
 } from "@/lib/rate-limit";
 import { deductSearchCredit, refundSearchCredit } from "@/lib/credits";
 import {
+  AppError,
   BadRequestError,
   UnauthorizedError,
   handleApiError,
@@ -152,7 +158,23 @@ export async function POST(request: Request) {
       return NextResponse.json(cachedResponse, { status: 200 });
     }
 
-    // 2. Cache miss: deduct credit atomically and run live web + AI pipeline
+    // 2. Global daily live-search circuit breaker (cached searches above remain free & unlimited)
+    if (serviceModes.search !== "mock") {
+      const recentLiveCount = await countRecentLiveSearches();
+      if (recentLiveCount >= env.DAILY_LIVE_SEARCH_LIMIT) {
+        logger.warn(
+          { recentLiveCount, limit: env.DAILY_LIVE_SEARCH_LIMIT },
+          "Global daily live-search circuit breaker triggered"
+        );
+        throw new AppError(
+          "Daily live recipe search capacity has been reached. Cached searches still work—please try again tomorrow.",
+          503,
+          "DAILY_CAPACITY_REACHED"
+        );
+      }
+    }
+
+    // 3. Cache miss: deduct credit atomically and run live web + AI pipeline
     const {
       webSearchOutput,
       extractionOutput,

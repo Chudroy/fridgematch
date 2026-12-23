@@ -17,8 +17,10 @@ interface UpgradeModalProps {
   onOpenChange: (open: boolean) => void;
   stripeMode: "stripe" | "mock";
   stripeTestMode?: boolean;
+  testTopUpClaimed?: boolean;
+  packCredits?: number;
   currentCredits: number;
-  onCreditsUpdated: (newCredits: number) => void;
+  onCreditsUpdated: (newCredits: number, claimedTestTopUp?: boolean) => void;
 }
 
 export function UpgradeModal({
@@ -26,6 +28,8 @@ export function UpgradeModal({
   onOpenChange,
   stripeMode,
   stripeTestMode = false,
+  testTopUpClaimed = false,
+  packCredits = 10,
   currentCredits,
   onCreditsUpdated,
 }: UpgradeModalProps) {
@@ -33,9 +37,12 @@ export function UpgradeModal({
   const [copied, setCopied] = useState(false);
 
   const isTestOrMock = stripeMode === "mock" || stripeTestMode;
+  const isBlockedByDemoCap = isTestOrMock && testTopUpClaimed;
 
-  let checkoutButtonLabel = "Simulate $5 Top-Up (+50 Credits)";
-  if (loading) {
+  let checkoutButtonLabel = `Simulate $5 Top-Up (+${packCredits} Credits)`;
+  if (isBlockedByDemoCap) {
+    checkoutButtonLabel = "Demo top-up already claimed";
+  } else if (loading) {
     checkoutButtonLabel = "Opening checkout…";
   } else if (stripeMode === "stripe") {
     checkoutButtonLabel = "Continue to Stripe ($5)";
@@ -53,12 +60,18 @@ export function UpgradeModal({
   };
 
   const handleCheckout = async () => {
+    if (isBlockedByDemoCap) {
+      return;
+    }
     setLoading(true);
     try {
       const res = await fetch("/api/checkout", { method: "POST" });
       const data = await res.json();
 
       if (!res.ok) {
+        if (res.status === 409) {
+          onCreditsUpdated(currentCredits, true);
+        }
         toast.error(data.error?.message ?? "Could not start checkout.");
         return;
       }
@@ -69,7 +82,7 @@ export function UpgradeModal({
       }
 
       if (data.mode === "mock" && typeof data.creditsRemaining === "number") {
-        onCreditsUpdated(data.creditsRemaining);
+        onCreditsUpdated(data.creditsRemaining, true);
         toast.success(`+${data.creditsAdded} search credits added.`);
         onOpenChange(false);
       }
@@ -95,7 +108,7 @@ export function UpgradeModal({
             )}
           </div>
           <DialogTitle className="pt-1 text-lg font-medium tracking-tight">
-            50 recipe searches for $5
+            {packCredits} recipe searches for $5
           </DialogTitle>
           <DialogDescription>
             You have{" "}
@@ -110,7 +123,7 @@ export function UpgradeModal({
           <ul className="space-y-2.5 rounded-xl bg-background p-4 text-sm text-foreground/90">
             <li className="flex items-center gap-2.5">
               <Check className="h-4 w-4 shrink-0 text-matcha" />
-              50 live recipe searches across the web
+              {packCredits} live recipe searches across the web
             </li>
             <li className="flex items-center gap-2.5">
               <Check className="h-4 w-4 shrink-0 text-matcha" />
@@ -118,50 +131,60 @@ export function UpgradeModal({
             </li>
             <li className="flex items-center gap-2.5">
               <Check className="h-4 w-4 shrink-0 text-matcha" />
-              One-time top-up — credits never expire
+              {isTestOrMock
+                ? "One-time demo top-up per account (no real charge)"
+                : "One-time top-up — credits never expire"}
             </li>
           </ul>
 
-          {isTestOrMock && (
-            <div className="rounded-xl border border-border bg-background/60 p-3.5 text-xs">
-              <div className="flex items-center justify-between gap-2 font-medium text-foreground">
-                <span className="inline-flex items-center gap-1.5">
-                  <CreditCard className="h-3.5 w-3.5 text-muted-foreground" />
-                  Test card details
-                </span>
-                <button
-                  type="button"
-                  onClick={copyTestCard}
-                  className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 text-[11px] text-muted-foreground transition-colors hover:text-foreground"
-                >
-                  {copied ? (
-                    <Check className="h-3 w-3 text-matcha" />
-                  ) : (
-                    <Copy className="h-3 w-3" />
-                  )}
-                  {copied ? "Copied" : "Copy"}
-                </button>
-              </div>
-              <div className="mt-2 grid grid-cols-3 gap-1.5 font-mono text-[11px]">
-                <div className="col-span-3 rounded-lg bg-card px-2.5 py-1.5">
-                  Card: <strong>4242 4242 4242 4242</strong>
-                </div>
-                <div className="rounded-lg bg-card px-2.5 py-1.5">
-                  Exp: <strong>12/28</strong>
-                </div>
-                <div className="rounded-lg bg-card px-2.5 py-1.5">
-                  CVC: <strong>424</strong>
-                </div>
-                <div className="rounded-lg bg-card px-2.5 py-1.5">
-                  ZIP: <strong>42424</strong>
-                </div>
-              </div>
+          {isBlockedByDemoCap ? (
+            <div className="rounded-xl border border-border bg-background p-3.5 text-xs text-muted-foreground">
+              This account has already completed its one-time Stripe Test Mode
+              top-up (+{packCredits} credits). Cached repeat searches remain
+              free to use anytime.
             </div>
+          ) : (
+            isTestOrMock && (
+              <div className="rounded-xl border border-border bg-background/60 p-3.5 text-xs">
+                <div className="flex items-center justify-between gap-2 font-medium text-foreground">
+                  <span className="inline-flex items-center gap-1.5">
+                    <CreditCard className="h-3.5 w-3.5 text-muted-foreground" />
+                    Test card details
+                  </span>
+                  <button
+                    type="button"
+                    onClick={copyTestCard}
+                    className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 text-[11px] text-muted-foreground transition-colors hover:text-foreground"
+                  >
+                    {copied ? (
+                      <Check className="h-3 w-3 text-matcha" />
+                    ) : (
+                      <Copy className="h-3 w-3" />
+                    )}
+                    {copied ? "Copied" : "Copy"}
+                  </button>
+                </div>
+                <div className="mt-2 grid grid-cols-3 gap-1.5 font-mono text-[11px]">
+                  <div className="col-span-3 rounded-lg bg-card px-2.5 py-1.5">
+                    Card: <strong>4242 4242 4242 4242</strong>
+                  </div>
+                  <div className="rounded-lg bg-card px-2.5 py-1.5">
+                    Exp: <strong>12/28</strong>
+                  </div>
+                  <div className="rounded-lg bg-card px-2.5 py-1.5">
+                    CVC: <strong>424</strong>
+                  </div>
+                  <div className="rounded-lg bg-card px-2.5 py-1.5">
+                    ZIP: <strong>42424</strong>
+                  </div>
+                </div>
+              </div>
+            )
           )}
 
           <Button
             type="button"
-            disabled={loading}
+            disabled={loading || isBlockedByDemoCap}
             onClick={handleCheckout}
             className="h-10 w-full rounded-full"
           >

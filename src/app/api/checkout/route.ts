@@ -2,9 +2,16 @@ import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { env, serviceModes } from "@/env";
 import { getSessionUser } from "@/lib/session";
-import { CHEF_PACK, fulfillCreditPack, getStripeClient } from "@/lib/stripe";
+import {
+  fulfillCreditPack,
+  getActiveCreditPack,
+  getStripeClient,
+  hasUserClaimedTestTopUp,
+  isStripeTestOrMockMode,
+} from "@/lib/stripe";
 import {
   AppError,
+  ConflictError,
   UnauthorizedError,
   UpstreamServiceError,
   handleApiError,
@@ -20,6 +27,14 @@ export async function POST(request: Request) {
       throw new UnauthorizedError("Sign in to purchase the Chef Pack.");
     }
 
+    const isTestOrMock = isStripeTestOrMockMode();
+    if (isTestOrMock && (await hasUserClaimedTestTopUp(user.id))) {
+      throw new ConflictError(
+        "You have already claimed the one-time demo top-up for this account."
+      );
+    }
+
+    const pack = getActiveCreditPack();
     const stripe = getStripeClient();
 
     // Real Stripe Checkout Session (Test or Live Mode depending on STRIPE_SECRET_KEY)
@@ -32,26 +47,26 @@ export async function POST(request: Request) {
             {
               quantity: 1,
               price_data: {
-                currency: CHEF_PACK.currency,
-                unit_amount: CHEF_PACK.priceCents,
+                currency: pack.currency,
+                unit_amount: pack.priceCents,
                 product_data: {
-                  name: `${CHEF_PACK.name} (${CHEF_PACK.credits} Credits)`,
-                  description: CHEF_PACK.description,
+                  name: `${pack.name} (${pack.credits} Credits)`,
+                  description: pack.description,
                 },
               },
             },
           ],
           metadata: {
             userId: user.id,
-            packId: CHEF_PACK.id,
-            credits: String(CHEF_PACK.credits),
+            packId: pack.id,
+            credits: String(pack.credits),
           },
           success_url: `${env.NEXT_PUBLIC_APP_URL}/?checkout=success`,
           cancel_url: `${env.NEXT_PUBLIC_APP_URL}/?checkout=cancelled`,
         });
 
         logger.info(
-          { userId: user.id, sessionId: session.id },
+          { userId: user.id, sessionId: session.id, packId: pack.id },
           "Created Stripe Checkout session"
         );
 
@@ -81,7 +96,8 @@ export async function POST(request: Request) {
       eventId: mockEventId,
       eventType: "checkout.session.completed",
       userId: user.id,
-      creditsToAdd: CHEF_PACK.credits,
+      creditsToAdd: pack.credits,
+      enforceSingleTestTopUp: true,
     });
 
     return NextResponse.json({
