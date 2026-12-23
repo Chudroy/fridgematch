@@ -1,7 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { serviceModes } from "@/env";
 import { UpstreamServiceError } from "@/lib/errors";
-import { searchWebRecipes } from "@/lib/search/web-search";
+import {
+  extractRecipeExcerpt,
+  searchWebRecipes,
+} from "@/lib/search/web-search";
 
 const originalFetch = globalThis.fetch;
 
@@ -32,6 +35,47 @@ describe("searchWebRecipes (mock catalog)", () => {
     expect(result.results[0].title).toContain("Dragonfruit");
     expect(result.results[0].title).toContain("Kohlrabi");
     expect(result.results[1].title).toContain("Sheet-Pan Roasted");
+  });
+});
+
+describe("extractRecipeExcerpt", () => {
+  it("locates the actual Ingredients recipe card section instead of returning blog intro prose", () => {
+    const longIntro = "My grandmother made these potatoes every summer. ".repeat(
+      40
+    );
+    const rawPage = [
+      longIntro,
+      "## Ingredients overview",
+      "You only need pantry staples for this cozy dish.",
+      "Prep Time: 15 mins | Cook Time: 45 mins | Rating: 4.9/5",
+      "## Ingredients",
+      "- 1/2 cup olive oil",
+      "- 2 pounds new potatoes, quartered",
+      "- 3 medium onions, sliced",
+      "- 5 cloves garlic, sliced",
+      "- 1/2 cup dry white wine",
+      "- 1 teaspoon dried oregano",
+      "- 2 cups chopped tomatoes",
+      "- 1 cup black olives",
+      "- 1/2 cup fresh flat-leaf parsley",
+    ].join("\n");
+
+    const excerpt = extractRecipeExcerpt(
+      rawPage,
+      "Short intro blurb mentioning only potatoes and onions."
+    );
+
+    expect(excerpt).toContain("Prep Time: 15 mins");
+    expect(excerpt).toContain("dry white wine");
+    expect(excerpt).toContain("black olives");
+    expect(excerpt).toContain("flat-leaf parsley");
+    expect(excerpt.length).toBeLessThanOrEqual(2_200);
+  });
+
+  it("falls back to the search snippet when raw_content is missing", () => {
+    expect(extractRecipeExcerpt(null, "Sauté spinach with garlic.")).toBe(
+      "Sauté spinach with garlic."
+    );
   });
 });
 

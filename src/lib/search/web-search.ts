@@ -46,6 +46,54 @@ function buildRecipeQuery(
   return `${dietClause}recipe using ${ingredients.join(", ")}`.trim();
 }
 
+const MEASUREMENT_PATTERN =
+  /(?:^|\n)\s*[-*•]\s|\b\d+(?:[./–-]\d+)?\s*(?:cups?|tbsp|tsp|tablespoons?|teaspoons?|pounds?|lbs?|oz|ounces?|cloves?|grams?|kg|ml|cans?|medium|large|small|bunch(?:es)?|pinch)\b/i;
+
+const INGREDIENTS_HEADING_PATTERN =
+  /(?:^|\n)[#*\s]*(?:ingredients|what you(?:'|’)ll need)\b[^\n]*/gi;
+
+const MAX_RECIPE_EXCERPT_CHARS = 2_200;
+
+/**
+ * Extracts the recipe card / Ingredients block from a scraped recipe page so
+ * the AI extractor sees the complete ingredient list instead of a blog intro.
+ */
+export function extractRecipeExcerpt(
+  rawContent: string | null | undefined,
+  fallbackSnippet: string
+): string {
+  const cleanedRaw = rawContent
+    ?.replace(/\r\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+
+  if (!cleanedRaw) {
+    return fallbackSnippet.slice(0, 1_200);
+  }
+
+  const matches = Array.from(cleanedRaw.matchAll(INGREDIENTS_HEADING_PATTERN));
+  if (matches.length > 0) {
+    // Prefer the last Ingredients heading followed by actual ingredient quantities
+    // (WordPress recipe cards typically appear after the intro story).
+    let chosen = matches[matches.length - 1];
+    for (let i = matches.length - 1; i >= 0; i--) {
+      const idx = matches[i].index ?? 0;
+      const lookahead = cleanedRaw.slice(idx, idx + 700);
+      if (MEASUREMENT_PATTERN.test(lookahead)) {
+        chosen = matches[i];
+        break;
+      }
+    }
+
+    const headingIndex = chosen.index ?? 0;
+    const start = Math.max(0, headingIndex - 320);
+    const end = Math.min(cleanedRaw.length, start + MAX_RECIPE_EXCERPT_CHARS);
+    return cleanedRaw.slice(start, end).trim();
+  }
+
+  return (fallbackSnippet || cleanedRaw).slice(0, 1_400);
+}
+
 async function searchTavily(query: string): Promise<WebSearchSnippet[]> {
   const response = await fetch("https://api.tavily.com/search", {
     method: "POST",
@@ -56,9 +104,10 @@ async function searchTavily(query: string): Promise<WebSearchSnippet[]> {
       search_depth: "basic",
       max_results: 10,
       include_answer: false,
+      include_raw_content: true,
       exclude_domains: ["pinterest.com", "youtube.com", "tiktok.com", "instagram.com"],
     }),
-    signal: AbortSignal.timeout(12_000),
+    signal: AbortSignal.timeout(15_000),
   });
 
   if (!response.ok) {
@@ -67,19 +116,24 @@ async function searchTavily(query: string): Promise<WebSearchSnippet[]> {
   }
 
   const data = (await response.json()) as {
-    results?: Array<{ title?: string; url?: string; content?: string }>;
+    results?: Array<{
+      title?: string;
+      url?: string;
+      content?: string;
+      raw_content?: string | null;
+    }>;
   };
 
   return (data.results ?? [])
-    .filter((r): r is { title: string; url: string; content: string } =>
-      Boolean(r.title && r.url && r.content)
+    .filter((r): r is { title: string; url: string; content: string; raw_content?: string | null } =>
+      Boolean(r.title && r.url && (r.content || r.raw_content))
     )
     .slice(0, 10)
     .map((r) => ({
       title: r.title,
       url: r.url,
       sourceDomain: extractDomain(r.url),
-      snippet: r.content.slice(0, 800),
+      snippet: extractRecipeExcerpt(r.raw_content, r.content ?? ""),
     }));
 }
 
