@@ -4,14 +4,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Check, Loader2, Lock } from "lucide-react";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
-import {
-  DIETARY_FILTERS,
-  type DietaryFilter,
-  type RecipeResult,
-  type SavedRecipeRecord,
-  type SearchProvider,
-  type SearchResponse,
-  type SessionUser,
+import { DIETARY_FILTERS, type DietaryFilter } from "@/lib/dietary";
+import type {
+  RecipeResult,
+  SavedRecipeRecord,
+  SearchProvider,
+  SearchResponse,
+  SessionUser,
 } from "@/lib/types";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -746,16 +745,43 @@ function ResultsColumn({
   );
 }
 
-function handleCheckoutQueryNotification() {
+function consumeCheckoutQueryParam(): "success" | "cancelled" | null {
   const params = new URLSearchParams(window.location.search);
   const checkout = params.get("checkout");
-  if (checkout === "success") {
-    toast.success("Search credits added to your account.");
+  if (checkout === "success" || checkout === "cancelled") {
     window.history.replaceState({}, "", "/");
-  } else if (checkout === "cancelled") {
-    toast.info("Checkout cancelled.");
-    window.history.replaceState({}, "", "/");
+    return checkout;
   }
+  return null;
+}
+
+function AppFooter() {
+  return (
+    <footer className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 border-t border-border/70 px-5 py-5 text-xs text-muted-foreground sm:px-8">
+      <span>FridgeMatch · Reverse recipe search</span>
+      <div className="flex items-center gap-3">
+        <a
+          href="https://ngaritagoitia.com"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="transition-colors hover:text-foreground"
+        >
+          Built by Nicolás Garitagoitia
+        </a>
+        <span aria-hidden="true" className="opacity-40">
+          ·
+        </span>
+        <a
+          href="https://github.com/Chudroy"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="transition-colors hover:text-foreground"
+        >
+          GitHub
+        </a>
+      </div>
+    </footer>
+  );
 }
 
 function buildQuerySignature(
@@ -867,12 +893,47 @@ export function FridgeMatchApp({
   }, [fetchSavedRecipes]);
 
   useEffect(() => {
-    handleCheckoutQueryNotification();
-    if (initialData) {
-      return;
+    const checkoutStatus = consumeCheckoutQueryParam();
+    const timeouts: number[] = [];
+    let active = true;
+
+    if (checkoutStatus === "cancelled") {
+      toast.info("Checkout cancelled.");
+    } else if (checkoutStatus === "success") {
+      toast.success("Search credits added to your account.");
+      // Poll briefly in case Stripe's webhook completes moments after redirect
+      const startingCredits = initialData?.user?.credits ?? null;
+      const pollDelays = [700, 1800, 3500];
+      let settled = false;
+
+      for (const delay of pollDelays) {
+        const timerId = window.setTimeout(() => {
+          if (!active || settled) {
+            return;
+          }
+          void refreshMe().then((fresh) => {
+            if (!active || !fresh?.user) {
+              return;
+            }
+            if (
+              fresh.testTopUpClaimed ||
+              (startingCredits !== null && fresh.user.credits > startingCredits)
+            ) {
+              settled = true;
+            }
+          });
+        }, delay);
+        timeouts.push(timerId);
+      }
     }
 
-    let active = true;
+    if (initialData) {
+      return () => {
+        active = false;
+        timeouts.forEach((id) => window.clearTimeout(id));
+      };
+    }
+
     async function bootstrap() {
       try {
         const res = await fetch("/api/me", { cache: "no-store" });
@@ -909,8 +970,9 @@ export function FridgeMatchApp({
     void bootstrap();
     return () => {
       active = false;
+      timeouts.forEach((id) => window.clearTimeout(id));
     };
-  }, [initialData]);
+  }, [initialData, refreshMe]);
 
   // Quiet keyboard shortcut: press "/" outside inputs to focus the pantry input
   useEffect(() => {
@@ -1198,6 +1260,8 @@ export function FridgeMatchApp({
           </div>
         )}
       </main>
+
+      <AppFooter />
 
       <AuthModal
         open={authModalOpen}

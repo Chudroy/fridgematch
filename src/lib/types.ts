@@ -1,16 +1,7 @@
 import { z } from "zod";
+import { DIETARY_FILTERS, type DietaryFilter } from "@/lib/dietary";
 
-export const DIETARY_FILTERS = [
-  "Vegan",
-  "Vegetarian",
-  "Gluten-Free",
-  "Dairy-Free",
-  "Low-FODMAP",
-  "Keto",
-  "High-Protein",
-] as const;
-
-export type DietaryFilter = (typeof DIETARY_FILTERS)[number];
+export { DIETARY_FILTERS, type DietaryFilter };
 
 export type SearchProvider = "tavily" | "serper" | "brave" | "mock";
 

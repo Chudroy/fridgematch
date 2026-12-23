@@ -15,10 +15,28 @@ const jetbrainsMono = JetBrains_Mono({
   weight: ["400", "500"],
 });
 
+const appUrl =
+  process.env.NEXT_PUBLIC_APP_URL || "https://fridgematch.ngaritagoitia.com";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(appUrl),
   title: "FridgeMatch — Cook with what you have",
   description:
     "Enter what is already in your fridge to find real recipes from across the web, ranked by what you have on hand.",
+  openGraph: {
+    type: "website",
+    url: appUrl,
+    siteName: "FridgeMatch",
+    title: "FridgeMatch — Cook with what you have",
+    description:
+      "Enter what is already in your fridge to find real recipes from across the web, ranked by what you have on hand.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "FridgeMatch — Cook with what you have",
+    description:
+      "Enter what is already in your fridge to find real recipes from across the web, ranked by what you have on hand.",
+  },
 };
 
 export default function RootLayout({
