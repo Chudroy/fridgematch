@@ -16,9 +16,23 @@ export type SearchProvider = "tavily" | "serper" | "brave" | "mock";
 
 export const dietaryFilterSchema = z.enum(DIETARY_FILTERS);
 
+export function isSafeHttpUrl(raw: string): boolean {
+  try {
+    const parsed = new URL(raw);
+    return parsed.protocol === "https:" || parsed.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
+export const httpUrlSchema = z
+  .string()
+  .url("Valid recipe URL is required.")
+  .refine(isSafeHttpUrl, "Recipe URL must use http or https.");
+
 export const recipeResultSchema = z.object({
   title: z.string().min(1).max(200),
-  url: z.string().url(),
+  url: httpUrlSchema,
   sourceDomain: z.string().min(1).max(120),
   rating: z.number().min(0).max(5).nullable(),
   reviewCount: z.number().int().nonnegative().nullable().optional(),
@@ -73,7 +87,7 @@ export interface SearchResponse {
 }
 
 export const saveRecipeSchema = z.object({
-  recipeUrl: z.string().url("Valid recipe URL is required."),
+  recipeUrl: httpUrlSchema,
   title: z.string().trim().min(1).max(200),
   sourceDomain: z.string().trim().min(1).max(120),
   rating: z.number().min(0).max(5).nullable().optional(),

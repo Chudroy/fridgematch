@@ -1,11 +1,18 @@
-import { describe, expect, it } from "vitest";
+import crypto from "node:crypto";
+import { describe, expect, it, vi } from "vitest";
+import * as dbModule from "@/db";
+import { env } from "@/env";
+import { auth } from "@/lib/auth";
 import { GET as getHealth } from "@/app/api/health/route";
 import { GET as getMe } from "@/app/api/me/route";
 import { GET as getMockMagicLink } from "@/app/api/auth/mock-magic-link/route";
-import { createAuthenticatedTestUser } from "./test-helpers";
+import {
+  createAuthenticatedTestUser,
+  extractCookieHeader,
+} from "./test-helpers";
 
 describe("Health, Me, and Auth utility API integration", () => {
-  it("GET /api/health returns 200 with connected database metadata", async () => {
+  it("GET /api/health returns 200 with connected database metadata and trims internals in production", async () => {
     const res = await getHealth();
     const body = await res.json();
 
@@ -14,6 +21,49 @@ describe("Health, Me, and Auth utility API integration", () => {
     expect(body.database.connected).toBe(true);
     expect(body.database.driver).toBe("pglite-test");
     expect(typeof body.database.latencyMs).toBe("number");
+
+    const originalNodeEnv = env.NODE_ENV;
+    (env as { NODE_ENV: "development" | "test" | "production" }).NODE_ENV =
+      "production";
+    vi.spyOn(dbModule, "checkDbHealth").mockResolvedValueOnce({
+      ok: true,
+      driver: "postgres",
+      latencyMs: 4,
+    });
+    try {
+      const prodRes = await getHealth();
+      const prodBody = await prodRes.json();
+      expect(prodRes.status).toBe(200);
+      expect(prodBody).toMatchObject({
+        status: "ok",
+        database: { connected: true },
+      });
+      expect(prodBody.services).toBeUndefined();
+      expect(prodBody.mockMode).toBeUndefined();
+      expect(prodBody.database.driver).toBeUndefined();
+    } finally {
+      vi.restoreAllMocks();
+      (env as { NODE_ENV: "development" | "test" | "production" }).NODE_ENV =
+        originalNodeEnv;
+    }
+  });
+
+  it("blocks email+password sign-in until the user verifies their email address", async () => {
+    const email = `unverified-${crypto.randomUUID().slice(0, 8)}@example.com`;
+    const password = "TestPassword123!";
+
+    const signUpRes = await auth.api.signUpEmail({
+      body: { email, password, name: "Unverified User" },
+      asResponse: true,
+    });
+    expect(signUpRes.ok).toBe(true);
+    expect(extractCookieHeader(signUpRes)).toBe("");
+
+    const signInRes = await auth.api.signInEmail({
+      body: { email, password },
+      asResponse: true,
+    });
+    expect(signInRes.status).toBe(403);
   });
 
   it("GET /api/me returns anonymous rate limit when unauthenticated and user profile when signed in", async () => {

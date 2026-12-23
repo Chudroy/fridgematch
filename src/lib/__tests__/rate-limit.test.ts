@@ -24,9 +24,21 @@ describe("rate-limit", () => {
     expect(extractClientIp(req)).toBe("203.0.113.5");
   });
 
-  it("falls back to x-real-ip and then 127.0.0.1", () => {
+  it("prefers x-vercel-forwarded-for and x-real-ip over spoofable x-forwarded-for", () => {
+    const withVercel = new Request("http://localhost/api/search", {
+      headers: {
+        "x-forwarded-for": "198.51.100.99",
+        "x-real-ip": "198.51.100.42",
+        "x-vercel-forwarded-for": " 203.0.113.7 , 10.0.0.1 ",
+      },
+    });
+    expect(extractClientIp(withVercel)).toBe("203.0.113.7");
+
     const withRealIp = new Request("http://localhost/api/search", {
-      headers: { "x-real-ip": " 198.51.100.42 " },
+      headers: {
+        "x-forwarded-for": "198.51.100.99",
+        "x-real-ip": " 198.51.100.42 ",
+      },
     });
     expect(extractClientIp(withRealIp)).toBe("198.51.100.42");
 

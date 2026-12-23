@@ -1,6 +1,6 @@
 import crypto from "crypto";
 import { NextResponse } from "next/server";
-import { and, desc, eq } from "drizzle-orm";
+import { and, count, desc, eq } from "drizzle-orm";
 import { db, ensureDbReady } from "@/db";
 import { savedRecipes } from "@/db/schema";
 import { getSessionUser } from "@/lib/session";
@@ -14,6 +14,8 @@ import {
 } from "@/lib/errors";
 
 export const dynamic = "force-dynamic";
+
+const MAX_SAVED_RECIPES_PER_USER = 200;
 
 export async function GET(request: Request) {
   try {
@@ -71,6 +73,17 @@ export async function POST(request: Request) {
 
     if (existing) {
       throw new ConflictError("This recipe is already in your saved list.");
+    }
+
+    const [{ total }] = await db
+      .select({ total: count() })
+      .from(savedRecipes)
+      .where(eq(savedRecipes.userId, user.id));
+
+    if (total >= MAX_SAVED_RECIPES_PER_USER) {
+      throw new BadRequestError(
+        `You can save up to ${MAX_SAVED_RECIPES_PER_USER} recipes. Remove an older one to save more.`
+      );
     }
 
     const id = crypto.randomUUID();

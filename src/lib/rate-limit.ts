@@ -16,6 +16,20 @@ export function hashClientIp(ip: string): string {
 }
 
 export function extractClientIpFromHeaders(requestHeaders: Headers): string {
+  // Prefer edge-injected headers on Vercel (not spoofable by clients)
+  const vercelForwarded = requestHeaders.get("x-vercel-forwarded-for");
+  if (vercelForwarded) {
+    const first = vercelForwarded.split(",")[0]?.trim();
+    if (first) {
+      return first;
+    }
+  }
+
+  const realIp = requestHeaders.get("x-real-ip")?.trim();
+  if (realIp) {
+    return realIp;
+  }
+
   const forwarded = requestHeaders.get("x-forwarded-for");
   if (forwarded) {
     const first = forwarded.split(",")[0]?.trim();
@@ -23,10 +37,7 @@ export function extractClientIpFromHeaders(requestHeaders: Headers): string {
       return first;
     }
   }
-  const realIp = requestHeaders.get("x-real-ip")?.trim();
-  if (realIp) {
-    return realIp;
-  }
+
   return "127.0.0.1";
 }
 

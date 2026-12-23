@@ -115,11 +115,13 @@ function SocialAuthButtons({
 }
 
 function EmailPasswordTab({
+  mockMode,
   loading,
   setLoading,
   onAuthSuccess,
   onClose,
 }: {
+  mockMode: boolean;
   loading: boolean;
   setLoading: (value: boolean) => void;
   onAuthSuccess: () => Promise<void>;
@@ -129,6 +131,25 @@ function EmailPasswordTab({
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
+  const [verificationSentTo, setVerificationSentTo] = useState<string | null>(
+    null
+  );
+  const [verificationPreview, setVerificationPreview] = useState<string | null>(
+    null
+  );
+
+  const loadMockPreview = async (targetEmail: string) => {
+    if (!mockMode) {
+      return;
+    }
+    const previewRes = await fetch(
+      `/api/auth/mock-magic-link?email=${encodeURIComponent(targetEmail)}`
+    );
+    const previewData = await previewRes.json();
+    if (previewData.url) {
+      setVerificationPreview(previewData.url);
+    }
+  };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -137,6 +158,7 @@ function EmailPasswordTab({
     }
 
     setLoading(true);
+    setVerificationPreview(null);
     try {
       const trimmedEmail = email.trim();
       const res =
@@ -145,6 +167,7 @@ function EmailPasswordTab({
               email: trimmedEmail,
               password,
               name: name.trim() || trimmedEmail.split("@")[0],
+              callbackURL: "/",
             })
           : await authClient.signIn.email({
               email: trimmedEmail,
@@ -152,11 +175,24 @@ function EmailPasswordTab({
             });
 
       if (res.error) {
+        if (res.error.code === "EMAIL_NOT_VERIFIED") {
+          setVerificationSentTo(trimmedEmail);
+          await loadMockPreview(trimmedEmail);
+          toast.info("Please verify your email first. We sent a fresh link.");
+          return;
+        }
         const fallback =
           mode === "signup"
             ? "Could not create account."
             : "Invalid email or password.";
         toast.error(res.error.message ?? fallback);
+        return;
+      }
+
+      if (mode === "signup" && !res.data?.token) {
+        setVerificationSentTo(trimmedEmail);
+        await loadMockPreview(trimmedEmail);
+        toast.success("Verification email sent! Check your inbox.");
         return;
       }
 
@@ -173,6 +209,76 @@ function EmailPasswordTab({
       setLoading(false);
     }
   };
+
+  const handleResendVerification = async () => {
+    if (!verificationSentTo) {
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await authClient.sendVerificationEmail({
+        email: verificationSentTo,
+        callbackURL: "/",
+      });
+      if (res.error) {
+        toast.error(res.error.message ?? "Could not resend verification email.");
+        return;
+      }
+      await loadMockPreview(verificationSentTo);
+      toast.success("Verification email resent.");
+    } catch {
+      toast.error("Could not resend verification email.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (verificationSentTo) {
+    return (
+      <div className="space-y-3 rounded-xl border border-border bg-background p-4 text-sm">
+        <p className="font-medium text-foreground">Check your inbox</p>
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          We sent a verification link to{" "}
+          <strong className="font-medium text-foreground">
+            {verificationSentTo}
+          </strong>
+          . Click the link to verify your email and unlock your 5 free searches.
+        </p>
+
+        {verificationPreview && (
+          <a
+            href={verificationPreview}
+            className="inline-flex items-center gap-1 text-xs font-medium text-matcha underline underline-offset-4"
+          >
+            Open local verification link
+            <ExternalLink className="h-3 w-3" />
+          </a>
+        )}
+
+        <div className="flex items-center justify-between pt-1 text-xs">
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => void handleResendVerification()}
+            className="font-medium text-foreground underline underline-offset-4 disabled:opacity-50"
+          >
+            Resend email
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setVerificationSentTo(null);
+              setVerificationPreview(null);
+              setMode("signin");
+            }}
+            className="text-muted-foreground hover:text-foreground"
+          >
+            Back to sign in
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-3">
@@ -398,6 +504,7 @@ export function AuthModal({
 
             <TabsContent value="email" className="pt-3">
               <EmailPasswordTab
+                mockMode={mockMode}
                 loading={loading}
                 setLoading={setLoading}
                 onAuthSuccess={onAuthSuccess}

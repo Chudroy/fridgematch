@@ -1,5 +1,7 @@
 import crypto from "node:crypto";
-import { ensureDbReady } from "@/db";
+import { eq } from "drizzle-orm";
+import { db, ensureDbReady } from "@/db";
+import { users } from "@/db/schema";
 import { auth } from "@/lib/auth";
 
 export function extractCookieHeader(response: Response): string {
@@ -23,27 +25,44 @@ export async function createAuthenticatedTestUser(label = "tester"): Promise<{
   await ensureDbReady();
   const id = crypto.randomUUID().slice(0, 8);
   const email = `${label}-${id}@example.com`;
-  const response = await auth.api.signUpEmail({
+  const password = "TestPassword123!";
+
+  const signUpRes = await auth.api.signUpEmail({
     body: {
       email,
-      password: "TestPassword123!",
+      password,
       name: `Test ${label}`,
     },
     asResponse: true,
   });
 
-  if (!response.ok) {
-    throw new Error(`Failed to create test user: ${response.status}`);
+  if (!signUpRes.ok) {
+    throw new Error(`Failed to create test user: ${signUpRes.status}`);
   }
 
-  const body = (await response.json()) as {
+  const signUpBody = (await signUpRes.json()) as {
     user: { id: string; email: string; credits?: number };
   };
 
+  // Mark email verified and sign in so tests exercise the real verification-gated flow
+  await db
+    .update(users)
+    .set({ emailVerified: true })
+    .where(eq(users.id, signUpBody.user.id));
+
+  const signInRes = await auth.api.signInEmail({
+    body: { email, password },
+    asResponse: true,
+  });
+
+  if (!signInRes.ok) {
+    throw new Error(`Failed to sign in verified test user: ${signInRes.status}`);
+  }
+
   return {
-    userId: body.user.id,
-    email: body.user.email,
-    credits: body.user.credits ?? 5,
-    cookieHeader: extractCookieHeader(response),
+    userId: signUpBody.user.id,
+    email: signUpBody.user.email,
+    credits: signUpBody.user.credits ?? 5,
+    cookieHeader: extractCookieHeader(signInRes),
   };
 }

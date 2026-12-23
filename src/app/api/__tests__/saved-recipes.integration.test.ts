@@ -54,6 +54,20 @@ describe("Saved Recipes API integration", () => {
     );
     expect(badJson.status).toBe(400);
 
+    // Reject non-http(s) URL schemes (XSS / open-redirect guard) -> 400
+    const badScheme = await postSaved(
+      new Request("http://localhost:3000/api/recipes/saved", {
+        method: "POST",
+        headers: { "content-type": "application/json", cookie: cookieHeader },
+        body: JSON.stringify({
+          recipeUrl: "javascript:alert(1)",
+          title: "Malicious Recipe",
+          sourceDomain: "example.com",
+        }),
+      })
+    );
+    expect(badScheme.status).toBe(400);
+
     // Create -> 201
     const createRes = await postSaved(
       new Request("http://localhost:3000/api/recipes/saved", {

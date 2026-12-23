@@ -38,6 +38,22 @@ describe("Billing, Checkout, and Stripe Webhook API integration", () => {
     expect(checkoutBody.creditsRemaining).toBe(
       user.credits + stripeLib.CHEF_PACK.credits
     );
+
+    // Defense-in-depth: never grant mock credits when MOCK_MODE is false
+    const originalMockMode = env.MOCK_MODE;
+    (env as { MOCK_MODE: boolean }).MOCK_MODE = false;
+    try {
+      const blockedRes = await postCheckout(
+        new Request("http://localhost:3000/api/checkout", {
+          method: "POST",
+          headers: { cookie: user.cookieHeader },
+        })
+      );
+      expect(blockedRes.status).toBe(503);
+      expect((await blockedRes.json()).error.code).toBe("BILLING_UNAVAILABLE");
+    } finally {
+      (env as { MOCK_MODE: boolean }).MOCK_MODE = originalMockMode;
+    }
   });
 
   it("POST /api/webhooks/stripe returns 503 when Stripe is not configured", async () => {

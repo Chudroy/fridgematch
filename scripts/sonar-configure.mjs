@@ -5,8 +5,13 @@ const PROJECT_KEY = process.env.SONAR_PROJECT_KEY ?? "fridgematch";
 const PROJECT_NAME = process.env.SONAR_PROJECT_NAME ?? "FridgeMatch";
 const ADMIN_USER = process.env.SONAR_ADMIN_USER ?? "admin";
 const INITIAL_PASSWORD = process.env.SONAR_INITIAL_PASSWORD ?? "admin";
-const ADMIN_PASSWORD =
-  process.env.SONAR_ADMIN_PASSWORD ?? "FridgeMatchSonar2026!";
+const ADMIN_PASSWORD = process.env.SONAR_ADMIN_PASSWORD;
+if (!ADMIN_PASSWORD) {
+  console.error(
+    "Missing SONAR_ADMIN_PASSWORD environment variable. Set a local password in .env.local before running sonar:configure."
+  );
+  process.exit(1);
+}
 const TOKEN_NAME = process.env.SONAR_TOKEN_NAME ?? "fridgematch-local-scan";
 
 const QUALITY_GATE_NAME = "FridgeMatch Strict";

@@ -3,7 +3,12 @@ import { NextResponse } from "next/server";
 import { env, serviceModes } from "@/env";
 import { getSessionUser } from "@/lib/session";
 import { CHEF_PACK, fulfillCreditPack, getStripeClient } from "@/lib/stripe";
-import { UnauthorizedError, UpstreamServiceError, handleApiError } from "@/lib/errors";
+import {
+  AppError,
+  UnauthorizedError,
+  UpstreamServiceError,
+  handleApiError,
+} from "@/lib/errors";
 import { logger } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
@@ -59,6 +64,14 @@ export async function POST(request: Request) {
         logger.error({ err, userId: user.id }, "Stripe checkout creation failed");
         throw new UpstreamServiceError("Stripe Checkout");
       }
+    }
+
+    if (!env.MOCK_MODE) {
+      throw new AppError(
+        "Billing is temporarily unavailable.",
+        503,
+        "BILLING_UNAVAILABLE"
+      );
     }
 
     // Mock Stripe Checkout fallback when STRIPE_SECRET_KEY is not configured in MOCK_MODE.
