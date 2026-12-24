@@ -15,6 +15,7 @@ import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SwitchPill } from "@/components/ui/switch";
 
 export interface SearchErrorState {
   code?: string;
@@ -251,13 +252,15 @@ function SavedRecipesSection({
         <h2 className="text-base font-medium tracking-tight">
           {resultsMessages.savedHeading}
         </h2>
-        <button
+        <Button
           type="button"
+          variant="text"
+          size="text"
           onClick={onBackToSearch}
-          className="inline-flex min-h-10 items-center text-xs text-muted-foreground transition-colors hover:text-foreground"
+          className="min-h-10"
         >
           {resultsMessages.backToSearch}
-        </button>
+        </Button>
       </div>
 
       {savedRecipes.length === 0 ? (
@@ -355,30 +358,13 @@ function SearchResultsList({
 
         <div className="flex flex-wrap items-center justify-between gap-2">
           {recipeCount > 0 ? (
-            <button
-              type="button"
-              role="switch"
-              aria-checked={includeHerbsAndSpices}
+            <SwitchPill
+              checked={includeHerbsAndSpices}
               title={resultsMessages.includeHerbsAndSpicesHint}
-              onClick={onToggleIncludeHerbsAndSpices}
-              className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-foreground/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 sm:min-h-0"
+              onCheckedChange={onToggleIncludeHerbsAndSpices}
             >
-              <span
-                aria-hidden="true"
-                className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors ${
-                  includeHerbsAndSpices ? "bg-foreground" : "bg-foreground/20"
-                }`}
-              >
-                <span
-                  className={`inline-block h-3 w-3 rounded-full bg-card transition-transform ${
-                    includeHerbsAndSpices ? "translate-x-3.5" : "translate-x-0.5"
-                  }`}
-                />
-              </span>
-              <span className="whitespace-nowrap">
-                {resultsMessages.includeHerbsAndSpices}
-              </span>
-            </button>
+              {resultsMessages.includeHerbsAndSpices}
+            </SwitchPill>
           ) : (
             <span />
           )}

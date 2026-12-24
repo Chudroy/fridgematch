@@ -53,13 +53,15 @@ function QuotaCaption({
   if (user) {
     if (user.credits === 0) {
       return (
-        <button
+        <Button
           type="button"
+          variant="link"
+          size="inline"
           onClick={onOpenUpgrade}
-          className="text-left text-xs text-terracotta underline underline-offset-4 hover:opacity-80"
+          className="text-left font-normal text-terracotta hover:opacity-80"
         >
           {pantryMessages.zeroCreditsCta}
-        </button>
+        </Button>
       );
     }
     const label =
@@ -73,13 +75,15 @@ function QuotaCaption({
 
   if (rateLimit && rateLimit.remaining === 0) {
     return (
-      <button
+      <Button
         type="button"
+        variant="link"
+        size="inline"
         onClick={onOpenAuth}
-        className="text-left text-xs text-terracotta underline underline-offset-4 hover:opacity-80"
+        className="text-left font-normal text-terracotta hover:opacity-80"
       >
         {pantryMessages.dailyLimitReachedCta}
-      </button>
+      </Button>
     );
   }
 
@@ -154,14 +158,16 @@ function DietaryFiltersSection({
       <div className="mb-2 flex items-center justify-between gap-2">
         <SectionLabel>{heading}</SectionLabel>
         {!isSignedIn && (
-          <button
+          <Button
             type="button"
+            variant="text"
+            size="text"
             onClick={onOpenAuth}
-            className="-mx-1.5 inline-flex min-h-9 items-center gap-1 px-1.5 text-[11px] text-muted-foreground transition-colors hover:text-foreground"
+            className="-mx-1.5 min-h-9 gap-1 px-1.5 text-[11px]"
           >
             <Lock className="h-3 w-3" />
             {freeAccountLabel}
-          </button>
+          </Button>
         )}
       </div>
       <div className="flex flex-wrap gap-2 sm:gap-1.5">
@@ -241,14 +247,16 @@ function PantryCardHeader({
           {isSplit ? pantryMessages.headingSplit : pantryMessages.headingIdle}
         </h1>
         {hasIngredients && (
-          <button
+          <Button
             type="button"
+            variant="text"
+            size="text"
             disabled={searching}
             onClick={onClear}
-            className="-mx-1.5 inline-flex min-h-9 items-center px-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50"
+            className="-mx-1.5 min-h-9 px-1.5"
           >
             {pantryMessages.clear}
-          </button>
+          </Button>
         )}
       </div>
 
@@ -346,15 +354,17 @@ export function PantryPanel({
             onSubmitShortcut={onSubmit}
           />
           <div className="mt-2 flex items-center">
-            <button
+            <Button
               type="button"
+              variant="text"
+              size="text"
               disabled={searching}
               onClick={() => setPromptOpen(true)}
-              className="-mx-1.5 inline-flex min-h-9 items-center gap-1.5 px-1.5 text-left text-xs text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50"
+              className="-mx-1.5 min-h-9 px-1.5 text-left whitespace-normal"
             >
               <Camera className="h-3.5 w-3.5 shrink-0" />
               <span>{messages.pantry.photoPromptTrigger}</span>
-            </button>
+            </Button>
           </div>
         </div>
 

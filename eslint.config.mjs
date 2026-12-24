@@ -46,6 +46,43 @@ const eslintConfig = defineConfig([
 
       // React correctness
       "react/self-closing-comp": "error",
+
+      // Deterministic UI consistency guardrails outside src/components/ui/**
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: 'JSXOpeningElement[name.name="input"]',
+          message:
+            "Do not use raw <input> outside src/components/ui/. Import <Input /> from '@/components/ui/input'.",
+        },
+        {
+          selector: 'JSXOpeningElement[name.name="button"]',
+          message:
+            "Do not use raw <button> outside src/components/ui/. Import <Button />, <Chip />, or <SwitchPill /> from '@/components/ui'.",
+        },
+        {
+          selector: 'JSXOpeningElement[name.name="select"]',
+          message:
+            "Do not use raw <select> outside src/components/ui/. Add or reuse a primitive in 'src/components/ui/'.",
+        },
+        {
+          selector: 'JSXOpeningElement[name.name="textarea"]',
+          message:
+            "Do not use raw <textarea> outside src/components/ui/. Add or reuse a primitive in 'src/components/ui/'.",
+        },
+        {
+          selector:
+            'JSXAttribute[name.name="className"] Literal[value=/\\b(?:bg|text|border|ring|from|to|via)-(?:\\[#[0-9a-fA-F]{3,8}\\]|(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\\d{2,3}\\b)/]',
+          message:
+            "Use Soft Ceramic semantic tokens (card, background, foreground, muted-foreground, border, matcha, ochre, terracotta) instead of raw Tailwind palette or hex color classes.",
+        },
+        {
+          selector:
+            'JSXAttribute[name.name="className"] TemplateElement[value.raw=/\\b(?:bg|text|border|ring|from|to|via)-(?:\\[#[0-9a-fA-F]{3,8}\\]|(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\\d{2,3}\\b)/]',
+          message:
+            "Use Soft Ceramic semantic tokens (card, background, foreground, muted-foreground, border, matcha, ochre, terracotta) instead of raw Tailwind palette or hex color classes.",
+        },
+      ],
     },
   },
 

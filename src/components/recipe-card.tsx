@@ -7,7 +7,7 @@ import { formatTemplate, type AppMessages } from "@/lib/i18n/messages";
 import type { RecipeResult } from "@/lib/types";
 import { useLocale } from "@/components/locale-provider";
 import { Badge } from "@/components/ui/badge";
-import { Chip, chipVariants } from "@/components/ui/chip";
+import { Chip } from "@/components/ui/chip";
 
 interface RecipeCardProps {
   recipe: RecipeResult;
@@ -127,23 +127,20 @@ function IngredientChip({
       : actionLabel;
 
   return (
-    <button
-      type="button"
+    <Chip
+      size="compact"
       onClick={() => onToggleIngredient(item)}
       title={titleText}
       aria-label={actionLabel}
       aria-pressed={inPantry}
-      className={chipVariants({
-        size: "compact",
-        className: getChipStyle(kind, inPantry),
-      })}
+      className={getChipStyle(kind, inPantry)}
     >
       {kind === "herbOrSpice" && !inPantry && (
         <Leaf className="h-3 w-3 shrink-0 opacity-70" aria-hidden="true" />
       )}
       {getChipPrefix(kind, inPantry)}
       {item}
-    </button>
+    </Chip>
   );
 }
 

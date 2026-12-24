@@ -177,6 +177,7 @@ function SocialAuthButtons({
     return null;
   }
 
+  /* eslint-disable no-restricted-syntax -- Google and GitHub brand-spec OAuth buttons */
   return (
     <div className="flex flex-col gap-2.5">
       {oauthGoogle && (
@@ -203,6 +204,7 @@ function SocialAuthButtons({
       )}
     </div>
   );
+  /* eslint-enable no-restricted-syntax */
 }
 
 async function runEmailAuthRequest(
@@ -352,26 +354,30 @@ function EmailPasswordTab({
         previewLabel={authMsg.openLocalVerification}
         footer={
           <>
-            <button
+            <Button
               type="button"
+              variant="link"
+              size="inline"
               disabled={loading}
               onClick={() => void handleResendVerification()}
-              className="inline-block py-2 font-medium text-foreground underline underline-offset-4 disabled:opacity-50"
+              className="py-2 font-medium text-foreground"
             >
               {resent ? authMsg.resent : authMsg.resendEmail}
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              variant="text"
+              size="inline"
               onClick={() => {
                 setVerificationSentTo(null);
                 setVerificationPreview(null);
                 setFormError(null);
                 setMode("signin");
               }}
-              className="inline-block py-2 text-muted-foreground hover:text-foreground"
+              className="py-2 no-underline"
             >
               {authMsg.backToSignIn}
-            </button>
+            </Button>
           </>
         }
       />
@@ -417,30 +423,34 @@ function EmailPasswordTab({
         {mode === "signup" ? (
           <>
             {authMsg.alreadyHaveAccount}{" "}
-            <button
+            <Button
               type="button"
-              className="inline-block py-2 font-medium text-foreground underline underline-offset-4"
+              variant="link"
+              size="inline"
+              className="py-2 font-medium text-foreground"
               onClick={() => {
                 setFormError(null);
                 setMode("signin");
               }}
             >
               {authMsg.signInCta}
-            </button>
+            </Button>
           </>
         ) : (
           <>
             {authMsg.newToFridgeMatch}{" "}
-            <button
+            <Button
               type="button"
-              className="inline-block py-2 font-medium text-foreground underline underline-offset-4"
+              variant="link"
+              size="inline"
+              className="py-2 font-medium text-foreground"
               onClick={() => {
                 setFormError(null);
                 setMode("signup");
               }}
             >
               {authMsg.createFreeAccount}
-            </button>
+            </Button>
           </>
         )}
       </p>
@@ -515,17 +525,19 @@ function MagicLinkTab({
         previewUrl={magicLinkPreview}
         previewLabel={authMsg.openLocalMagicLink}
         footer={
-          <button
+          <Button
             type="button"
+            variant="text"
+            size="inline"
             onClick={() => {
               setSentTo(null);
               setMagicLinkPreview(null);
               setFormError(null);
             }}
-            className="inline-block py-2 text-muted-foreground hover:text-foreground"
+            className="py-2 no-underline"
           >
             {authMsg.useDifferentEmail}
-          </button>
+          </Button>
         }
       />
     );

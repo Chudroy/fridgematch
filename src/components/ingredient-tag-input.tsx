@@ -151,6 +151,7 @@ export function IngredientTagInput({
         </Chip>
       ))}
 
+      {/* eslint-disable-next-line no-restricted-syntax -- Inline cursor input embedded inside composite tag field */}
       <input
         ref={inputRef}
         id="pantry-ingredient-input"

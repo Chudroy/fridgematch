@@ -27,6 +27,7 @@ const config = {
           "^src/app/(?:layout|page|loading|error|not-found|global-error|template|default|opengraph-image|twitter-image|icon|robots|sitemap)\\.(?:ts|tsx)$",
           "^src/app/.+/route\\.ts$",
           "^src/app/globals\\.css$",
+          "^src/components/ui/index\\.ts$",
           "^src/proxy\\.ts$",
           "\\.(?:test|spec)\\.(?:ts|tsx)$",
           "(^|/)__tests__/",

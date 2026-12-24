@@ -99,14 +99,15 @@ function AccountMenuItem({
         : "text-foreground hover:bg-background";
 
   return (
-    <button
+    <Button
       type="button"
+      variant="ghost"
       onClick={onClick}
-      className={`flex min-h-10 w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] transition-colors ${toneClass}`}
+      className={`min-h-10 w-full justify-start gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] font-normal ${toneClass}`}
     >
       {icon}
       <span>{label}</span>
-    </button>
+    </Button>
   );
 }
 
@@ -292,14 +293,15 @@ export function AppHeader({
   return (
     <header className="mx-auto w-full max-w-6xl px-3 pt-2 pb-1 sm:px-8 md:py-0">
       <div className="flex h-12 items-center justify-between gap-1.5 md:h-16 md:gap-4">
-        <button
+        <Button
           type="button"
+          variant="text"
           onClick={onSelectHome}
-          className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap text-[15px] font-semibold tracking-tight text-foreground transition-opacity hover:opacity-75 sm:gap-2 sm:text-base"
+          className="min-h-11 gap-1.5 rounded-xl px-0 py-0 text-[15px] font-semibold tracking-tight text-foreground hover:opacity-75 sm:gap-2 sm:text-base"
         >
           <BrandLogo className="h-5.5 w-5.5 shrink-0 sm:h-6 sm:w-6" />
           <span>FridgeMatch</span>
-        </button>
+        </Button>
 
         <nav className="flex min-w-0 shrink-0 items-center gap-1.5 text-[13.5px] text-muted-foreground sm:gap-2.5">
           {user ? (

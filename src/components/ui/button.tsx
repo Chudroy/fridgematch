@@ -18,6 +18,7 @@ const buttonVariants = cva(
         destructive:
           "bg-terracotta-soft text-terracotta hover:bg-terracotta-soft/80",
         link: "text-foreground underline-offset-4 hover:underline",
+        text: "text-muted-foreground hover:text-foreground",
       },
       size: {
         default:
@@ -26,6 +27,8 @@ const buttonVariants = cva(
         sm: "min-h-11 gap-1.5 px-4 py-2 text-[13px] sm:min-h-0 sm:py-1.5 sm:text-xs",
         pill: "min-h-9 gap-1.5 px-2.5 py-1 text-[11.5px] sm:min-h-0 sm:px-3 sm:py-1.5 sm:text-xs",
         xs: "min-h-9 gap-1 px-3 py-1 text-[11px] sm:min-h-0",
+        text: "min-h-9 gap-1.5 rounded-md px-1.5 py-1 text-xs font-normal sm:min-h-0",
+        inline: "inline-block rounded-sm px-0 py-0 text-xs underline",
         icon: "h-8 w-8 md:h-7 md:w-7",
         "icon-lg": "h-11 w-11 sm:h-8 sm:w-8",
       },

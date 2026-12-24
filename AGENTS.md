@@ -13,6 +13,7 @@
 - **Next.js 16 proxy:** Edge/middleware logic lives in `src/proxy.ts` (not `middleware.ts`). Keep `/api/webhooks/stripe` and `/api/health` bypassed from `SITE_LOCK_PASSWORD` Basic Auth.
 - **Strict production CSP (`next.config.ts`):** Production forbids `'unsafe-eval'`. Keep `zod` and any JIT/`new Function` libraries strictly server-side (never runtime-import them from `src/components/`).
 - **Module boundaries:** Enforced by `.dependency-cruiser.mjs` (`pnpm deps:check`). `src/components/ui/**` are pure Base UI / shadcn primitives; client components may only use `type-only` imports from server modules.
+- **UI primitives & token guardrails:** Browse available primitives in `src/components/ui/index.ts`. ESLint `no-restricted-syntax` (`eslint.config.mjs`) forbids raw `<input>`, `<button>`, `<select>`, `<textarea>` and raw Tailwind palette/hex color classes outside `src/components/ui/**` — reuse primitives and Soft Ceramic semantic tokens (`card`, `background`, `foreground`, `muted-foreground`, `border`, `matcha`, `ochre`, `terracotta`).
 - **Bilingual copy (`en` + `es-ES`):** Keep `src/lib/i18n/dictionaries/en.json` and `es.json` keys in parity, and mirror localized API errors in `src/lib/i18n/api-messages.ts`. Use consistent `es-ES` vocabulary and informal `tú` (e.g., `nevera`, `patatas`, `zumo`).
 - **Search, credits & SSRF safety:**
   - `POST /api/search` hashes normalized input with a schema version (`src/lib/search/normalize.ts`) and only caches when `recipes.length > 0`.
