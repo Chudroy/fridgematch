@@ -14,8 +14,10 @@ import {
   MAX_PANTRY_INGREDIENTS,
   mergeIngredientTokens,
 } from "@/lib/ingredient-match";
+import { cn } from "cn";
 import { useLocale } from "@/components/locale-provider";
 import { Chip } from "@/components/ui/chip";
+import { inputFieldVariants } from "@/components/ui/input";
 
 export const MAX_INGREDIENTS = MAX_PANTRY_INGREDIENTS;
 export { mergeIngredientTokens };
@@ -122,7 +124,10 @@ export function IngredientTagInput({
   return (
     <label
       htmlFor="pantry-ingredient-input"
-      className="flex min-h-[48px] w-full cursor-text flex-wrap items-center gap-1.5 rounded-xl border border-transparent bg-background px-3 py-2 transition-colors focus-within:border-foreground/50 focus-within:bg-white"
+      className={cn(
+        inputFieldVariants({ focusMode: "within" }),
+        "flex min-h-[48px] cursor-text flex-wrap items-center gap-1.5 px-3 py-2"
+      )}
     >
       {ingredients.map((item) => (
         <Chip
