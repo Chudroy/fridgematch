@@ -1,29 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, Loader2 } from "lucide-react";
+import { Check, Loader2, RefreshCw, SlidersHorizontal } from "lucide-react";
+import { formatTemplate, type AppMessages } from "@/lib/i18n/messages";
 import type {
   RecipeResult,
   SavedRecipeRecord,
   SearchResponse,
 } from "@/lib/types";
+import { useLocale } from "@/components/locale-provider";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RecipeCard } from "@/components/recipe-card";
-
-const LOADING_STAGES = [
-  {
-    label: "Searching the web",
-    detail: "Scanning real recipe sites for your ingredients…",
-  },
-  {
-    label: "Reading recipes",
-    detail: "Extracting ingredient lists, ratings, and cook times…",
-  },
-  {
-    label: "Ranking matches",
-    detail: "Sorting by what you can cook with the fewest missing items…",
-  },
-] as const;
 
 export interface SearchErrorState {
   code?: string;
@@ -51,7 +38,13 @@ function getStagePillClass(done: boolean, active: boolean): string {
   return "bg-background text-muted-foreground";
 }
 
-function SearchLoadingState({ ingredients }: { ingredients: string[] }) {
+function SearchLoadingState({
+  ingredients,
+  resultsMessages,
+}: {
+  ingredients: string[];
+  resultsMessages: AppMessages["results"];
+}) {
   const [elapsedMs, setElapsedMs] = useState(0);
 
   useEffect(() => {
@@ -64,7 +57,7 @@ function SearchLoadingState({ ingredients }: { ingredients: string[] }) {
 
   const elapsedSeconds = elapsedMs / 1000;
   const stageIdx = getLoadingStageIndex(elapsedSeconds);
-  const currentStage = LOADING_STAGES[stageIdx];
+  const currentStage = resultsMessages.loadingStages[stageIdx];
   const displaySeconds = Math.floor(elapsedSeconds);
   const formattedTime = `0:${String(displaySeconds).padStart(2, "0")}`;
   const previewList = ingredients.slice(0, 4).join(", ");
@@ -84,11 +77,13 @@ function SearchLoadingState({ ingredients }: { ingredients: string[] }) {
             </span>
             <div>
               <h2 className="text-[15px] font-medium tracking-tight text-foreground">
-                {currentStage.label}
+                {resultsMessages.loadingTitle}
               </h2>
               <p className="mt-0.5 text-xs text-muted-foreground">
                 {stageIdx === 0 && previewList
-                  ? `Checking real recipes for ${previewList}${extraCount}…`
+                  ? formatTemplate(resultsMessages.checkingRecipesFor, {
+                      list: `${previewList}${extraCount}`,
+                    })
                   : currentStage.detail}
               </p>
             </div>
@@ -100,7 +95,7 @@ function SearchLoadingState({ ingredients }: { ingredients: string[] }) {
         </div>
 
         <ol className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-3.5 text-xs">
-          {LOADING_STAGES.map((stage, idx) => {
+          {resultsMessages.loadingStages.map((stage, idx) => {
             const done = idx < stageIdx;
             const active = idx === stageIdx;
             return (
@@ -148,12 +143,49 @@ function SearchLoadingState({ ingredients }: { ingredients: string[] }) {
   );
 }
 
+function StickyResubmitBar({
+  ingredientCount,
+  resultsMessages,
+  onResubmit,
+}: {
+  ingredientCount: number;
+  resultsMessages: AppMessages["results"];
+  onResubmit: () => void;
+}) {
+  return (
+    <div className="sticky top-3 z-20 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-foreground/15 bg-card/95 px-4 py-3 shadow-sm backdrop-blur-sm">
+      <div className="flex items-center gap-2 text-xs">
+        <span className="h-2 w-2 rounded-full bg-matcha" />
+        <span className="font-medium text-foreground">
+          {resultsMessages.pantryUpdatedBar}
+        </span>
+        <span className="text-muted-foreground">
+          ·{" "}
+          {formatTemplate(resultsMessages.pantryUpdatedSummary, {
+            count: ingredientCount,
+          })}
+        </span>
+      </div>
+      <button
+        type="button"
+        onClick={onResubmit}
+        className="inline-flex items-center gap-1.5 rounded-full bg-foreground px-4 py-1.5 text-xs font-medium text-card transition-opacity hover:opacity-85"
+      >
+        <RefreshCw className="h-3 w-3" />
+        <span>{resultsMessages.updateSearchCta}</span>
+      </button>
+    </div>
+  );
+}
+
 function SearchErrorBanner({
   searchError,
+  resultsMessages,
   onOpenAuth,
   onOpenUpgrade,
 }: {
   searchError: SearchErrorState;
+  resultsMessages: AppMessages["results"];
   onOpenAuth: () => void;
   onOpenUpgrade: () => void;
 }) {
@@ -166,7 +198,7 @@ function SearchErrorBanner({
           onClick={onOpenAuth}
           className="shrink-0 rounded-full bg-foreground px-4 py-1.5 text-xs font-medium text-card transition-opacity hover:opacity-85"
         >
-          Sign in (+5 free)
+          {resultsMessages.rateLimitCta}
         </button>
       )}
       {searchError.code === "INSUFFICIENT_CREDITS" && (
@@ -175,7 +207,7 @@ function SearchErrorBanner({
           onClick={onOpenUpgrade}
           className="shrink-0 rounded-full bg-foreground px-4 py-1.5 text-xs font-medium text-card transition-opacity hover:opacity-85"
         >
-          Top up credits
+          {resultsMessages.insufficientCreditsCta}
         </button>
       )}
     </div>
@@ -184,29 +216,33 @@ function SearchErrorBanner({
 
 function SavedRecipesSection({
   savedRecipes,
+  resultsMessages,
   onDeleteSaved,
   onBackToSearch,
 }: {
   savedRecipes: SavedRecipeRecord[];
+  resultsMessages: AppMessages["results"];
   onDeleteSaved: (id: string) => Promise<void>;
   onBackToSearch: () => void;
 }) {
   return (
     <section className="min-w-0 space-y-4">
       <div className="flex items-baseline justify-between px-1">
-        <h2 className="text-base font-medium tracking-tight">Saved recipes</h2>
+        <h2 className="text-base font-medium tracking-tight">
+          {resultsMessages.savedHeading}
+        </h2>
         <button
           type="button"
           onClick={onBackToSearch}
           className="text-xs text-muted-foreground transition-colors hover:text-foreground"
         >
-          Back to search
+          {resultsMessages.backToSearch}
         </button>
       </div>
 
       {savedRecipes.length === 0 ? (
         <div className="rounded-2xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">
-          No saved recipes yet. Bookmark any result to keep it here.
+          {resultsMessages.noSavedRecipes}
         </div>
       ) : (
         <div className="space-y-3">
@@ -232,16 +268,112 @@ function SavedRecipesSection({
   );
 }
 
+function SearchResultsList({
+  searchResponse,
+  activeIngredients,
+  hasUnsentChanges,
+  savedUrlSet,
+  savingUrls,
+  resultsMessages,
+  onToggleSave,
+  onToggleIngredient,
+  onResubmit,
+  onFocusPantry,
+}: {
+  searchResponse: SearchResponse;
+  activeIngredients: string[];
+  hasUnsentChanges: boolean;
+  savedUrlSet: Set<string>;
+  savingUrls: Set<string>;
+  resultsMessages: AppMessages["results"];
+  onToggleSave: (recipe: RecipeResult) => Promise<void>;
+  onToggleIngredient: (ingredient: string) => void;
+  onResubmit: () => void;
+  onFocusPantry: () => void;
+}) {
+  const recipeCount = searchResponse.recipes.length;
+  const countUnit =
+    recipeCount === 1
+      ? resultsMessages.recipeSingular
+      : resultsMessages.recipePlural;
+  const sortCaption = searchResponse.cacheHit
+    ? resultsMessages.cacheHitCaption
+    : resultsMessages.sortedByFewestMissing;
+  const showResubmitBar = hasUnsentChanges && activeIngredients.length > 0;
+
+  return (
+    <>
+      {showResubmitBar && (
+        <StickyResubmitBar
+          ingredientCount={activeIngredients.length}
+          resultsMessages={resultsMessages}
+          onResubmit={onResubmit}
+        />
+      )}
+
+      <div className="space-y-1 px-1">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-base font-medium tracking-tight">
+            {recipeCount} {countUnit} {resultsMessages.recipesYouCanCookSuffix}
+          </h2>
+          <div className="flex items-center gap-2">
+            <span className="font-mono text-[11.5px] text-muted-foreground">
+              {sortCaption}
+            </span>
+            <button
+              type="button"
+              onClick={onFocusPantry}
+              className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-1 text-[11.5px] font-medium text-foreground transition-colors hover:border-foreground/40 lg:hidden"
+            >
+              <SlidersHorizontal className="h-3 w-3" />
+              <span>{resultsMessages.editPantry}</span>
+            </button>
+          </div>
+        </div>
+        {recipeCount > 0 && (
+          <p className="text-xs text-muted-foreground">
+            {resultsMessages.ingredientTip}
+          </p>
+        )}
+      </div>
+
+      {recipeCount === 0 ? (
+        <div className="rounded-2xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">
+          {resultsMessages.noMatchingRecipes}
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {searchResponse.recipes.map((recipe) => (
+            <RecipeCard
+              key={recipe.url}
+              recipe={recipe}
+              isSaved={savedUrlSet.has(recipe.url)}
+              isSaving={savingUrls.has(recipe.url)}
+              activeIngredients={activeIngredients}
+              onToggleSave={onToggleSave}
+              onToggleIngredient={onToggleIngredient}
+            />
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
 export function ResultsColumn({
   view,
   searching,
   activeIngredients,
+  hasUnsentChanges,
   searchResponse,
   searchError,
   savedRecipes,
   savedUrlSet,
   savingUrls,
   onToggleSave,
+  onToggleIngredient,
+  onResubmit,
+  onFocusPantry,
   onDeleteSaved,
   onBackToSearch,
   onOpenAuth,
@@ -250,21 +382,29 @@ export function ResultsColumn({
   view: "search" | "saved";
   searching: boolean;
   activeIngredients: string[];
+  hasUnsentChanges: boolean;
   searchResponse: SearchResponse | null;
   searchError: SearchErrorState | null;
   savedRecipes: SavedRecipeRecord[];
   savedUrlSet: Set<string>;
   savingUrls: Set<string>;
   onToggleSave: (recipe: RecipeResult) => Promise<void>;
+  onToggleIngredient: (ingredient: string) => void;
+  onResubmit: () => void;
+  onFocusPantry: () => void;
   onDeleteSaved: (id: string) => Promise<void>;
   onBackToSearch: () => void;
   onOpenAuth: () => void;
   onOpenUpgrade: () => void;
 }) {
+  const { messages } = useLocale();
+  const resMsg = messages.results;
+
   if (view === "saved") {
     return (
       <SavedRecipesSection
         savedRecipes={savedRecipes}
+        resultsMessages={resMsg}
         onDeleteSaved={onDeleteSaved}
         onBackToSearch={onBackToSearch}
       />
@@ -276,47 +416,32 @@ export function ResultsColumn({
       {searchError && (
         <SearchErrorBanner
           searchError={searchError}
+          resultsMessages={resMsg}
           onOpenAuth={onOpenAuth}
           onOpenUpgrade={onOpenUpgrade}
         />
       )}
 
-      {searching && <SearchLoadingState ingredients={activeIngredients} />}
+      {searching && (
+        <SearchLoadingState
+          ingredients={activeIngredients}
+          resultsMessages={resMsg}
+        />
+      )}
 
       {!searching && searchResponse && (
-        <>
-          <div className="flex flex-wrap items-baseline justify-between gap-2 px-1">
-            <h2 className="text-base font-medium tracking-tight">
-              {searchResponse.recipes.length}{" "}
-              {searchResponse.recipes.length === 1 ? "recipe" : "recipes"} you
-              can cook
-            </h2>
-            <span className="font-mono text-[11.5px] text-muted-foreground">
-              {searchResponse.cacheHit
-                ? "Instant match · free repeat"
-                : "Sorted by fewest missing"}
-            </span>
-          </div>
-
-          {searchResponse.recipes.length === 0 ? (
-            <div className="rounded-2xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">
-              No matching recipes found for that exact combination. Try removing
-              a dietary filter or adding a staple ingredient.
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {searchResponse.recipes.map((recipe) => (
-                <RecipeCard
-                  key={recipe.url}
-                  recipe={recipe}
-                  isSaved={savedUrlSet.has(recipe.url)}
-                  isSaving={savingUrls.has(recipe.url)}
-                  onToggleSave={onToggleSave}
-                />
-              ))}
-            </div>
-          )}
-        </>
+        <SearchResultsList
+          searchResponse={searchResponse}
+          activeIngredients={activeIngredients}
+          hasUnsentChanges={hasUnsentChanges}
+          savedUrlSet={savedUrlSet}
+          savingUrls={savingUrls}
+          resultsMessages={resMsg}
+          onToggleSave={onToggleSave}
+          onToggleIngredient={onToggleIngredient}
+          onResubmit={onResubmit}
+          onFocusPantry={onFocusPantry}
+        />
       )}
     </section>
   );

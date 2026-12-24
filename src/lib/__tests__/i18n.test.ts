@@ -1,0 +1,238 @@
+import { describe, expect, it, vi } from "vitest";
+import { ZodError } from "zod";
+import {
+  extractCookieValue,
+  getLocaleFromHeaders,
+  normalizeLocale,
+  resolveLocaleFromAcceptLanguage,
+  resolveRequestLocale,
+  toHtmlLang,
+  toOpenGraphLocale,
+} from "@/lib/i18n/locale";
+import { formatTemplate, getMessages } from "@/lib/i18n/messages";
+import { getApiMessages } from "@/lib/i18n/api-messages";
+import {
+  handleApiError,
+  PaymentRequiredError,
+  RateLimitError,
+  UpstreamServiceError,
+} from "@/lib/errors";
+import { searchRequestSchema } from "@/lib/types";
+import { normalizeSearchInput } from "@/lib/search/normalize";
+import {
+  formatIsoDuration,
+  formatStructuredRecipeSnippet,
+} from "@/lib/search/recipe-jsonld";
+import {
+  extractRecipeExcerpt,
+  searchWebRecipes,
+} from "@/lib/search/web-search";
+import { extractAndRankRecipes } from "@/lib/search/extract-recipes";
+
+vi.mock("next/headers", () => ({
+  cookies: vi.fn(async () => ({
+    get: (name: string) =>
+      name === "fm_locale" ? { value: "es" } : undefined,
+  })),
+  headers: vi.fn(async () => new Headers({ "accept-language": "en-US,en;q=0.9" })),
+}));
+
+import { getServerLocale } from "@/lib/i18n/server";
+
+describe("i18n locale resolution", () => {
+  it("normalizes locale tags and parses Accept-Language quality weights", () => {
+    expect(normalizeLocale("es-ES")).toBe("es");
+    expect(normalizeLocale("es")).toBe("es");
+    expect(normalizeLocale("en-GB")).toBe("en");
+    expect(normalizeLocale("fr-FR")).toBeNull();
+    expect(normalizeLocale(null)).toBeNull();
+
+    expect(
+      resolveLocaleFromAcceptLanguage("fr-FR,fr;q=0.9,es-ES;q=0.8,en;q=0.7")
+    ).toBe("es");
+    expect(
+      resolveLocaleFromAcceptLanguage("es-ES;q=0.5,en-US;q=0.9")
+    ).toBe("en");
+    expect(resolveLocaleFromAcceptLanguage("de-DE,fr;q=0.8")).toBe("en");
+    expect(resolveLocaleFromAcceptLanguage(null)).toBe("en");
+
+    expect(resolveRequestLocale("es", "en-US")).toBe("es");
+    expect(resolveRequestLocale(null, "es-ES,es;q=0.9")).toBe("es");
+
+    expect(toHtmlLang("es")).toBe("es-ES");
+    expect(toHtmlLang("en")).toBe("en");
+    expect(toOpenGraphLocale("es")).toBe("es_ES");
+    expect(toOpenGraphLocale("en")).toBe("en_US");
+  });
+
+  it("extracts cookie values and resolves locale from Headers and server helpers", async () => {
+    expect(extractCookieValue("foo=1; fm_locale=es; bar=2", "fm_locale")).toBe(
+      "es"
+    );
+    expect(extractCookieValue("foo=1", "fm_locale")).toBeNull();
+    expect(extractCookieValue(null, "fm_locale")).toBeNull();
+
+    const headersFromCookie = new Headers({
+      cookie: "fm_locale=es",
+      "accept-language": "en-US",
+    });
+    expect(getLocaleFromHeaders(headersFromCookie)).toBe("es");
+
+    const headersFromAccept = new Headers({
+      "accept-language": "es-ES,es;q=0.9",
+    });
+    expect(getLocaleFromHeaders(headersFromAccept)).toBe("es");
+
+    expect(await getServerLocale()).toBe("es");
+  });
+});
+
+describe("Iberian Spanish dictionaries and API messages", () => {
+  it("uses Peninsular Spanish vocabulary and formats templates cleanly", () => {
+    const en = getMessages("en");
+    const es = getMessages("es");
+
+    expect(en.pantry.headingIdle).toContain("fridge");
+    expect(es.pantry.headingIdle).toContain("nevera");
+    expect(es.quickStaples).toContain("patatas");
+    expect(es.quickStaples).toContain("champiñones");
+    expect(es.quickStaples).not.toContain("papas");
+
+    expect(
+      formatTemplate(es.recipeCard.matchMissingMany, { percent: 80, count: 2 })
+    ).toBe("80% coincidencia · faltan 2");
+
+    const enApi = getApiMessages("en");
+    const esApi = getApiMessages("es");
+    expect(enApi.savedRecipeCapReached(200)).toContain("200");
+    expect(esApi.savedRecipeCapReached(200)).toContain("200");
+    expect(enApi.packName(true, 10)).toContain("Demo");
+    expect(enApi.packName(false, 50)).toContain("50");
+    expect(esApi.packName(true, 10)).toContain("10 créditos");
+    expect(esApi.packName(false, 50)).toContain("50 créditos");
+    expect(enApi.packDescription(true, 10)).toContain("10");
+    expect(enApi.packDescription(false, 50)).toContain("50");
+    expect(esApi.packDescription(true, 10)).toContain("10 búsquedas");
+    expect(esApi.packDescription(false, 50)).toContain("50 búsquedas");
+    expect(enApi.authEmails.verifyText("https://x.test")).toContain("https://x.test");
+    expect(enApi.authEmails.verifyHtml("https://x.test")).toContain("https://x.test");
+    expect(enApi.authEmails.magicText("https://x.test")).toContain("https://x.test");
+    expect(enApi.authEmails.magicHtml("https://x.test")).toContain("https://x.test");
+    expect(esApi.authEmails.verifyText("https://x.test")).toContain("Verifica");
+    expect(esApi.authEmails.verifyHtml("https://x.test")).toContain("FridgeMatch");
+    expect(esApi.authEmails.magicText("https://x.test")).toContain("Inicia sesión");
+    expect(esApi.authEmails.magicHtml("https://x.test")).toContain("FridgeMatch");
+  });
+
+  it("localizes API errors in Spanish while preserving error codes", async () => {
+    const zodErr = new ZodError([
+      {
+        code: "custom",
+        path: ["ingredients"],
+        message: "Enter at least 1 ingredient from your fridge.",
+      },
+    ]);
+    const zodRes = handleApiError(zodErr, {}, "es");
+    const zodBody = await zodRes.json();
+    expect(zodRes.status).toBe(400);
+    expect(zodBody.error.code).toBe("VALIDATION_ERROR");
+    expect(zodBody.error.message).toContain("nevera");
+
+    const payRes = handleApiError(new PaymentRequiredError(), {}, "es");
+    const payBody = await payRes.json();
+    expect(payRes.status).toBe(402);
+    expect(payBody.error.message).toContain("créditos");
+
+    const upRes = handleApiError(new UpstreamServiceError("Tavily"), {}, "es");
+    const upBody = await upRes.json();
+    expect(upRes.status).toBe(502);
+    expect(upBody.error.message).toContain("Tavily");
+
+    const rateRes = handleApiError(
+      new RateLimitError(new Date(Date.now() + 60_000), 3, "es"),
+      {},
+      "es"
+    );
+    const rateBody = await rateRes.json();
+    expect(rateRes.status).toBe(429);
+    expect(rateBody.error.message).toContain("búsquedas");
+
+    const unknownRes = handleApiError(new Error("boom"), {}, "es");
+    const unknownBody = await unknownRes.json();
+    expect(unknownRes.status).toBe(500);
+    expect(unknownBody.error.message).toContain("inesperado");
+  });
+});
+
+describe("Spanish search, Unicode ingredients, JSON-LD, and mock catalog", () => {
+  it("accepts Spanish accented ingredients and partitions cache keys by locale", () => {
+    const parsed = searchRequestSchema.parse({
+      ingredients: ["calabacín", "champiñones", "piñón", "judías verdes"],
+      dietaryFilters: ["Vegan"],
+      locale: "es",
+    });
+    expect(parsed.locale).toBe("es");
+
+    const enKey = normalizeSearchInput(["tomates", "ajo"], [], "en").cacheKey;
+    const esKey = normalizeSearchInput(["tomates", "ajo"], [], "es").cacheKey;
+    expect(enKey).not.toBe(esKey);
+  });
+
+  it("formats JSON-LD durations and snippets in Spanish", () => {
+    expect(formatIsoDuration("PT1H15M", "es")).toBe("1 h 15 min");
+    expect(formatIsoDuration("PT2H", "es")).toBe("2 h");
+    expect(formatIsoDuration("PT25M", "es")).toBe("25 min");
+    expect(formatIsoDuration("PT0M", "es")).toBeNull();
+
+    const snippet = formatStructuredRecipeSnippet(
+      {
+        ingredients: ["2 patatas", "1 calabacín"],
+        rating: 4.8,
+        reviewCount: 95,
+        cookTime: "25 min",
+      },
+      "Fallback",
+      "es"
+    );
+    expect(snippet).toContain("Valoración: 4.8/5 (95 reseñas)");
+    expect(snippet).toContain("Tiempo de cocción: 25 min");
+    expect(snippet).toContain("Ingredientes:");
+  });
+
+  it("extracts Spanish recipe sections and searches the Iberian mock catalog", async () => {
+    const spanishPage = [
+      "Introducción larga del blog culinario. ".repeat(30),
+      "## Ingredientes",
+      "- 2 cucharadas de aceite de oliva",
+      "- 500 gramos de patatas nuevas",
+      "- 3 dientes de ajo",
+    ].join("\n");
+    const excerpt = extractRecipeExcerpt(spanishPage, "Resumen breve");
+    expect(excerpt).toContain("patatas nuevas");
+    expect(excerpt).toContain("dientes de ajo");
+
+    const catalogRes = await searchWebRecipes(
+      ["garbanzos", "espinacas", "tomates"],
+      ["Vegan"],
+      "es"
+    );
+    expect(catalogRes.provider).toBe("mock");
+    expect(catalogRes.results[0].title).toMatch(/garbanzos/i);
+
+    const fallbackRes = await searchWebRecipes(
+      ["chirimoya", "caqui"],
+      [],
+      "es"
+    );
+    expect(fallbackRes.results[0].title).toContain("Salteado rápido");
+    expect(fallbackRes.results[1].title).toContain("Bandeja al horno");
+
+    const extracted = await extractAndRankRecipes(
+      ["garbanzos", "espinacas"],
+      [],
+      catalogRes.results,
+      "es"
+    );
+    expect(extracted.recipes[0].cookTime).toMatch(/min$/);
+  });
+});

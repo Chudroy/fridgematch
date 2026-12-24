@@ -243,4 +243,42 @@ describe("POST /api/search integration", () => {
       (serviceModes as { search: typeof originalMode }).search = originalMode;
     }
   });
+
+  it("supports Iberian Spanish search requests with accented ingredients and localized errors", async () => {
+    const blockedDiet = await postSearch(
+      new Request("http://localhost:3000/api/search", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "accept-language": "es-ES,es;q=0.9",
+          "x-forwarded-for": "198.51.100.188",
+        },
+        body: JSON.stringify({
+          ingredients: ["patatas", "calabacín"],
+          dietaryFilters: ["Vegan"],
+        }),
+      })
+    );
+    const blockedBody = await blockedDiet.json();
+    expect(blockedDiet.status).toBe(401);
+    expect(blockedBody.error.message).toContain("filtros de dieta");
+
+    const okEs = await postSearch(
+      new Request("http://localhost:3000/api/search", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-forwarded-for": "198.51.100.189",
+        },
+        body: JSON.stringify({
+          ingredients: ["garbanzos", "espinacas", "tomates", "ajo"],
+          locale: "es",
+        }),
+      })
+    );
+    const okBody = await okEs.json();
+    expect(okEs.status).toBe(200);
+    expect(okBody.recipes.length).toBeGreaterThan(0);
+    expect(okBody.recipes[0].title).toMatch(/garbanzos/i);
+  });
 });

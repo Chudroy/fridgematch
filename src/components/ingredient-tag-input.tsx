@@ -7,6 +7,8 @@ import {
   type KeyboardEvent,
 } from "react";
 import { X } from "lucide-react";
+import type { AppMessages } from "@/lib/i18n/messages";
+import { useLocale } from "@/components/locale-provider";
 
 export const MAX_INGREDIENTS = 15;
 
@@ -48,14 +50,17 @@ interface IngredientTagInputProps {
   onSubmitShortcut?: () => void;
 }
 
-function getPlaceholder(count: number): string {
+function getPlaceholder(
+  count: number,
+  pantryMessages: AppMessages["pantry"]
+): string {
   if (count === 0) {
-    return "Add an ingredient (Enter or comma)…";
+    return pantryMessages.placeholderEmpty;
   }
   if (count >= MAX_INGREDIENTS) {
-    return "Max 15 ingredients reached";
+    return pantryMessages.placeholderMax;
   }
-  return "Add another…";
+  return pantryMessages.placeholderMore;
 }
 
 export function IngredientTagInput({
@@ -66,6 +71,7 @@ export function IngredientTagInput({
   disabled = false,
   onSubmitShortcut,
 }: IngredientTagInputProps) {
+  const { messages } = useLocale();
   const inputRef = useRef<HTMLInputElement>(null);
 
   const commitDraft = useCallback(
@@ -136,7 +142,7 @@ export function IngredientTagInput({
               e.stopPropagation();
               removeIngredient(item);
             }}
-            aria-label={`Remove ${item}`}
+            aria-label={`${messages.pantry.removeIngredientPrefix} ${item}`}
             className="text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50"
           >
             <X className="h-3 w-3" />
@@ -158,9 +164,9 @@ export function IngredientTagInput({
             commitDraft(draft);
           }
         }}
-        placeholder={getPlaceholder(ingredients.length)}
+        placeholder={getPlaceholder(ingredients.length, messages.pantry)}
         className="min-w-[140px] flex-1 bg-transparent py-0.5 text-sm text-foreground outline-none placeholder:text-muted-foreground/80 disabled:cursor-not-allowed"
-        aria-label="Add fridge ingredients"
+        aria-label={messages.pantry.inputAriaLabel}
       />
 
       {ingredients.length >= 10 && (

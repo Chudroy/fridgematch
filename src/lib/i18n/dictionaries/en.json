@@ -1,0 +1,246 @@
+{
+  "meta": {
+    "title": "FridgeMatch — Cook with what you have",
+    "description": "Enter what is already in your fridge to find real recipes from across the web, ranked by what you have on hand."
+  },
+  "dietaryLabels": {
+    "Vegan": "Vegan",
+    "Vegetarian": "Vegetarian",
+    "Gluten-Free": "Gluten-Free",
+    "Dairy-Free": "Dairy-Free",
+    "Low-FODMAP": "Low-FODMAP",
+    "Keto": "Keto",
+    "High-Protein": "High-Protein"
+  },
+  "dietaryQueryTerms": {
+    "Vegan": "Vegan",
+    "Vegetarian": "Vegetarian",
+    "Gluten-Free": "Gluten-Free",
+    "Dairy-Free": "Dairy-Free",
+    "Low-FODMAP": "Low-FODMAP",
+    "Keto": "Keto",
+    "High-Protein": "High-Protein"
+  },
+  "quickStaples": [
+    "spinach",
+    "chickpeas",
+    "tomatoes",
+    "garlic",
+    "olive oil",
+    "chicken",
+    "broccoli",
+    "potatoes",
+    "eggs",
+    "mushrooms",
+    "parmesan",
+    "butter"
+  ],
+  "sampleFridges": [
+    {
+      "label": "spinach, chickpeas & tomatoes",
+      "ingredients": ["spinach", "chickpeas", "tomatoes", "garlic", "olive oil"]
+    },
+    {
+      "label": "chicken, broccoli & potatoes",
+      "ingredients": ["chicken", "broccoli", "potatoes", "garlic", "olive oil"]
+    }
+  ],
+  "header": {
+    "saved": "Saved",
+    "savedWithCount": "Saved ({count})",
+    "creditSingular": "credit",
+    "creditPlural": "credits",
+    "signOut": "Sign out",
+    "signIn": "Sign in",
+    "howItWorks": "How FridgeMatch works",
+    "languageLabel": "Switch language"
+  },
+  "footer": {
+    "tagline": "FridgeMatch · Reverse recipe search",
+    "builtBy": "Built by Nicolás Garitagoitia"
+  },
+  "pantry": {
+    "eyebrow": "Reverse recipe search",
+    "headingIdle": "What’s in your fridge?",
+    "headingSplit": "Your pantry",
+    "clear": "Clear",
+    "subtitle": "List what you already have — we search real recipe sites and rank dishes by the fewest missing ingredients.",
+    "quickAdd": "Quick add",
+    "dietary": "Dietary",
+    "freeAccount": "Free account",
+    "trySample": "Try a sample fridge:",
+    "submitSearching": "Searching…",
+    "submitUpdate": "Update recipes",
+    "submitFind": "Find recipes",
+    "zeroCreditsCta": "0 credits left · Top up",
+    "creditsLeftSingular": "1 credit left · repeat searches free",
+    "creditsLeftPlural": "{count} credits left · repeat searches free",
+    "dailyLimitReachedCta": "Daily limit reached · Sign in for 5 free",
+    "freeSearchLeftSingular": "1 free search left today",
+    "freeSearchLeftPlural": "{count} free searches left today",
+    "placeholderEmpty": "Add an ingredient (Enter or comma)…",
+    "placeholderMax": "Max 15 ingredients reached",
+    "placeholderMore": "Add another…",
+    "inputAriaLabel": "Add fridge ingredients",
+    "removeIngredientPrefix": "Remove"
+  },
+  "results": {
+    "loadingTitle": "Finding your best matches",
+    "loadingStages": [
+      {
+        "label": "Searching the web",
+        "detail": "Scanning real recipe sites for your ingredients…"
+      },
+      {
+        "label": "Reading recipes",
+        "detail": "Extracting ingredient lists, ratings, and cook times…"
+      },
+      {
+        "label": "Ranking matches",
+        "detail": "Sorting by what you can cook with the fewest missing items…"
+      }
+    ],
+    "checkingRecipesFor": "Checking real recipes for {list}…",
+    "rateLimitCta": "Sign in (+5 free)",
+    "insufficientCreditsCta": "Top up credits",
+    "savedHeading": "Saved recipes",
+    "backToSearch": "Back to search",
+    "noSavedRecipes": "No saved recipes yet. Bookmark any result to keep it here.",
+    "recipeSingular": "recipe",
+    "recipePlural": "recipes",
+    "recipesYouCanCookSuffix": "you can cook",
+    "cacheHitCaption": "Instant match · free repeat",
+    "sortedByFewestMissing": "Sorted by fewest missing",
+    "noMatchingRecipes": "No matching recipes found for that exact combination. Try removing a dietary filter or adding a staple ingredient.",
+    "ingredientTip": "Tap any ingredient chip to add or remove it from your fridge.",
+    "editPantry": "Edit pantry",
+    "pantryUpdatedBar": "Fridge updated",
+    "pantryUpdatedSummary": "{count} ingredients ready",
+    "updateSearchCta": "Update recipes"
+  },
+  "recipeCard": {
+    "readyToCook": "Ready to cook · 100%",
+    "matchMissingOne": "{percent}% match · missing 1",
+    "matchMissingMany": "{percent}% match · missing {count}",
+    "save": "Save",
+    "saved": "Saved",
+    "saveAria": "Save recipe",
+    "removeSavedAria": "Remove from saved recipes",
+    "addToFridgeAria": "Add {item} to your fridge",
+    "removeFromFridgeAria": "Remove {item} from your fridge"
+  },
+  "intro": {
+    "eyebrow": "How FridgeMatch works",
+    "title": "Turn leftover ingredients into real recipes.",
+    "description": "Tell us what’s sitting in your fridge and we’ll find real recipes from across the web, ranked by what you already have.",
+    "yourFridge": "Your fridge",
+    "previewIngredients": ["spinach", "chickpeas", "tomatoes"],
+    "previewArrow": "Ranked from real recipe sites",
+    "previewBadge": "83% match · missing 1",
+    "previewDomain": "smittenkitchen.com",
+    "previewTitle": "Crisp Chickpeas with Wilted Spinach & Tomatoes",
+    "previewMissing": "+ lemon",
+    "steps": [
+      {
+        "num": "01",
+        "title": "Add what you have",
+        "detail": "Type ingredients or tap quick staples in your pantry."
+      },
+      {
+        "num": "02",
+        "title": "Real web recipes only",
+        "detail": "Verified links, ratings, and cook times — never invented AI recipes."
+      },
+      {
+        "num": "03",
+        "title": "Ranked by fewest missing",
+        "detail": "See at a glance what you can cook tonight and what’s missing."
+      }
+    ],
+    "trySampleCta": "Try a sample fridge",
+    "startOwnCta": "Use my own fridge",
+    "footnote": "3 free searches/day without an account · Sign in free for 5 credits, dietary filters & saved recipes."
+  },
+  "auth": {
+    "title": "Sign in to FridgeMatch",
+    "descriptionPrefix": "Start with",
+    "descriptionHighlight": "5 free searches",
+    "descriptionSuffix": ", dietary filters, and saved recipes.",
+    "continueWithGoogle": "Continue with Google",
+    "continueWithGithub": "Continue with GitHub",
+    "dividerOr": "or",
+    "tabEmailPassword": "Email & Password",
+    "tabMagicLink": "Magic Link",
+    "namePlaceholder": "Your name",
+    "emailPlaceholder": "chef@example.com",
+    "passwordPlaceholder": "Password (min 8 characters)",
+    "pleaseWait": "Please wait…",
+    "createAccountCta": "Create account (+5 free credits)",
+    "signInCta": "Sign in",
+    "alreadyHaveAccount": "Already have an account?",
+    "newToFridgeMatch": "New to FridgeMatch?",
+    "createFreeAccount": "Create free account",
+    "checkInboxTitle": "Check your inbox",
+    "verificationSentPrefix": "We sent a verification link to",
+    "verificationSentSuffix": "Click the link to verify your email and unlock your 5 free searches.",
+    "openLocalVerification": "Open local verification link",
+    "resendEmail": "Resend email",
+    "resent": "Resent ✓",
+    "backToSignIn": "Back to sign in",
+    "sending": "Sending…",
+    "sendMagicLinkCta": "Send magic sign-in link",
+    "magicSentPrefix": "We sent a one-click sign-in link to",
+    "openLocalMagicLink": "Open local magic sign-in link",
+    "useDifferentEmail": "Use a different email",
+    "errors": {
+      "createAccountFailed": "Could not create account.",
+      "invalidCredentials": "Invalid email or password.",
+      "authRequestFailed": "Authentication request failed. Please try again.",
+      "resendFailed": "Could not resend verification email.",
+      "magicLinkFailed": "Could not send magic link.",
+      "socialFailedPrefix": "Could not start sign-in with",
+      "userAlreadyExists": "An account with this email already exists.",
+      "passwordTooShort": "Password must be at least 8 characters.",
+      "passwordTooLong": "Password exceeds the maximum length.",
+      "invalidEmail": "Please enter a valid email address.",
+      "tooManyRequests": "Too many attempts. Please wait a moment and try again."
+    }
+  },
+  "upgrade": {
+    "badge": "Chef Pack",
+    "modeTest": "Test mode",
+    "modeLocalMock": "Local mock",
+    "titleTemplate": "{credits} recipe searches for $5",
+    "descriptionPrefix": "You",
+    "descriptionVerbSingular": "have",
+    "descriptionVerbPlural": "have",
+    "descriptionSuffix": "remaining. Each new search uses 1 credit; repeat searches stay free.",
+    "bulletLiveSearches": "{credits} live recipe searches across the web",
+    "bulletFreeRepeats": "Repeat searches stay free for 7 days",
+    "bulletDemoCap": "One-time demo top-up per account (no real charge)",
+    "bulletNeverExpire": "One-time top-up — credits never expire",
+    "demoAlreadyClaimedNotice": "This account has already completed its one-time Stripe Test Mode top-up (+{credits} credits). Cached repeat searches remain free to use anytime.",
+    "testCardTitle": "Test card details",
+    "copy": "Copy",
+    "copied": "Copied",
+    "cardLabel": "Card:",
+    "expLabel": "Exp:",
+    "cvcLabel": "CVC:",
+    "zipLabel": "ZIP:",
+    "ctaBlocked": "Demo top-up already claimed",
+    "ctaOpening": "Opening checkout…",
+    "ctaStripe": "Continue to Stripe ($5)",
+    "ctaMockTemplate": "Simulate $5 Top-Up (+{credits} Credits)",
+    "stripeSecurityNote": "Secure one-time checkout via Stripe",
+    "checkoutStartFailed": "Could not start checkout.",
+    "checkoutNetworkError": "Network error while starting checkout. Please try again."
+  },
+  "toasts": {
+    "creditsAdded": "Search credits added to your account.",
+    "removeRecipeFailed": "Could not remove recipe.",
+    "saveRecipeFailed": "Could not save recipe.",
+    "networkError": "Network error.",
+    "searchNetworkError": "Network error. Please try again.",
+    "searchFailed": "Search failed."
+  }
+}

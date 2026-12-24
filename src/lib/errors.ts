@@ -1,6 +1,8 @@
 import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
+import type { Locale } from "@/lib/i18n/locale";
+import { getApiMessages } from "@/lib/i18n/api-messages";
 import { logger } from "@/lib/logger";
 
 export class AppError extends Error {
@@ -57,10 +59,10 @@ export class ConflictError extends AppError {
 export class RateLimitError extends AppError {
   public readonly resetAt: string;
 
-  constructor(resetAt: Date, limit: number) {
+  constructor(resetAt: Date, limit: number, locale: Locale = "en") {
     const iso = resetAt.toISOString();
     super(
-      `Anonymous search limit reached (${limit} searches per 24 hours). Sign in for 5 free credits or try again later.`,
+      getApiMessages(locale).rateLimitExceeded(limit),
       429,
       "RATE_LIMIT_EXCEEDED",
       { resetAt: iso, limit }
@@ -80,13 +82,64 @@ export class UpstreamServiceError extends AppError {
   }
 }
 
-export function handleApiError(err: unknown, context?: Record<string, unknown>) {
+const ES_ZOD_TRANSLATIONS: Record<string, string> = {
+  "Ingredient cannot be empty.": "El ingrediente no puede estar vacío.",
+  "Each ingredient must be 40 characters or fewer.":
+    "Cada ingrediente debe tener 40 caracteres o menos.",
+  "Ingredients may only contain letters, numbers, spaces, commas, apostrophes, and hyphens.":
+    "Los ingredientes solo pueden contener letras, números, espacios, comas, apóstrofos y guiones.",
+  "Enter at least 1 ingredient from your fridge.":
+    "Introduce al menos 1 ingrediente de tu nevera.",
+  "You can search with up to 15 ingredients at a time.":
+    "Puedes buscar con hasta 15 ingredientes a la vez.",
+  "Valid recipe URL is required.": "Se requiere una URL de receta válida.",
+  "Recipe URL must use http or https.":
+    "La URL de la receta debe usar http o https.",
+};
+
+function localizeValidationMessage(
+  rawMessage: string | undefined,
+  locale: Locale
+): string {
+  const apiMsg = getApiMessages(locale);
+  if (!rawMessage) {
+    return apiMsg.invalidPayload;
+  }
+  if (locale === "es") {
+    return ES_ZOD_TRANSLATIONS[rawMessage] ?? apiMsg.invalidPayload;
+  }
+  return rawMessage;
+}
+
+function localizeAppErrorMessage(err: AppError, locale: Locale): string {
+  if (locale !== "es") {
+    return err.message;
+  }
+  const apiMsg = getApiMessages(locale);
+  if (err instanceof PaymentRequiredError) {
+    return apiMsg.insufficientCredits;
+  }
+  if (err instanceof UpstreamServiceError) {
+    const service =
+      typeof err.details?.service === "string"
+        ? err.details.service
+        : "externo";
+    return apiMsg.upstreamUnavailable(service);
+  }
+  return err.message;
+}
+
+export function handleApiError(
+  err: unknown,
+  context?: Record<string, unknown>,
+  locale: Locale = "en"
+) {
   const requestId = crypto.randomUUID();
 
   if (err instanceof ZodError) {
     const fieldErrors = err.issues.map((issue) => ({
       path: issue.path.join("."),
-      message: issue.message,
+      message: localizeValidationMessage(issue.message, locale),
     }));
 
     logger.warn({ requestId, fieldErrors, ...context }, "Request validation failed");
@@ -95,7 +148,8 @@ export function handleApiError(err: unknown, context?: Record<string, unknown>) 
       {
         error: {
           code: "VALIDATION_ERROR",
-          message: fieldErrors[0]?.message ?? "Invalid request payload.",
+          message:
+            fieldErrors[0]?.message ?? getApiMessages(locale).invalidPayload,
           details: { fields: fieldErrors },
           requestId,
         },
@@ -132,6 +186,7 @@ export function handleApiError(err: unknown, context?: Record<string, unknown>) 
   }
 
   if (err instanceof AppError) {
+    const localizedMessage = localizeAppErrorMessage(err, locale);
     logger.warn(
       { requestId, code: err.code, statusCode: err.statusCode, ...context },
       err.message
@@ -141,7 +196,7 @@ export function handleApiError(err: unknown, context?: Record<string, unknown>) 
       {
         error: {
           code: err.code,
-          message: err.message,
+          message: localizedMessage,
           ...(err.details ? { details: err.details } : {}),
           requestId,
         },
@@ -156,7 +211,7 @@ export function handleApiError(err: unknown, context?: Record<string, unknown>) 
     {
       error: {
         code: "INTERNAL_ERROR",
-        message: "An unexpected server error occurred. Please try again.",
+        message: getApiMessages(locale).unexpectedError,
         requestId,
       },
     },

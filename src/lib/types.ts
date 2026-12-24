@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { DIETARY_FILTERS, type DietaryFilter } from "@/lib/dietary";
+import { SUPPORTED_LOCALES } from "@/lib/i18n/locale";
 
 export { DIETARY_FILTERS, type DietaryFilter };
 
@@ -48,13 +49,14 @@ export const searchRequestSchema = z.object({
         .min(1, "Ingredient cannot be empty.")
         .max(40, "Each ingredient must be 40 characters or fewer.")
         .regex(
-          /^[a-zA-Z0-9\s,'-]+$/,
+          /^[\p{L}\p{N}\s,'-]+$/u,
           "Ingredients may only contain letters, numbers, spaces, commas, apostrophes, and hyphens."
         )
     )
     .min(1, "Enter at least 1 ingredient from your fridge.")
     .max(15, "You can search with up to 15 ingredients at a time."),
   dietaryFilters: z.array(dietaryFilterSchema).max(5).default([]),
+  locale: z.enum(SUPPORTED_LOCALES).optional(),
 });
 
 export type SearchRequest = z.infer<typeof searchRequestSchema>;

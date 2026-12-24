@@ -1,25 +1,22 @@
 import crypto from "crypto";
+import type { Locale } from "@/lib/i18n/locale";
 import type { DietaryFilter } from "@/lib/types";
 
 export interface NormalizedQuery {
   ingredients: string[];
   dietaryFilters: DietaryFilter[];
+  locale: Locale;
   cacheKey: string;
 }
 
 /**
- * Normalizes fridge ingredients and dietary filters into a deterministic,
- * order-independent SHA-256 cache key.
- *
- * Rules:
- * - Lowercase & trim each ingredient
- * - Collapse consecutive internal whitespace to a single space
- * - Deduplicate & sort alphabetically
- * - Deduplicate & sort dietary filters alphabetically
+ * Normalizes fridge ingredients, dietary filters, and search locale into a
+ * deterministic, order-independent SHA-256 cache key.
  */
 export function normalizeSearchInput(
   rawIngredients: string[],
-  rawDietaryFilters: DietaryFilter[] = []
+  rawDietaryFilters: DietaryFilter[] = [],
+  locale: Locale = "en"
 ): NormalizedQuery {
   const ingredientSet = new Set<string>();
 
@@ -31,7 +28,7 @@ export function normalizeSearchInput(
   }
 
   const ingredients = Array.from(ingredientSet).sort((a, b) =>
-    a.localeCompare(b, "en")
+    a.localeCompare(b, locale)
   );
 
   const dietaryFilters = Array.from(new Set(rawDietaryFilters)).sort((a, b) =>
@@ -39,7 +36,8 @@ export function normalizeSearchInput(
   ) as DietaryFilter[];
 
   const payload = JSON.stringify({
-    v: 3,
+    v: 4,
+    locale,
     ingredients,
     dietaryFilters,
   });
@@ -49,6 +47,7 @@ export function normalizeSearchInput(
   return {
     ingredients,
     dietaryFilters,
+    locale,
     cacheKey,
   };
 }

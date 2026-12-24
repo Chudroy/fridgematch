@@ -1,38 +1,16 @@
 "use client";
 
+import { useMemo } from "react";
 import { Loader2, Lock } from "lucide-react";
 import { DIETARY_FILTERS, type DietaryFilter } from "@/lib/dietary";
+import { getQuickStaplesForFilters } from "@/lib/dietary-staples";
+import { formatTemplate, type AppMessages } from "@/lib/i18n/messages";
 import type { SessionUser } from "@/lib/types";
 import {
   IngredientTagInput,
   MAX_INGREDIENTS,
 } from "@/components/ingredient-tag-input";
-
-export const QUICK_STAPLES = [
-  "spinach",
-  "chickpeas",
-  "tomatoes",
-  "garlic",
-  "olive oil",
-  "chicken",
-  "broccoli",
-  "potatoes",
-  "eggs",
-  "mushrooms",
-  "parmesan",
-  "butter",
-] as const;
-
-export const SAMPLE_FRIDGES = [
-  {
-    label: "spinach, chickpeas & tomatoes",
-    ingredients: ["spinach", "chickpeas", "tomatoes", "garlic", "olive oil"],
-  },
-  {
-    label: "chicken, broccoli & potatoes",
-    ingredients: ["chicken", "broccoli", "potatoes", "garlic", "olive oil"],
-  },
-] as const;
+import { useLocale } from "@/components/locale-provider";
 
 export interface RateLimitInfo {
   limit: number;
@@ -43,25 +21,28 @@ export interface RateLimitInfo {
 function getSubmitLabel(
   searching: boolean,
   hasSearched: boolean,
-  hasUnsentChanges: boolean
+  hasUnsentChanges: boolean,
+  pantryMessages: AppMessages["pantry"]
 ): string {
   if (searching) {
-    return "Searching…";
+    return pantryMessages.submitSearching;
   }
   if (hasSearched && hasUnsentChanges) {
-    return "Update recipes";
+    return pantryMessages.submitUpdate;
   }
-  return "Find recipes";
+  return pantryMessages.submitFind;
 }
 
 function QuotaCaption({
   user,
   rateLimit,
+  pantryMessages,
   onOpenAuth,
   onOpenUpgrade,
 }: {
   user: SessionUser | null;
   rateLimit: RateLimitInfo | null;
+  pantryMessages: AppMessages["pantry"];
   onOpenAuth: () => void;
   onOpenUpgrade: () => void;
 }) {
@@ -73,16 +54,17 @@ function QuotaCaption({
           onClick={onOpenUpgrade}
           className="text-left text-xs text-terracotta underline underline-offset-4 hover:opacity-80"
         >
-          0 credits left · Top up
+          {pantryMessages.zeroCreditsCta}
         </button>
       );
     }
-    return (
-      <span className="text-xs text-muted-foreground">
-        {user.credits} {user.credits === 1 ? "credit" : "credits"} left · repeat
-        searches free
-      </span>
-    );
+    const label =
+      user.credits === 1
+        ? pantryMessages.creditsLeftSingular
+        : formatTemplate(pantryMessages.creditsLeftPlural, {
+            count: user.credits,
+          });
+    return <span className="text-xs text-muted-foreground">{label}</span>;
   }
 
   if (rateLimit && rateLimit.remaining === 0) {
@@ -92,24 +74,30 @@ function QuotaCaption({
         onClick={onOpenAuth}
         className="text-left text-xs text-terracotta underline underline-offset-4 hover:opacity-80"
       >
-        Daily limit reached · Sign in for 5 free
+        {pantryMessages.dailyLimitReachedCta}
       </button>
     );
   }
 
   const remaining = rateLimit?.remaining ?? 3;
-  return (
-    <span className="text-xs text-muted-foreground">
-      {remaining} free {remaining === 1 ? "search" : "searches"} left today
-    </span>
-  );
+  const freeLabel =
+    remaining === 1
+      ? pantryMessages.freeSearchLeftSingular
+      : formatTemplate(pantryMessages.freeSearchLeftPlural, {
+          count: remaining,
+        });
+  return <span className="text-xs text-muted-foreground">{freeLabel}</span>;
 }
 
 function QuickStaplesSection({
+  staples,
+  heading,
   ingredients,
   searching,
   onToggleStaple,
 }: {
+  staples: readonly string[];
+  heading: string;
   ingredients: string[];
   searching: boolean;
   onToggleStaple: (item: string) => void;
@@ -117,10 +105,10 @@ function QuickStaplesSection({
   return (
     <div className="mt-4">
       <p className="mb-2 font-mono text-[10.5px] uppercase tracking-wider text-muted-foreground">
-        Quick add
+        {heading}
       </p>
       <div className="flex flex-wrap gap-1.5">
-        {QUICK_STAPLES.map((staple) => {
+        {staples.map((staple) => {
           const selected = ingredients.includes(staple);
           const atLimit = !selected && ingredients.length >= MAX_INGREDIENTS;
           return (
@@ -147,12 +135,18 @@ function QuickStaplesSection({
 function DietaryFiltersSection({
   isSignedIn,
   dietaryFilters,
+  dietaryLabels,
+  heading,
+  freeAccountLabel,
   searching,
   onToggleDietary,
   onOpenAuth,
 }: {
   isSignedIn: boolean;
   dietaryFilters: DietaryFilter[];
+  dietaryLabels: Record<DietaryFilter, string>;
+  heading: string;
+  freeAccountLabel: string;
   searching: boolean;
   onToggleDietary: (filter: DietaryFilter) => void;
   onOpenAuth: () => void;
@@ -161,7 +155,7 @@ function DietaryFiltersSection({
     <div className="mt-5 border-t border-border pt-4">
       <div className="mb-2 flex items-center justify-between gap-2">
         <p className="font-mono text-[10.5px] uppercase tracking-wider text-muted-foreground">
-          Dietary
+          {heading}
         </p>
         {!isSignedIn && (
           <button
@@ -170,7 +164,7 @@ function DietaryFiltersSection({
             className="inline-flex items-center gap-1 text-[11px] text-muted-foreground transition-colors hover:text-foreground"
           >
             <Lock className="h-3 w-3" />
-            Free account
+            {freeAccountLabel}
           </button>
         )}
       </div>
@@ -189,7 +183,7 @@ function DietaryFiltersSection({
                   : "border-border bg-transparent text-muted-foreground hover:border-foreground/50 hover:text-foreground"
               }`}
             >
-              {filter}
+              {dietaryLabels[filter]}
             </button>
           );
         })}
@@ -199,16 +193,20 @@ function DietaryFiltersSection({
 }
 
 function SampleFridgeLinks({
+  label,
+  presets,
   searching,
   onSelectPreset,
 }: {
+  label: string;
+  presets: AppMessages["sampleFridges"];
   searching: boolean;
   onSelectPreset: (presetIngredients: readonly string[]) => void;
 }) {
   return (
     <div className="mt-4 flex flex-wrap items-center justify-center gap-x-2 gap-y-1.5 text-xs text-muted-foreground">
-      <span>Try a sample fridge:</span>
-      {SAMPLE_FRIDGES.map((preset) => (
+      <span>{label}</span>
+      {presets.map((preset) => (
         <button
           key={preset.label}
           type="button"
@@ -227,18 +225,20 @@ function PantryCardHeader({
   isSplit,
   hasIngredients,
   searching,
+  pantryMessages,
   onClear,
 }: {
   isSplit: boolean;
   hasIngredients: boolean;
   searching: boolean;
+  pantryMessages: AppMessages["pantry"];
   onClear: () => void;
 }) {
   return (
     <>
       {!isSplit && (
         <p className="mb-1 font-mono text-[10.5px] uppercase tracking-wider text-muted-foreground">
-          Reverse recipe search
+          {pantryMessages.eyebrow}
         </p>
       )}
 
@@ -248,7 +248,7 @@ function PantryCardHeader({
             isSplit ? "text-[17px]" : "text-2xl sm:text-[26px]"
           }`}
         >
-          {isSplit ? "Your pantry" : "What’s in your fridge?"}
+          {isSplit ? pantryMessages.headingSplit : pantryMessages.headingIdle}
         </h1>
         {hasIngredients && (
           <button
@@ -257,15 +257,14 @@ function PantryCardHeader({
             onClick={onClear}
             className="text-xs text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50"
           >
-            Clear
+            {pantryMessages.clear}
           </button>
         )}
       </div>
 
       {!isSplit && (
         <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
-          List what you already have — we search real recipe sites and rank
-          dishes by the fewest missing ingredients.
+          {pantryMessages.subtitle}
         </p>
       )}
     </>
@@ -311,12 +310,23 @@ export function PantryPanel({
   onOpenAuth: () => void;
   onOpenUpgrade: () => void;
 }) {
+  const { locale, messages } = useLocale();
+  const quickStaples = useMemo(
+    () => getQuickStaplesForFilters(dietaryFilters, locale),
+    [dietaryFilters, locale]
+  );
   const canSearch = ingredients.length > 0 || draft.trim().length > 0;
-  const submitLabel = getSubmitLabel(searching, hasSearched, hasUnsentChanges);
+  const submitLabel = getSubmitLabel(
+    searching,
+    hasSearched,
+    hasUnsentChanges,
+    messages.pantry
+  );
 
   return (
     <aside
-      className={isSplit ? "w-full lg:sticky lg:top-6" : "w-full max-w-[560px]"}
+      id="pantry-panel"
+      className={isSplit ? "w-full scroll-mt-4 lg:sticky lg:top-6" : "w-full max-w-[560px]"}
     >
       <form
         onSubmit={(e) => {
@@ -329,6 +339,7 @@ export function PantryPanel({
           isSplit={isSplit}
           hasIngredients={ingredients.length > 0}
           searching={searching}
+          pantryMessages={messages.pantry}
           onClear={onClear}
         />
 
@@ -344,6 +355,8 @@ export function PantryPanel({
         </div>
 
         <QuickStaplesSection
+          staples={quickStaples}
+          heading={messages.pantry.quickAdd}
           ingredients={ingredients}
           searching={searching}
           onToggleStaple={onToggleStaple}
@@ -352,6 +365,9 @@ export function PantryPanel({
         <DietaryFiltersSection
           isSignedIn={Boolean(user)}
           dietaryFilters={dietaryFilters}
+          dietaryLabels={messages.dietaryLabels}
+          heading={messages.pantry.dietary}
+          freeAccountLabel={messages.pantry.freeAccount}
           searching={searching}
           onToggleDietary={onToggleDietary}
           onOpenAuth={onOpenAuth}
@@ -361,6 +377,7 @@ export function PantryPanel({
           <QuotaCaption
             user={user}
             rateLimit={rateLimit}
+            pantryMessages={messages.pantry}
             onOpenAuth={onOpenAuth}
             onOpenUpgrade={onOpenUpgrade}
           />
@@ -377,6 +394,8 @@ export function PantryPanel({
 
       {!isSplit && (
         <SampleFridgeLinks
+          label={messages.pantry.trySample}
+          presets={messages.sampleFridges}
           searching={searching}
           onSelectPreset={onSelectPreset}
         />

@@ -1,6 +1,8 @@
 import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { env, serviceModes } from "@/env";
+import { getApiMessages } from "@/lib/i18n/api-messages";
+import { getLocaleFromHeaders } from "@/lib/i18n/locale";
 import { getSessionUser } from "@/lib/session";
 import {
   fulfillCreditPack,
@@ -21,17 +23,18 @@ import { logger } from "@/lib/logger";
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
+  const locale = getLocaleFromHeaders(request.headers);
+  const apiMsg = getApiMessages(locale);
+
   try {
     const user = await getSessionUser(request.headers);
     if (!user) {
-      throw new UnauthorizedError("Sign in to purchase the Chef Pack.");
+      throw new UnauthorizedError(apiMsg.signInToBuyPack);
     }
 
     const isTestOrMock = isStripeTestOrMockMode();
     if (isTestOrMock && (await hasUserClaimedTestTopUp(user.id))) {
-      throw new ConflictError(
-        "You have already claimed the one-time demo top-up for this account."
-      );
+      throw new ConflictError(apiMsg.demoTopUpAlreadyClaimed);
     }
 
     const pack = getActiveCreditPack();
@@ -42,6 +45,7 @@ export async function POST(request: Request) {
       try {
         const session = await stripe.checkout.sessions.create({
           mode: "payment",
+          locale: locale === "es" ? "es" : "en",
           customer_email: user.email,
           line_items: [
             {
@@ -50,8 +54,11 @@ export async function POST(request: Request) {
                 currency: pack.currency,
                 unit_amount: pack.priceCents,
                 product_data: {
-                  name: `${pack.name} (${pack.credits} Credits)`,
-                  description: pack.description,
+                  name: apiMsg.packName(isTestOrMock, pack.credits),
+                  description: apiMsg.packDescription(
+                    isTestOrMock,
+                    pack.credits
+                  ),
                 },
               },
             },
@@ -66,7 +73,7 @@ export async function POST(request: Request) {
         });
 
         logger.info(
-          { userId: user.id, sessionId: session.id, packId: pack.id },
+          { userId: user.id, sessionId: session.id, packId: pack.id, locale },
           "Created Stripe Checkout session"
         );
 
@@ -83,7 +90,7 @@ export async function POST(request: Request) {
 
     if (!env.MOCK_MODE) {
       throw new AppError(
-        "Billing is temporarily unavailable.",
+        apiMsg.billingUnavailable,
         503,
         "BILLING_UNAVAILABLE"
       );
@@ -108,6 +115,6 @@ export async function POST(request: Request) {
       creditsRemaining: result.creditsRemaining,
     });
   } catch (err) {
-    return handleApiError(err, { route: "POST /api/checkout" });
+    return handleApiError(err, { route: "POST /api/checkout" }, locale);
   }
 }

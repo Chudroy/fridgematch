@@ -1,47 +1,150 @@
 "use client";
 
 import { ArrowUpRight, Bookmark, BookmarkCheck, Clock, Star } from "lucide-react";
+import { isIngredientInPantry } from "@/lib/ingredient-match";
+import { formatTemplate, type AppMessages } from "@/lib/i18n/messages";
 import type { RecipeResult } from "@/lib/types";
+import { useLocale } from "@/components/locale-provider";
 
 interface RecipeCardProps {
   recipe: RecipeResult;
   isSaved: boolean;
   isSaving?: boolean;
+  activeIngredients?: readonly string[];
   onToggleSave: (recipe: RecipeResult) => void;
+  onToggleIngredient?: (ingredient: string) => void;
 }
 
-function getReadinessLabel(missingCount: number, matchPercent: number): string {
+function getReadinessLabel(
+  missingCount: number,
+  matchPercent: number,
+  cardMessages: AppMessages["recipeCard"]
+): string {
   if (missingCount === 0) {
-    return "Ready to cook · 100%";
+    return cardMessages.readyToCook;
   }
-  return `${matchPercent}% match · missing ${missingCount}`;
+  if (missingCount === 1) {
+    return formatTemplate(cardMessages.matchMissingOne, {
+      percent: matchPercent,
+    });
+  }
+  return formatTemplate(cardMessages.matchMissingMany, {
+    percent: matchPercent,
+    count: missingCount,
+  });
+}
+
+function getMatchBadgeClass(matchPercent: number, missingCount: number): string {
+  if (missingCount === 0 || matchPercent >= 70) {
+    return "bg-matcha-soft text-matcha";
+  }
+  if (matchPercent >= 40) {
+    return "bg-ochre-soft text-ochre";
+  }
+  return "bg-terracotta-soft text-terracotta";
+}
+
+function getChipStyle(kind: "matched" | "missing", inPantry: boolean): string {
+  if (kind === "matched") {
+    return inPantry
+      ? "border border-transparent bg-matcha-soft text-matcha hover:bg-terracotta-soft hover:text-terracotta"
+      : "border border-dashed border-foreground/20 text-muted-foreground line-through opacity-65 hover:border-matcha/50 hover:text-matcha hover:no-underline hover:opacity-100";
+  }
+  return inPantry
+    ? "border border-matcha/35 bg-matcha-soft font-medium text-matcha hover:bg-terracotta-soft hover:border-terracotta/30 hover:text-terracotta"
+    : "border border-dashed border-foreground/20 text-muted-foreground hover:border-matcha/55 hover:bg-matcha-soft/60 hover:text-matcha";
+}
+
+function getChipPrefix(kind: "matched" | "missing", inPantry: boolean): string {
+  if (kind === "missing") {
+    return inPantry ? "✓ " : "+ ";
+  }
+  return "";
+}
+
+function IngredientChip({
+  item,
+  kind,
+  activeIngredients,
+  cardMessages,
+  onToggleIngredient,
+}: {
+  item: string;
+  kind: "matched" | "missing";
+  activeIngredients?: readonly string[];
+  cardMessages: AppMessages["recipeCard"];
+  onToggleIngredient?: (ingredient: string) => void;
+}) {
+  if (!onToggleIngredient) {
+    return (
+      <span
+        className={
+          kind === "matched"
+            ? "rounded-full bg-matcha-soft px-2.5 py-0.5 text-xs text-matcha"
+            : "rounded-full border border-dashed border-foreground/20 px-2.5 py-0.5 text-xs text-muted-foreground"
+        }
+      >
+        {kind === "missing" ? `+ ${item}` : item}
+      </span>
+    );
+  }
+
+  const inPantry = isIngredientInPantry(item, activeIngredients);
+  const actionLabel = formatTemplate(
+    inPantry
+      ? cardMessages.removeFromFridgeAria
+      : cardMessages.addToFridgeAria,
+    { item }
+  );
+
+  return (
+    <button
+      type="button"
+      onClick={() => onToggleIngredient(item)}
+      title={actionLabel}
+      aria-label={actionLabel}
+      aria-pressed={inPantry}
+      className={`rounded-full px-2.5 py-0.5 text-xs transition-colors ${getChipStyle(
+        kind,
+        inPantry
+      )}`}
+    >
+      {getChipPrefix(kind, inPantry)}
+      {item}
+    </button>
+  );
 }
 
 export function RecipeCard({
   recipe,
   isSaved,
   isSaving = false,
+  activeIngredients,
   onToggleSave,
+  onToggleIngredient,
 }: RecipeCardProps) {
+  const { messages } = useLocale();
   const matchedCount = recipe.matchedIngredients.length;
   const missingCount = recipe.missingIngredients.length;
   const totalCount = matchedCount + missingCount;
   const matchPercent =
     totalCount > 0 ? Math.round((matchedCount / totalCount) * 100) : 100;
-  const isHighReadiness = missingCount <= 2;
 
   return (
     <article className="group rounded-2xl border border-border bg-card p-5 transition-colors hover:border-foreground/25 sm:p-6">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0 space-y-2">
           <div
-            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium tabular-nums ${
-              isHighReadiness
-                ? "bg-matcha-soft text-matcha"
-                : "bg-background text-muted-foreground"
-            }`}
+            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium tabular-nums ${getMatchBadgeClass(
+              matchPercent,
+              missingCount
+            )}`}
           >
-            {getReadinessLabel(missingCount, matchPercent)}
+            {getReadinessLabel(
+              missingCount,
+              matchPercent,
+              messages.recipeCard
+            )}
           </div>
 
           <a
@@ -85,7 +188,11 @@ export function RecipeCard({
           type="button"
           disabled={isSaving}
           onClick={() => onToggleSave(recipe)}
-          aria-label={isSaved ? "Remove from saved recipes" : "Save recipe"}
+          aria-label={
+            isSaved
+              ? messages.recipeCard.removeSavedAria
+              : messages.recipeCard.saveAria
+          }
           className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors disabled:opacity-50 ${
             isSaved
               ? "border-foreground bg-foreground text-card"
@@ -97,26 +204,32 @@ export function RecipeCard({
           ) : (
             <Bookmark className="h-3.5 w-3.5" />
           )}
-          <span>{isSaved ? "Saved" : "Save"}</span>
+          <span>
+            {isSaved ? messages.recipeCard.saved : messages.recipeCard.save}
+          </span>
         </button>
       </div>
 
       <div className="mt-4 flex flex-wrap gap-1.5 border-t border-border pt-3.5">
         {recipe.matchedIngredients.map((item) => (
-          <span
+          <IngredientChip
             key={`have-${item}`}
-            className="rounded-full bg-matcha-soft px-2.5 py-0.5 text-xs text-matcha"
-          >
-            {item}
-          </span>
+            item={item}
+            kind="matched"
+            activeIngredients={activeIngredients}
+            cardMessages={messages.recipeCard}
+            onToggleIngredient={onToggleIngredient}
+          />
         ))}
         {recipe.missingIngredients.map((item) => (
-          <span
+          <IngredientChip
             key={`need-${item}`}
-            className="rounded-full border border-dashed border-foreground/20 px-2.5 py-0.5 text-xs text-muted-foreground"
-          >
-            + {item}
-          </span>
+            item={item}
+            kind="missing"
+            activeIngredients={activeIngredients}
+            cardMessages={messages.recipeCard}
+            onToggleIngredient={onToggleIngredient}
+          />
         ))}
       </div>
     </article>

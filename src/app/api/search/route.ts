@@ -14,6 +14,8 @@ import {
   setCachedSearch,
 } from "@/lib/search/cache";
 import { env, serviceModes } from "@/env";
+import { getApiMessages } from "@/lib/i18n/api-messages";
+import { getLocaleFromHeaders, type Locale } from "@/lib/i18n/locale";
 import { searchWebRecipes } from "@/lib/search/web-search";
 import { extractAndRankRecipes } from "@/lib/search/extract-recipes";
 import { getSessionUser } from "@/lib/session";
@@ -36,22 +38,28 @@ function measureLatencyMs(startedAt: number): number {
   return Math.max(1, Math.round((performance.now() - startedAt) * 100) / 100);
 }
 
-async function parseNormalizedSearch(request: Request): Promise<NormalizedQuery> {
+async function parseNormalizedSearch(
+  request: Request,
+  headerLocale: Locale
+): Promise<NormalizedQuery> {
+  const apiMsg = getApiMessages(headerLocale);
   let rawBody: unknown;
   try {
     rawBody = await request.json();
   } catch {
-    throw new BadRequestError("Request body must be valid JSON.");
+    throw new BadRequestError(apiMsg.invalidJson);
   }
 
   const parsed = searchRequestSchema.parse(rawBody);
+  const locale = parsed.locale ?? headerLocale;
   const normalized = normalizeSearchInput(
     parsed.ingredients,
-    parsed.dietaryFilters
+    parsed.dietaryFilters,
+    locale
   );
 
   if (normalized.ingredients.length === 0) {
-    throw new BadRequestError("Enter at least 1 valid ingredient.");
+    throw new BadRequestError(getApiMessages(locale).minOneIngredient);
   }
 
   return normalized;
@@ -63,12 +71,12 @@ async function enforceAnonymousPolicy(
 ): Promise<SearchResponse["rateLimit"]> {
   if (normalized.dietaryFilters.length > 0) {
     throw new UnauthorizedError(
-      "Dietary filters require an account. Sign in for 5 free credits."
+      getApiMessages(normalized.locale).dietaryRequiresAccount
     );
   }
 
   const clientIp = extractClientIp(request);
-  const status = await consumeAnonymousRateLimit(clientIp);
+  const status = await consumeAnonymousRateLimit(clientIp, normalized.locale);
   return {
     limit: status.limit,
     remaining: status.remaining,
@@ -91,12 +99,14 @@ async function runLiveSearchWithCredits(
   try {
     const webSearchOutput = await searchWebRecipes(
       normalized.ingredients,
-      normalized.dietaryFilters
+      normalized.dietaryFilters,
+      normalized.locale
     );
     const extractionOutput = await extractAndRankRecipes(
       normalized.ingredients,
       normalized.dietaryFilters,
-      webSearchOutput.results
+      webSearchOutput.results,
+      normalized.locale
     );
 
     return {
@@ -119,9 +129,11 @@ async function runLiveSearchWithCredits(
 
 export async function POST(request: Request) {
   const startedAt = performance.now();
+  let responseLocale: Locale = getLocaleFromHeaders(request.headers);
 
   try {
-    const normalized = await parseNormalizedSearch(request);
+    const normalized = await parseNormalizedSearch(request, responseLocale);
+    responseLocale = normalized.locale;
     const user = await getSessionUser(request.headers);
     const rateLimit = user
       ? null
@@ -135,6 +147,7 @@ export async function POST(request: Request) {
         {
           cacheHit: true,
           cacheKey: normalized.cacheKey,
+          locale: normalized.locale,
           latencyMs: cacheLatencyMs,
           userId: user?.id ?? "anonymous",
           resultCount: cached.results.length,
@@ -167,7 +180,7 @@ export async function POST(request: Request) {
           "Global daily live-search circuit breaker triggered"
         );
         throw new AppError(
-          "Daily live recipe search capacity has been reached. Cached searches still work—please try again tomorrow.",
+          getApiMessages(responseLocale).dailyCapacityReached,
           503,
           "DAILY_CAPACITY_REACHED"
         );
@@ -199,6 +212,7 @@ export async function POST(request: Request) {
       {
         cacheHit: false,
         cacheKey: normalized.cacheKey,
+        locale: normalized.locale,
         latencyMs: liveLatencyMs,
         provider: webSearchOutput.provider,
         aiProvider: extractionOutput.aiProvider,
@@ -224,6 +238,6 @@ export async function POST(request: Request) {
     };
     return NextResponse.json(liveResponse, { status: 200 });
   } catch (err) {
-    return handleApiError(err, { route: "POST /api/search" });
+    return handleApiError(err, { route: "POST /api/search" }, responseLocale);
   }
 }

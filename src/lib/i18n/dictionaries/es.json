@@ -1,0 +1,246 @@
+{
+  "meta": {
+    "title": "FridgeMatch — Cocina con lo que ya tienes",
+    "description": "Indica qué tienes en la nevera para encontrar recetas reales de toda la web, ordenadas según los ingredientes que ya tienes en casa."
+  },
+  "dietaryLabels": {
+    "Vegan": "Vegana",
+    "Vegetarian": "Vegetariana",
+    "Gluten-Free": "Sin gluten",
+    "Dairy-Free": "Sin lácteos",
+    "Low-FODMAP": "Baja en FODMAP",
+    "Keto": "Keto",
+    "High-Protein": "Alta en proteínas"
+  },
+  "dietaryQueryTerms": {
+    "Vegan": "vegana",
+    "Vegetarian": "vegetariana",
+    "Gluten-Free": "sin gluten",
+    "Dairy-Free": "sin lácteos",
+    "Low-FODMAP": "baja en FODMAP",
+    "Keto": "keto",
+    "High-Protein": "alta en proteínas"
+  },
+  "quickStaples": [
+    "espinacas",
+    "garbanzos",
+    "tomates",
+    "ajo",
+    "aceite de oliva",
+    "pollo",
+    "brócoli",
+    "patatas",
+    "huevos",
+    "champiñones",
+    "parmesano",
+    "mantequilla"
+  ],
+  "sampleFridges": [
+    {
+      "label": "espinacas, garbanzos y tomates",
+      "ingredients": ["espinacas", "garbanzos", "tomates", "ajo", "aceite de oliva"]
+    },
+    {
+      "label": "pollo, brócoli y patatas",
+      "ingredients": ["pollo", "brócoli", "patatas", "ajo", "aceite de oliva"]
+    }
+  ],
+  "header": {
+    "saved": "Guardadas",
+    "savedWithCount": "Guardadas ({count})",
+    "creditSingular": "crédito",
+    "creditPlural": "créditos",
+    "signOut": "Cerrar sesión",
+    "signIn": "Iniciar sesión",
+    "howItWorks": "Cómo funciona FridgeMatch",
+    "languageLabel": "Cambiar idioma"
+  },
+  "footer": {
+    "tagline": "FridgeMatch · Búsqueda inversa de recetas",
+    "builtBy": "Creado por Nicolás Garitagoitia"
+  },
+  "pantry": {
+    "eyebrow": "Búsqueda inversa de recetas",
+    "headingIdle": "¿Qué tienes en la nevera?",
+    "headingSplit": "Tu despensa",
+    "clear": "Limpiar",
+    "subtitle": "Añade lo que ya tienes en casa: buscamos en páginas de recetas reales y ordenamos los platos por los que menos ingredientes te falten.",
+    "quickAdd": "Añadir rápido",
+    "dietary": "Dieta",
+    "freeAccount": "Cuenta gratis",
+    "trySample": "Prueba una nevera de ejemplo:",
+    "submitSearching": "Buscando…",
+    "submitUpdate": "Actualizar recetas",
+    "submitFind": "Buscar recetas",
+    "zeroCreditsCta": "0 créditos disponibles · Recargar",
+    "creditsLeftSingular": "1 crédito disponible · búsquedas repetidas gratis",
+    "creditsLeftPlural": "{count} créditos disponibles · búsquedas repetidas gratis",
+    "dailyLimitReachedCta": "Límite diario alcanzado · Inicia sesión para 5 gratis",
+    "freeSearchLeftSingular": "Te queda 1 búsqueda gratis hoy",
+    "freeSearchLeftPlural": "Te quedan {count} búsquedas gratis hoy",
+    "placeholderEmpty": "Añade un ingrediente (Enter o coma)…",
+    "placeholderMax": "Límite de 15 ingredientes alcanzado",
+    "placeholderMore": "Añade otro…",
+    "inputAriaLabel": "Añadir ingredientes de la nevera",
+    "removeIngredientPrefix": "Quitar"
+  },
+  "results": {
+    "loadingTitle": "Buscando tus mejores recetas",
+    "loadingStages": [
+      {
+        "label": "Buscando en la web",
+        "detail": "Revisando páginas de recetas reales con tus ingredientes…"
+      },
+      {
+        "label": "Leyendo recetas",
+        "detail": "Extrayendo listas de ingredientes, valoraciones y tiempos de cocción…"
+      },
+      {
+        "label": "Ordenando coincidencias",
+        "detail": "Priorizando lo que puedes cocinar con menos ingredientes pendientes…"
+      }
+    ],
+    "checkingRecipesFor": "Buscando recetas reales con {list}…",
+    "rateLimitCta": "Iniciar sesión (+5 gratis)",
+    "insufficientCreditsCta": "Recargar créditos",
+    "savedHeading": "Recetas guardadas",
+    "backToSearch": "Volver a la búsqueda",
+    "noSavedRecipes": "Aún no tienes recetas guardadas. Pulsa en Guardar en cualquier resultado para tenerlo aquí a mano.",
+    "recipeSingular": "receta",
+    "recipePlural": "recetas",
+    "recipesYouCanCookSuffix": "que puedes cocinar",
+    "cacheHitCaption": "Coincidencia instantánea · repetición gratis",
+    "sortedByFewestMissing": "Ordenadas por menos ingredientes que faltan",
+    "noMatchingRecipes": "No hemos encontrado recetas para esa combinación exacta. Prueba a quitar algún filtro de dieta o a añadir un básico de despensa.",
+    "ingredientTip": "Toca cualquier ingrediente para añadirlo o quitarlo de tu nevera.",
+    "editPantry": "Editar nevera",
+    "pantryUpdatedBar": "Nevera actualizada",
+    "pantryUpdatedSummary": "{count} ingredientes listos",
+    "updateSearchCta": "Actualizar recetas"
+  },
+  "recipeCard": {
+    "readyToCook": "Lista para cocinar · 100%",
+    "matchMissingOne": "{percent}% coincidencia · falta 1",
+    "matchMissingMany": "{percent}% coincidencia · faltan {count}",
+    "save": "Guardar",
+    "saved": "Guardada",
+    "saveAria": "Guardar receta",
+    "removeSavedAria": "Quitar de recetas guardadas",
+    "addToFridgeAria": "Añadir {item} a tu nevera",
+    "removeFromFridgeAria": "Quitar {item} de tu nevera"
+  },
+  "intro": {
+    "eyebrow": "Cómo funciona FridgeMatch",
+    "title": "Convierte lo que tienes en la nevera en recetas reales.",
+    "description": "Dinos qué ingredientes tienes por casa y buscaremos recetas reales por toda la web, ordenadas según lo que ya tienes.",
+    "yourFridge": "Tu nevera",
+    "previewIngredients": ["espinacas", "garbanzos", "tomates"],
+    "previewArrow": "Ordenadas desde páginas de recetas reales",
+    "previewBadge": "83% coincidencia · falta 1",
+    "previewDomain": "directoalpaladar.com",
+    "previewTitle": "Garbanzos salteados con espinacas y tomate",
+    "previewMissing": "+ limón",
+    "steps": [
+      {
+        "num": "01",
+        "title": "Añade lo que tienes",
+        "detail": "Escribe ingredientes o toca los básicos de tu despensa."
+      },
+      {
+        "num": "02",
+        "title": "Solo recetas reales de la web",
+        "detail": "Enlaces verificados, valoraciones y tiempos reales: nunca recetas inventadas por IA."
+      },
+      {
+        "num": "03",
+        "title": "Ordenadas por lo que menos te falta",
+        "detail": "Ve de un vistazo qué puedes cocinar esta noche y qué ingrediente te falta."
+      }
+    ],
+    "trySampleCta": "Probar una nevera de ejemplo",
+    "startOwnCta": "Usar mi propia nevera",
+    "footnote": "3 búsquedas gratis al día sin cuenta · Inicia sesión gratis para conseguir 5 créditos, filtros de dieta y recetas guardadas."
+  },
+  "auth": {
+    "title": "Inicia sesión en FridgeMatch",
+    "descriptionPrefix": "Empieza con",
+    "descriptionHighlight": "5 búsquedas gratis",
+    "descriptionSuffix": ", filtros de dieta y recetas guardadas.",
+    "continueWithGoogle": "Continuar con Google",
+    "continueWithGithub": "Continuar con GitHub",
+    "dividerOr": "o",
+    "tabEmailPassword": "Correo y contraseña",
+    "tabMagicLink": "Enlace mágico",
+    "namePlaceholder": "Tu nombre",
+    "emailPlaceholder": "cocinero@ejemplo.es",
+    "passwordPlaceholder": "Contraseña (mín. 8 caracteres)",
+    "pleaseWait": "Un momento…",
+    "createAccountCta": "Crear cuenta (+5 créditos gratis)",
+    "signInCta": "Iniciar sesión",
+    "alreadyHaveAccount": "¿Ya tienes cuenta?",
+    "newToFridgeMatch": "¿Primera vez en FridgeMatch?",
+    "createFreeAccount": "Crear cuenta gratis",
+    "checkInboxTitle": "Revisa tu bandeja de entrada",
+    "verificationSentPrefix": "Hemos enviado un enlace de verificación a",
+    "verificationSentSuffix": "Haz clic en el enlace para verificar tu correo y desbloquear tus 5 búsquedas gratis.",
+    "openLocalVerification": "Abrir enlace local de verificación",
+    "resendEmail": "Reenviar correo",
+    "resent": "Reenviado ✓",
+    "backToSignIn": "Volver a iniciar sesión",
+    "sending": "Enviando…",
+    "sendMagicLinkCta": "Enviar enlace mágico de acceso",
+    "magicSentPrefix": "Hemos enviado un enlace de acceso en un clic a",
+    "openLocalMagicLink": "Abrir enlace mágico local",
+    "useDifferentEmail": "Usar otro correo",
+    "errors": {
+      "createAccountFailed": "No se pudo crear la cuenta.",
+      "invalidCredentials": "Correo electrónico o contraseña incorrectos.",
+      "authRequestFailed": "La autenticación ha fallado. Vuelve a intentarlo.",
+      "resendFailed": "No se pudo reenviar el correo de verificación.",
+      "magicLinkFailed": "No se pudo enviar el enlace mágico.",
+      "socialFailedPrefix": "No se pudo iniciar sesión con",
+      "userAlreadyExists": "Ya existe una cuenta con este correo electrónico.",
+      "passwordTooShort": "La contraseña debe tener al menos 8 caracteres.",
+      "passwordTooLong": "La contraseña supera la longitud máxima permitida.",
+      "invalidEmail": "Introduce una dirección de correo electrónico válida.",
+      "tooManyRequests": "Demasiados intentos. Espera un momento antes de volver a intentarlo."
+    }
+  },
+  "upgrade": {
+    "badge": "Pack Chef",
+    "modeTest": "Modo pruebas",
+    "modeLocalMock": "Simulación local",
+    "titleTemplate": "{credits} búsquedas de recetas por 5 $",
+    "descriptionPrefix": "Te",
+    "descriptionVerbSingular": "queda",
+    "descriptionVerbPlural": "quedan",
+    "descriptionSuffix": "en tu cuenta. Cada búsqueda nueva consume 1 crédito; las búsquedas repetidas siguen siendo gratis.",
+    "bulletLiveSearches": "{credits} búsquedas de recetas en vivo por toda la web",
+    "bulletFreeRepeats": "Las búsquedas repetidas son gratis durante 7 días",
+    "bulletDemoCap": "Recarga de demostración única por cuenta (sin cargo real)",
+    "bulletNeverExpire": "Pago único: los créditos no caducan nunca",
+    "demoAlreadyClaimedNotice": "Esta cuenta ya ha completado su recarga única en modo pruebas de Stripe (+{credits} créditos). Las búsquedas en caché siguen siendo gratis en cualquier momento.",
+    "testCardTitle": "Datos de tarjeta de prueba",
+    "copy": "Copiar",
+    "copied": "Copiada",
+    "cardLabel": "Tarjeta:",
+    "expLabel": "Cad.:",
+    "cvcLabel": "CVC:",
+    "zipLabel": "C.P.:",
+    "ctaBlocked": "Recarga de demostración ya utilizada",
+    "ctaOpening": "Abriendo pasarela de pago…",
+    "ctaStripe": "Continuar a Stripe (5 $)",
+    "ctaMockTemplate": "Simular recarga de 5 $ (+{credits} créditos)",
+    "stripeSecurityNote": "Pago único seguro a través de Stripe",
+    "checkoutStartFailed": "No se pudo iniciar el pago.",
+    "checkoutNetworkError": "Error de red al iniciar el pago. Vuelve a intentarlo."
+  },
+  "toasts": {
+    "creditsAdded": "Créditos de búsqueda añadidos a tu cuenta.",
+    "removeRecipeFailed": "No se pudo eliminar la receta.",
+    "saveRecipeFailed": "No se pudo guardar la receta.",
+    "networkError": "Error de red.",
+    "searchNetworkError": "Error de red. Vuelve a intentarlo.",
+    "searchFailed": "La búsqueda ha fallado."
+  }
+}

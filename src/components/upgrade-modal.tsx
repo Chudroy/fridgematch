@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { Check, Copy, CreditCard, ShieldCheck } from "lucide-react";
+import { formatTemplate, type AppMessages } from "@/lib/i18n/messages";
+import { useLocale } from "@/components/locale-provider";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -27,29 +29,33 @@ function getCheckoutButtonLabel({
   loading,
   stripeMode,
   packCredits,
+  upgradeMsg,
 }: {
   isBlockedByDemoCap: boolean;
   loading: boolean;
   stripeMode: "stripe" | "mock";
   packCredits: number;
+  upgradeMsg: AppMessages["upgrade"];
 }): string {
   if (isBlockedByDemoCap) {
-    return "Demo top-up already claimed";
+    return upgradeMsg.ctaBlocked;
   }
   if (loading) {
-    return "Opening checkout…";
+    return upgradeMsg.ctaOpening;
   }
   if (stripeMode === "stripe") {
-    return "Continue to Stripe ($5)";
+    return upgradeMsg.ctaStripe;
   }
-  return `Simulate $5 Top-Up (+${packCredits} Credits)`;
+  return formatTemplate(upgradeMsg.ctaMockTemplate, { credits: packCredits });
 }
 
 function TestModeCardBox({
   copied,
+  upgradeMsg,
   onCopy,
 }: {
   copied: boolean;
+  upgradeMsg: AppMessages["upgrade"];
   onCopy: () => void;
 }) {
   return (
@@ -57,7 +63,7 @@ function TestModeCardBox({
       <div className="flex items-center justify-between gap-2 font-medium text-foreground">
         <span className="inline-flex items-center gap-1.5">
           <CreditCard className="h-3.5 w-3.5 text-muted-foreground" />
-          Test card details
+          {upgradeMsg.testCardTitle}
         </span>
         <button
           type="button"
@@ -69,21 +75,21 @@ function TestModeCardBox({
           ) : (
             <Copy className="h-3 w-3" />
           )}
-          {copied ? "Copied" : "Copy"}
+          {copied ? upgradeMsg.copied : upgradeMsg.copy}
         </button>
       </div>
       <div className="mt-2 grid grid-cols-3 gap-1.5 font-mono text-[11px]">
         <div className="col-span-3 rounded-lg bg-card px-2.5 py-1.5">
-          Card: <strong>4242 4242 4242 4242</strong>
+          {upgradeMsg.cardLabel} <strong>4242 4242 4242 4242</strong>
         </div>
         <div className="rounded-lg bg-card px-2.5 py-1.5">
-          Exp: <strong>12/28</strong>
+          {upgradeMsg.expLabel} <strong>12/28</strong>
         </div>
         <div className="rounded-lg bg-card px-2.5 py-1.5">
-          CVC: <strong>424</strong>
+          {upgradeMsg.cvcLabel} <strong>424</strong>
         </div>
         <div className="rounded-lg bg-card px-2.5 py-1.5">
-          ZIP: <strong>42424</strong>
+          {upgradeMsg.zipLabel} <strong>42424</strong>
         </div>
       </div>
     </div>
@@ -95,12 +101,14 @@ function TestModeNotice({
   isBlockedByDemoCap,
   packCredits,
   copied,
+  upgradeMsg,
   onCopy,
 }: {
   isTestOrMock: boolean;
   isBlockedByDemoCap: boolean;
   packCredits: number;
   copied: boolean;
+  upgradeMsg: AppMessages["upgrade"];
   onCopy: () => void;
 }) {
   if (!isTestOrMock) {
@@ -109,13 +117,19 @@ function TestModeNotice({
   if (isBlockedByDemoCap) {
     return (
       <div className="rounded-xl border border-border bg-background p-3.5 text-xs text-muted-foreground">
-        This account has already completed its one-time Stripe Test Mode top-up
-        (+{packCredits} credits). Cached repeat searches remain free to use
-        anytime.
+        {formatTemplate(upgradeMsg.demoAlreadyClaimedNotice, {
+          credits: packCredits,
+        })}
       </div>
     );
   }
-  return <TestModeCardBox copied={copied} onCopy={onCopy} />;
+  return (
+    <TestModeCardBox
+      copied={copied}
+      upgradeMsg={upgradeMsg}
+      onCopy={onCopy}
+    />
+  );
 }
 
 export function UpgradeModal({
@@ -128,6 +142,8 @@ export function UpgradeModal({
   currentCredits,
   onCreditsUpdated,
 }: UpgradeModalProps) {
+  const { messages } = useLocale();
+  const upgradeMsg = messages.upgrade;
   const [loading, setLoading] = useState(false);
   const [copied, setCopied] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
@@ -139,6 +155,7 @@ export function UpgradeModal({
     loading,
     stripeMode,
     packCredits,
+    upgradeMsg,
   });
 
   const copyTestCard = async () => {
@@ -165,7 +182,7 @@ export function UpgradeModal({
         if (res.status === 409) {
           onCreditsUpdated(currentCredits, true);
         }
-        setCheckoutError(data.error?.message ?? "Could not start checkout.");
+        setCheckoutError(data.error?.message ?? upgradeMsg.checkoutStartFailed);
         return;
       }
 
@@ -179,11 +196,20 @@ export function UpgradeModal({
         onOpenChange(false);
       }
     } catch {
-      setCheckoutError("Network error while starting checkout. Please try again.");
+      setCheckoutError(upgradeMsg.checkoutNetworkError);
     } finally {
       setLoading(false);
     }
   };
+
+  const creditUnit =
+    currentCredits === 1
+      ? messages.header.creditSingular
+      : messages.header.creditPlural;
+  const creditVerb =
+    currentCredits === 1
+      ? upgradeMsg.descriptionVerbSingular
+      : upgradeMsg.descriptionVerbPlural;
 
   return (
     <Dialog
@@ -199,23 +225,25 @@ export function UpgradeModal({
         <DialogHeader>
           <div className="flex items-center gap-2">
             <span className="rounded-full bg-matcha-soft px-2.5 py-0.5 text-xs font-medium text-matcha">
-              Chef Pack
+              {upgradeMsg.badge}
             </span>
             {isTestOrMock && (
               <span className="rounded-full border border-border px-2.5 py-0.5 font-mono text-[11px] text-muted-foreground">
-                {stripeMode === "stripe" ? "Test mode" : "Local mock"}
+                {stripeMode === "stripe"
+                  ? upgradeMsg.modeTest
+                  : upgradeMsg.modeLocalMock}
               </span>
             )}
           </div>
           <DialogTitle className="pt-1 text-lg font-medium tracking-tight">
-            {packCredits} recipe searches for $5
+            {formatTemplate(upgradeMsg.titleTemplate, { credits: packCredits })}
           </DialogTitle>
           <DialogDescription>
-            You have{" "}
+            {upgradeMsg.descriptionPrefix} {creditVerb}{" "}
             <strong className="font-medium text-foreground">
-              {currentCredits} {currentCredits === 1 ? "credit" : "credits"}
+              {currentCredits} {creditUnit}
             </strong>{" "}
-            remaining. Each new search uses 1 credit; repeat searches stay free.
+            {upgradeMsg.descriptionSuffix}
           </DialogDescription>
         </DialogHeader>
 
@@ -223,17 +251,19 @@ export function UpgradeModal({
           <ul className="space-y-2.5 rounded-xl bg-background p-4 text-sm text-foreground/90">
             <li className="flex items-center gap-2.5">
               <Check className="h-4 w-4 shrink-0 text-matcha" />
-              {packCredits} live recipe searches across the web
+              {formatTemplate(upgradeMsg.bulletLiveSearches, {
+                credits: packCredits,
+              })}
             </li>
             <li className="flex items-center gap-2.5">
               <Check className="h-4 w-4 shrink-0 text-matcha" />
-              Repeat searches stay free for 7 days
+              {upgradeMsg.bulletFreeRepeats}
             </li>
             <li className="flex items-center gap-2.5">
               <Check className="h-4 w-4 shrink-0 text-matcha" />
               {isTestOrMock
-                ? "One-time demo top-up per account (no real charge)"
-                : "One-time top-up — credits never expire"}
+                ? upgradeMsg.bulletDemoCap
+                : upgradeMsg.bulletNeverExpire}
             </li>
           </ul>
 
@@ -242,6 +272,7 @@ export function UpgradeModal({
             isBlockedByDemoCap={isBlockedByDemoCap}
             packCredits={packCredits}
             copied={copied}
+            upgradeMsg={upgradeMsg}
             onCopy={() => void copyTestCard()}
           />
 
@@ -265,7 +296,7 @@ export function UpgradeModal({
 
           <p className="flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground">
             <ShieldCheck className="h-3.5 w-3.5" />
-            Secure one-time checkout via Stripe
+            {upgradeMsg.stripeSecurityNote}
           </p>
         </div>
       </DialogContent>

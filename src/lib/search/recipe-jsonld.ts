@@ -1,5 +1,6 @@
 import { lookup } from "node:dns/promises";
 import net from "node:net";
+import type { Locale } from "@/lib/i18n/locale";
 import { logger } from "@/lib/logger";
 
 export interface StructuredRecipeMeta {
@@ -122,7 +123,20 @@ export async function assertSafePublicRecipeUrl(rawUrl: string): Promise<URL | n
   }
 }
 
-function formatHoursAndMinutes(hours: number, mins: number): string | null {
+function formatSpanishDuration(hours: number, mins: number): string | null {
+  if (hours > 0 && mins > 0) {
+    return `${hours} h ${mins} min`;
+  }
+  if (hours > 0) {
+    return `${hours} h`;
+  }
+  if (mins > 0) {
+    return `${mins} min`;
+  }
+  return null;
+}
+
+function formatEnglishDuration(hours: number, mins: number): string | null {
   if (hours > 0 && mins > 0) {
     return `${hours} hr ${mins} mins`;
   }
@@ -149,7 +163,10 @@ function extractIsoUnit(timePart: string, unit: "H" | "M"): number {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
 }
 
-export function formatIsoDuration(raw: unknown): string | null {
+export function formatIsoDuration(
+  raw: unknown,
+  locale: Locale = "en"
+): string | null {
   if (typeof raw !== "string") {
     return null;
   }
@@ -168,7 +185,9 @@ export function formatIsoDuration(raw: unknown): string | null {
   const hours = extractIsoUnit(timePart, "H");
   const mins = extractIsoUnit(timePart, "M");
 
-  return formatHoursAndMinutes(hours, mins);
+  return locale === "es"
+    ? formatSpanishDuration(hours, mins)
+    : formatEnglishDuration(hours, mins);
 }
 
 function decodeBasicEntities(text: string): string {
@@ -296,7 +315,10 @@ function extractJsonLdBlocks(html: string): string[] {
   return blocks;
 }
 
-export function parseRecipeJsonLd(html: string): StructuredRecipeMeta | null {
+export function parseRecipeJsonLd(
+  html: string,
+  locale: Locale = "en"
+): StructuredRecipeMeta | null {
   const blocks = extractJsonLdBlocks(html);
 
   for (const block of blocks) {
@@ -315,9 +337,9 @@ export function parseRecipeJsonLd(html: string): StructuredRecipeMeta | null {
     const ingredients = extractIngredientList(recipeNode);
     const { rating, reviewCount } = extractRatingFields(recipeNode);
     const cookTime =
-      formatIsoDuration(recipeNode.totalTime) ??
-      formatIsoDuration(recipeNode.cookTime) ??
-      formatIsoDuration(recipeNode.prepTime);
+      formatIsoDuration(recipeNode.totalTime, locale) ??
+      formatIsoDuration(recipeNode.cookTime, locale) ??
+      formatIsoDuration(recipeNode.prepTime, locale);
 
     if (ingredients.length > 0 || rating !== null || cookTime !== null) {
       return { ingredients, rating, reviewCount, cookTime };
@@ -392,15 +414,34 @@ async function fetchPublicHtml(
   return readHtmlWithByteCap(response);
 }
 
+const SNIPPET_LABELS: Record<
+  Locale,
+  { rating: string; reviews: string; cookTime: string; ingredients: string }
+> = {
+  en: {
+    rating: "Rating",
+    reviews: "reviews",
+    cookTime: "Cook Time",
+    ingredients: "Ingredients",
+  },
+  es: {
+    rating: "Valoración",
+    reviews: "reseñas",
+    cookTime: "Tiempo de cocción",
+    ingredients: "Ingredientes",
+  },
+};
+
 export async function fetchRecipeJsonLd(
-  url: string
+  url: string,
+  locale: Locale = "en"
 ): Promise<StructuredRecipeMeta | null> {
   try {
     const html = await fetchPublicHtml(url);
     if (!html) {
       return null;
     }
-    return parseRecipeJsonLd(html);
+    return parseRecipeJsonLd(html, locale);
   } catch {
     return null;
   }
@@ -408,20 +449,22 @@ export async function fetchRecipeJsonLd(
 
 export function formatStructuredRecipeSnippet(
   meta: StructuredRecipeMeta,
-  fallbackSnippet: string
+  fallbackSnippet: string,
+  locale: Locale = "en"
 ): string {
+  const labels = SNIPPET_LABELS[locale];
   const headerLines: string[] = [];
   if (meta.rating !== null) {
     const countSuffix =
-      meta.reviewCount !== null ? ` (${meta.reviewCount} reviews)` : "";
-    headerLines.push(`Rating: ${meta.rating}/5${countSuffix}`);
+      meta.reviewCount !== null ? ` (${meta.reviewCount} ${labels.reviews})` : "";
+    headerLines.push(`${labels.rating}: ${meta.rating}/5${countSuffix}`);
   }
   if (meta.cookTime) {
-    headerLines.push(`Cook Time: ${meta.cookTime}`);
+    headerLines.push(`${labels.cookTime}: ${meta.cookTime}`);
   }
   if (meta.ingredients.length > 0) {
     const bullets = meta.ingredients.map((i) => `- ${i}`).join("\n");
-    headerLines.push(`Ingredients:\n${bullets}`);
+    headerLines.push(`${labels.ingredients}:\n${bullets}`);
   }
 
   if (headerLines.length === 0) {
@@ -437,10 +480,13 @@ export function formatStructuredRecipeSnippet(
 
 export async function enrichSnippetsWithJsonLd<
   T extends { url: string; snippet: string; structuredMeta?: StructuredRecipeMeta }
->(snippets: T[]): Promise<Array<T & { structuredMeta?: StructuredRecipeMeta }>> {
+>(
+  snippets: T[],
+  locale: Locale = "en"
+): Promise<Array<T & { structuredMeta?: StructuredRecipeMeta }>> {
   const targets = snippets.slice(0, MAX_ENRICHED_URLS);
   const settled = await Promise.allSettled(
-    targets.map((s) => fetchRecipeJsonLd(s.url))
+    targets.map((s) => fetchRecipeJsonLd(s.url, locale))
   );
 
   let enrichedCount = 0;
@@ -457,12 +503,12 @@ export async function enrichSnippetsWithJsonLd<
     return {
       ...item,
       structuredMeta: meta,
-      snippet: formatStructuredRecipeSnippet(meta, item.snippet),
+      snippet: formatStructuredRecipeSnippet(meta, item.snippet, locale),
     };
   });
 
   logger.info(
-    { candidateCount: targets.length, enrichedCount },
+    { candidateCount: targets.length, enrichedCount, locale },
     "Completed Schema.org JSON-LD recipe enrichment"
   );
 

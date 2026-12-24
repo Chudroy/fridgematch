@@ -5,6 +5,8 @@ import { magicLink } from "better-auth/plugins";
 import { db } from "@/db";
 import { schema } from "@/db/schema";
 import { env, runtimeSecrets, serviceModes } from "@/env";
+import { getApiMessages } from "@/lib/i18n/api-messages";
+import { DEFAULT_LOCALE, getLocaleFromHeaders } from "@/lib/i18n/locale";
 import { logger } from "@/lib/logger";
 
 // In-memory store for dev/mock auth links (magic link & email verification)
@@ -141,12 +143,16 @@ export const auth = betterAuth({
     sendOnSignIn: true,
     autoSignInAfterVerification: true,
     expiresIn: 3600,
-    sendVerificationEmail: async ({ user, url }) => {
+    sendVerificationEmail: async ({ user, url }, request) => {
+      const locale = request
+        ? getLocaleFromHeaders(request.headers)
+        : DEFAULT_LOCALE;
+      const emailTpl = getApiMessages(locale).authEmails;
       await sendAuthEmail({
         to: user.email,
-        subject: "Verify your FridgeMatch email",
-        text: `Verify your email address to activate your FridgeMatch account:\n\n${url}\n\nThis link expires in 1 hour. If you did not create an account, you can safely ignore this email.`,
-        html: `<p>Welcome to <strong>FridgeMatch</strong>! Click below to verify your email address:</p><p><a href="${url}">Verify email address</a></p><p>This link expires in 1 hour. If you did not create an account, you can safely ignore this email.</p>`,
+        subject: emailTpl.verifySubject,
+        text: emailTpl.verifyText(url),
+        html: emailTpl.verifyHtml(url),
         url,
         kind: "email-verification",
       });
@@ -182,12 +188,15 @@ export const auth = betterAuth({
   },
   plugins: [
     magicLink({
-      sendMagicLink: async ({ email, url }) => {
+      sendMagicLink: async ({ email, url }, ctx) => {
+        const hdrs = ctx?.headers ?? ctx?.request?.headers;
+        const locale = hdrs ? getLocaleFromHeaders(hdrs) : DEFAULT_LOCALE;
+        const emailTpl = getApiMessages(locale).authEmails;
         await sendAuthEmail({
           to: email,
-          subject: "Sign in to FridgeMatch",
-          text: `Sign in to FridgeMatch using this link:\n\n${url}\n\nIf you did not request this, you can safely ignore this email.`,
-          html: `<p>Click below to sign in to <strong>FridgeMatch</strong>:</p><p><a href="${url}">Sign in to FridgeMatch</a></p><p>If you did not request this, you can safely ignore this email.</p>`,
+          subject: emailTpl.magicSubject,
+          text: emailTpl.magicText(url),
+          html: emailTpl.magicHtml(url),
           url,
           kind: "magic-link",
         });

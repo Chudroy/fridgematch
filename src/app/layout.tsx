@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import { DM_Sans, JetBrains_Mono } from "next/font/google";
 import { Toaster } from "sonner";
+import { LocaleProvider } from "@/components/locale-provider";
+import { toHtmlLang, toOpenGraphLocale } from "@/lib/i18n/locale";
+import { getMessages } from "@/lib/i18n/messages";
+import { getServerLocale } from "@/lib/i18n/server";
 import "./globals.css";
 
 const dmSans = DM_Sans({
@@ -17,48 +21,55 @@ const jetbrainsMono = JetBrains_Mono({
 
 const appUrl =
   process.env.NEXT_PUBLIC_APP_URL || "https://fridgematch.ngaritagoitia.com";
-const SITE_TITLE = "FridgeMatch — Cook with what you have";
-const SITE_DESCRIPTION =
-  "Enter what is already in your fridge to find real recipes from across the web, ranked by what you have on hand.";
 
-export const metadata: Metadata = {
-  metadataBase: new URL(appUrl),
-  title: SITE_TITLE,
-  description: SITE_DESCRIPTION,
-  openGraph: {
-    type: "website",
-    url: appUrl,
-    siteName: "FridgeMatch",
-    title: SITE_TITLE,
-    description: SITE_DESCRIPTION,
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: SITE_TITLE,
-    description: SITE_DESCRIPTION,
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getServerLocale();
+  const { meta } = getMessages(locale);
 
-export default function RootLayout({
+  return {
+    metadataBase: new URL(appUrl),
+    title: meta.title,
+    description: meta.description,
+    openGraph: {
+      type: "website",
+      url: appUrl,
+      siteName: "FridgeMatch",
+      locale: toOpenGraphLocale(locale),
+      title: meta.title,
+      description: meta.description,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: meta.title,
+      description: meta.description,
+    },
+  };
+}
+
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const locale = await getServerLocale();
+
   return (
     <html
-      lang="en"
+      lang={toHtmlLang(locale)}
       className={`${dmSans.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-background text-foreground selection:bg-matcha-soft selection:text-matcha">
-        {children}
-        <Toaster
-          position="bottom-right"
-          closeButton
-          toastOptions={{
-            className:
-              "!bg-card !text-foreground !border !border-border !rounded-xl !shadow-sm",
-          }}
-        />
+        <LocaleProvider initialLocale={locale}>
+          {children}
+          <Toaster
+            position="bottom-right"
+            closeButton
+            toastOptions={{
+              className:
+                "!bg-card !text-foreground !border !border-border !rounded-xl !shadow-sm",
+            }}
+          />
+        </LocaleProvider>
       </body>
     </html>
   );

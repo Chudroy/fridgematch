@@ -3,6 +3,9 @@
 import { useState, type FormEvent } from "react";
 import { ExternalLink, Mail } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
+import type { Locale } from "@/lib/i18n/locale";
+import type { AppMessages } from "@/lib/i18n/messages";
+import { useLocale } from "@/components/locale-provider";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -24,11 +27,42 @@ interface AuthModalProps {
   onAuthSuccess: () => Promise<void>;
 }
 
-function getEmailSubmitLabel(loading: boolean, mode: "signin" | "signup"): string {
+function getEmailSubmitLabel(
+  loading: boolean,
+  mode: "signin" | "signup",
+  authMsg: AppMessages["auth"]
+): string {
   if (loading) {
-    return "Please wait…";
+    return authMsg.pleaseWait;
   }
-  return mode === "signup" ? "Create account (+5 free credits)" : "Sign in";
+  return mode === "signup" ? authMsg.createAccountCta : authMsg.signInCta;
+}
+
+function resolveAuthErrorMessage(
+  err: { code?: string; message?: string } | null | undefined,
+  fallback: string,
+  locale: Locale,
+  errors: AppMessages["auth"]["errors"]
+): string {
+  if (!err) {
+    return fallback;
+  }
+  if (locale === "es" && err.code) {
+    const codeMap: Record<string, string> = {
+      INVALID_EMAIL_OR_PASSWORD: errors.invalidCredentials,
+      USER_ALREADY_EXISTS: errors.userAlreadyExists,
+      USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: errors.userAlreadyExists,
+      PASSWORD_TOO_SHORT: errors.passwordTooShort,
+      PASSWORD_TOO_LONG: errors.passwordTooLong,
+      INVALID_EMAIL: errors.invalidEmail,
+      TOO_MANY_REQUESTS: errors.tooManyRequests,
+    };
+    if (codeMap[err.code]) {
+      return codeMap[err.code];
+    }
+    return fallback;
+  }
+  return err.message ?? fallback;
 }
 
 function InlineError({ message }: { message: string | null }) {
@@ -88,11 +122,13 @@ function SocialAuthButtons({
   oauthGithub,
   oauthGoogle,
   loading,
+  authMsg,
   onSocial,
 }: {
   oauthGithub: boolean;
   oauthGoogle: boolean;
   loading: boolean;
+  authMsg: AppMessages["auth"];
   onSocial: (provider: "github" | "google") => Promise<void>;
 }) {
   if (!oauthGithub && !oauthGoogle) {
@@ -109,7 +145,7 @@ function SocialAuthButtons({
           className="inline-flex h-10 w-full items-center justify-center gap-2.5 rounded-lg border border-[#dadce0] bg-white px-4 text-sm font-medium text-[#1f1f1f] shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-colors hover:bg-[#f8f9fa] active:bg-[#f1f3f4] disabled:cursor-not-allowed disabled:opacity-50"
         >
           <GoogleBrandIcon />
-          <span>Continue with Google</span>
+          <span>{authMsg.continueWithGoogle}</span>
         </button>
       )}
       {oauthGithub && (
@@ -120,7 +156,7 @@ function SocialAuthButtons({
           className="inline-flex h-10 w-full items-center justify-center gap-2.5 rounded-lg border border-[#24292f] bg-[#24292f] px-4 text-sm font-medium text-white shadow-[0_1px_2px_rgba(0,0,0,0.08)] transition-colors hover:bg-[#1b1f23] active:bg-[#15181c] disabled:cursor-not-allowed disabled:opacity-50"
         >
           <GitHubBrandIcon />
-          <span>Continue with GitHub</span>
+          <span>{authMsg.continueWithGithub}</span>
         </button>
       )}
     </div>
@@ -147,12 +183,16 @@ async function runEmailAuthRequest(
 function EmailPasswordTab({
   mockMode,
   loading,
+  locale,
+  authMsg,
   setLoading,
   onAuthSuccess,
   onClose,
 }: {
   mockMode: boolean;
   loading: boolean;
+  locale: Locale;
+  authMsg: AppMessages["auth"];
   setLoading: (value: boolean) => void;
   onAuthSuccess: () => Promise<void>;
   onClose: () => void;
@@ -205,9 +245,11 @@ function EmailPasswordTab({
         }
         const fallback =
           mode === "signup"
-            ? "Could not create account."
-            : "Invalid email or password.";
-        setFormError(res.error.message ?? fallback);
+            ? authMsg.errors.createAccountFailed
+            : authMsg.errors.invalidCredentials;
+        setFormError(
+          resolveAuthErrorMessage(res.error, fallback, locale, authMsg.errors)
+        );
         return;
       }
 
@@ -220,7 +262,7 @@ function EmailPasswordTab({
       await onAuthSuccess();
       onClose();
     } catch {
-      setFormError("Authentication request failed. Please try again.");
+      setFormError(authMsg.errors.authRequestFailed);
     } finally {
       setLoading(false);
     }
@@ -238,13 +280,20 @@ function EmailPasswordTab({
         callbackURL: "/",
       });
       if (res.error) {
-        setFormError(res.error.message ?? "Could not resend verification email.");
+        setFormError(
+          resolveAuthErrorMessage(
+            res.error,
+            authMsg.errors.resendFailed,
+            locale,
+            authMsg.errors
+          )
+        );
         return;
       }
       await loadMockPreview(verificationSentTo);
       setResent(true);
     } catch {
-      setFormError("Could not resend verification email.");
+      setFormError(authMsg.errors.resendFailed);
     } finally {
       setLoading(false);
     }
@@ -253,13 +302,13 @@ function EmailPasswordTab({
   if (verificationSentTo) {
     return (
       <div className="space-y-3 rounded-xl border border-border bg-background p-4 text-sm">
-        <p className="font-medium text-foreground">Check your inbox</p>
+        <p className="font-medium text-foreground">{authMsg.checkInboxTitle}</p>
         <p className="text-xs leading-relaxed text-muted-foreground">
-          We sent a verification link to{" "}
+          {authMsg.verificationSentPrefix}{" "}
           <strong className="font-medium text-foreground">
             {verificationSentTo}
           </strong>
-          . Click the link to verify your email and unlock your 5 free searches.
+          . {authMsg.verificationSentSuffix}
         </p>
 
         <InlineError message={formError} />
@@ -269,7 +318,7 @@ function EmailPasswordTab({
             href={verificationPreview}
             className="inline-flex items-center gap-1 text-xs font-medium text-matcha underline underline-offset-4"
           >
-            Open local verification link
+            {authMsg.openLocalVerification}
             <ExternalLink className="h-3 w-3" />
           </a>
         )}
@@ -281,7 +330,7 @@ function EmailPasswordTab({
             onClick={() => void handleResendVerification()}
             className="font-medium text-foreground underline underline-offset-4 disabled:opacity-50"
           >
-            {resent ? "Resent ✓" : "Resend email"}
+            {resent ? authMsg.resent : authMsg.resendEmail}
           </button>
           <button
             type="button"
@@ -293,7 +342,7 @@ function EmailPasswordTab({
             }}
             className="text-muted-foreground hover:text-foreground"
           >
-            Back to sign in
+            {authMsg.backToSignIn}
           </button>
         </div>
       </div>
@@ -305,7 +354,7 @@ function EmailPasswordTab({
       {mode === "signup" && (
         <Input
           type="text"
-          placeholder="Your name"
+          placeholder={authMsg.namePlaceholder}
           value={name}
           onChange={(e) => setName(e.target.value)}
           autoComplete="name"
@@ -315,7 +364,7 @@ function EmailPasswordTab({
       <Input
         type="email"
         required
-        placeholder="chef@example.com"
+        placeholder={authMsg.emailPlaceholder}
         value={email}
         onChange={(e) => setEmail(e.target.value)}
         autoComplete="email"
@@ -325,7 +374,7 @@ function EmailPasswordTab({
         type="password"
         required
         minLength={8}
-        placeholder="Password (min 8 characters)"
+        placeholder={authMsg.passwordPlaceholder}
         value={password}
         onChange={(e) => setPassword(e.target.value)}
         autoComplete={mode === "signup" ? "new-password" : "current-password"}
@@ -339,13 +388,13 @@ function EmailPasswordTab({
         disabled={loading}
         className="h-10 w-full rounded-full"
       >
-        {getEmailSubmitLabel(loading, mode)}
+        {getEmailSubmitLabel(loading, mode, authMsg)}
       </Button>
 
       <p className="text-center text-xs text-muted-foreground">
         {mode === "signup" ? (
           <>
-            Already have an account?{" "}
+            {authMsg.alreadyHaveAccount}{" "}
             <button
               type="button"
               className="font-medium text-foreground underline underline-offset-4"
@@ -354,12 +403,12 @@ function EmailPasswordTab({
                 setMode("signin");
               }}
             >
-              Sign in
+              {authMsg.signInCta}
             </button>
           </>
         ) : (
           <>
-            New to FridgeMatch?{" "}
+            {authMsg.newToFridgeMatch}{" "}
             <button
               type="button"
               className="font-medium text-foreground underline underline-offset-4"
@@ -368,7 +417,7 @@ function EmailPasswordTab({
                 setMode("signup");
               }}
             >
-              Create free account
+              {authMsg.createFreeAccount}
             </button>
           </>
         )}
@@ -380,10 +429,14 @@ function EmailPasswordTab({
 function MagicLinkTab({
   mockMode,
   loading,
+  locale,
+  authMsg,
   setLoading,
 }: {
   mockMode: boolean;
   loading: boolean;
+  locale: Locale;
+  authMsg: AppMessages["auth"];
   setLoading: (value: boolean) => void;
 }) {
   const [magicEmail, setMagicEmail] = useState("");
@@ -407,7 +460,14 @@ function MagicLinkTab({
         callbackURL: "/",
       });
       if (result.error) {
-        setFormError(result.error.message ?? "Could not send magic link.");
+        setFormError(
+          resolveAuthErrorMessage(
+            result.error,
+            authMsg.errors.magicLinkFailed,
+            locale,
+            authMsg.errors
+          )
+        );
         return;
       }
 
@@ -423,7 +483,7 @@ function MagicLinkTab({
         }
       }
     } catch {
-      setFormError("Failed to send magic link. Please try again.");
+      setFormError(authMsg.errors.magicLinkFailed);
     } finally {
       setLoading(false);
     }
@@ -432,9 +492,9 @@ function MagicLinkTab({
   if (sentTo) {
     return (
       <div className="space-y-3 rounded-xl border border-border bg-background p-4 text-sm">
-        <p className="font-medium text-foreground">Check your inbox</p>
+        <p className="font-medium text-foreground">{authMsg.checkInboxTitle}</p>
         <p className="text-xs leading-relaxed text-muted-foreground">
-          We sent a one-click sign-in link to{" "}
+          {authMsg.magicSentPrefix}{" "}
           <strong className="font-medium text-foreground">{sentTo}</strong>.
         </p>
 
@@ -443,7 +503,7 @@ function MagicLinkTab({
             href={magicLinkPreview}
             className="inline-flex items-center gap-1 text-xs font-medium text-matcha underline underline-offset-4"
           >
-            Open local magic sign-in link
+            {authMsg.openLocalMagicLink}
             <ExternalLink className="h-3 w-3" />
           </a>
         )}
@@ -458,7 +518,7 @@ function MagicLinkTab({
             }}
             className="text-muted-foreground hover:text-foreground"
           >
-            Use a different email
+            {authMsg.useDifferentEmail}
           </button>
         </div>
       </div>
@@ -470,7 +530,7 @@ function MagicLinkTab({
       <Input
         type="email"
         required
-        placeholder="chef@example.com"
+        placeholder={authMsg.emailPlaceholder}
         value={magicEmail}
         onChange={(e) => setMagicEmail(e.target.value)}
         className="h-10 rounded-xl bg-background px-3.5"
@@ -484,7 +544,7 @@ function MagicLinkTab({
         className="h-10 w-full gap-2 rounded-full"
       >
         <Mail className="h-4 w-4" />
-        {loading ? "Sending…" : "Send magic sign-in link"}
+        {loading ? authMsg.sending : authMsg.sendMagicLinkCta}
       </Button>
     </form>
   );
@@ -498,10 +558,14 @@ export function AuthModal({
   oauthGoogle,
   onAuthSuccess,
 }: AuthModalProps) {
+  const { locale, messages } = useLocale();
+  const authMsg = messages.auth;
   const [loading, setLoading] = useState(false);
   const [socialError, setSocialError] = useState<string | null>(null);
 
   const handleSocial = async (provider: "github" | "google") => {
+    const providerLabel = provider === "github" ? "GitHub" : "Google";
+    const fallback = `${authMsg.errors.socialFailedPrefix} ${providerLabel}.`;
     setLoading(true);
     setSocialError(null);
     try {
@@ -511,12 +575,12 @@ export function AuthModal({
       });
       if (res?.error) {
         setSocialError(
-          res.error.message ?? `Could not start ${provider} sign-in.`
+          resolveAuthErrorMessage(res.error, fallback, locale, authMsg.errors)
         );
         setLoading(false);
       }
     } catch {
-      setSocialError(`Could not start ${provider} sign-in.`);
+      setSocialError(fallback);
       setLoading(false);
     }
   };
@@ -534,14 +598,14 @@ export function AuthModal({
       <DialogContent className="rounded-2xl border border-border bg-card p-6 sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="text-lg font-medium tracking-tight">
-            Sign in to FridgeMatch
+            {authMsg.title}
           </DialogTitle>
           <DialogDescription>
-            Start with{" "}
+            {authMsg.descriptionPrefix}{" "}
             <strong className="font-medium text-foreground">
-              5 free searches
+              {authMsg.descriptionHighlight}
             </strong>
-            , dietary filters, and saved recipes.
+            {authMsg.descriptionSuffix}
           </DialogDescription>
         </DialogHeader>
 
@@ -550,6 +614,7 @@ export function AuthModal({
             oauthGithub={oauthGithub}
             oauthGoogle={oauthGoogle}
             loading={loading}
+            authMsg={authMsg}
             onSocial={handleSocial}
           />
 
@@ -558,7 +623,9 @@ export function AuthModal({
           {(oauthGithub || oauthGoogle) && (
             <div className="relative flex items-center py-0.5">
               <Separator className="flex-1" />
-              <span className="px-3 text-xs text-muted-foreground">or</span>
+              <span className="px-3 text-xs text-muted-foreground">
+                {authMsg.dividerOr}
+              </span>
               <Separator className="flex-1" />
             </div>
           )}
@@ -566,10 +633,10 @@ export function AuthModal({
           <Tabs defaultValue="email" className="w-full">
             <TabsList className="grid h-9 w-full grid-cols-2 rounded-full bg-background p-1">
               <TabsTrigger value="email" className="rounded-full text-xs">
-                Email &amp; Password
+                {authMsg.tabEmailPassword}
               </TabsTrigger>
               <TabsTrigger value="magic" className="rounded-full text-xs">
-                Magic Link
+                {authMsg.tabMagicLink}
               </TabsTrigger>
             </TabsList>
 
@@ -577,6 +644,8 @@ export function AuthModal({
               <EmailPasswordTab
                 mockMode={mockMode}
                 loading={loading}
+                locale={locale}
+                authMsg={authMsg}
                 setLoading={setLoading}
                 onAuthSuccess={onAuthSuccess}
                 onClose={() => onOpenChange(false)}
@@ -587,6 +656,8 @@ export function AuthModal({
               <MagicLinkTab
                 mockMode={mockMode}
                 loading={loading}
+                locale={locale}
+                authMsg={authMsg}
                 setLoading={setLoading}
               />
             </TabsContent>

@@ -4,6 +4,7 @@ import { db, ensureDbReady } from "@/db";
 import { rateLimits } from "@/db/schema";
 import { runtimeSecrets } from "@/env";
 import { RateLimitError } from "@/lib/errors";
+import type { Locale } from "@/lib/i18n/locale";
 
 export const ANON_SEARCH_LIMIT = 3;
 export const RATE_LIMIT_WINDOW_MS = 24 * 60 * 60 * 1000; // 24 hours
@@ -57,7 +58,8 @@ export interface RateLimitStatus {
  * backed by PostgreSQL `rate_limits`. Throws `RateLimitError` (429) if exhausted.
  */
 export async function consumeAnonymousRateLimit(
-  rawIp: string
+  rawIp: string,
+  locale: Locale = "en"
 ): Promise<RateLimitStatus> {
   await ensureDbReady();
   const ipHash = hashClientIp(rawIp);
@@ -86,7 +88,7 @@ export async function consumeAnonymousRateLimit(
   if (activeEntries.length >= ANON_SEARCH_LIMIT) {
     const oldest = activeEntries[0].windowTimestamp;
     const limitResetAt = new Date(oldest.getTime() + RATE_LIMIT_WINDOW_MS);
-    throw new RateLimitError(limitResetAt, ANON_SEARCH_LIMIT);
+    throw new RateLimitError(limitResetAt, ANON_SEARCH_LIMIT, locale);
   }
 
   await db.insert(rateLimits).values({

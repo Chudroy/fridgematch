@@ -28,6 +28,8 @@
   --color-card: var(--card);
   --color-matcha: var(--matcha);
   --color-matcha-soft: var(--matcha-soft);
+  --color-ochre: var(--ochre);
+  --color-ochre-soft: var(--ochre-soft);
   --color-terracotta: var(--terracotta);
   --color-terracotta-soft: var(--terracotta-soft);
   --radius-sm: calc(var(--radius) * 0.6);
@@ -60,6 +62,8 @@
   /* Botanical & Clay accents */
   --matcha: #47664b;
   --matcha-soft: #e7efe8;
+  --ochre: #8f5416;
+  --ochre-soft: #f7ecd9;
   --terracotta: #9c4a32;
   --terracotta-soft: #f6e9e4;
 

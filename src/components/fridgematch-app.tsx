@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
 import type { DietaryFilter } from "@/lib/dietary";
+import type { Locale } from "@/lib/i18n/locale";
+import { toggleIngredientInPantry } from "@/lib/ingredient-match";
 import type {
   RecipeResult,
   SavedRecipeRecord,
@@ -16,11 +18,8 @@ import {
   mergeIngredientTokens,
 } from "@/components/ingredient-tag-input";
 import { AppFooter, AppHeader } from "@/components/app-chrome";
-import {
-  PantryPanel,
-  SAMPLE_FRIDGES,
-  type RateLimitInfo,
-} from "@/components/pantry-panel";
+import { useLocale } from "@/components/locale-provider";
+import { PantryPanel, type RateLimitInfo } from "@/components/pantry-panel";
 import {
   ResultsColumn,
   type SearchErrorState,
@@ -31,6 +30,7 @@ import { IntroModal } from "@/components/intro-modal";
 
 const SAVED_RECIPES_ENDPOINT = "/api/recipes/saved";
 const INTRO_SEEN_STORAGE_KEY = "fridgematch:intro-seen";
+const PANTRY_INPUT_ID = "pantry-ingredient-input";
 
 export type { RateLimitInfo };
 
@@ -85,11 +85,12 @@ function consumeCheckoutQueryParam(): "success" | "cancelled" | null {
 
 function buildQuerySignature(
   ingredients: string[],
-  filters: DietaryFilter[]
+  filters: DietaryFilter[],
+  locale: Locale
 ): string {
   const ing = [...ingredients].sort((a, b) => a.localeCompare(b)).join("|");
   const flt = [...filters].sort((a, b) => a.localeCompare(b)).join("|");
-  return `${ing}::${flt}`;
+  return `${locale}::${ing}::${flt}`;
 }
 
 function scheduleCheckoutRefreshPolls(
@@ -184,6 +185,7 @@ export function FridgeMatchApp({
 }: {
   initialData?: InitialAppData;
 }) {
+  const { locale, messages } = useLocale();
   const seed = initialData ?? EMPTY_INITIAL_DATA;
   const [user, setUser] = useState<SessionUser | null>(seed.user);
   const [rateLimit, setRateLimit] = useState<RateLimitInfo | null>(
@@ -282,7 +284,7 @@ export function FridgeMatchApp({
     const isActive = () => active;
 
     if (checkoutStatus === "success") {
-      toast.success("Search credits added to your account.");
+      toast.success(messages.toasts.creditsAdded);
       timeouts.push(
         ...scheduleCheckoutRefreshPolls(
           initialData?.user?.credits ?? null,
@@ -313,7 +315,7 @@ export function FridgeMatchApp({
       active = false;
       timeouts.forEach((id) => window.clearTimeout(id));
     };
-  }, [applyMeResponse, initialData, refreshMe]);
+  }, [applyMeResponse, initialData, messages.toasts.creditsAdded, refreshMe]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -325,7 +327,7 @@ export function FridgeMatchApp({
         return;
       }
       e.preventDefault();
-      document.getElementById("pantry-ingredient-input")?.focus();
+      document.getElementById(PANTRY_INPUT_ID)?.focus();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
@@ -357,7 +359,9 @@ export function FridgeMatchApp({
       setSearching(true);
       setSearchError(null);
       setView("search");
-      setLastSearchedSignature(buildQuerySignature(nextIngredients, nextFilters));
+      setLastSearchedSignature(
+        buildQuerySignature(nextIngredients, nextFilters, locale)
+      );
 
       if (window.innerWidth < 1024) {
         requestAnimationFrame(() => {
@@ -375,6 +379,7 @@ export function FridgeMatchApp({
           body: JSON.stringify({
             ingredients: nextIngredients,
             dietaryFilters: nextFilters,
+            locale,
           }),
         });
         const data = await res.json();
@@ -382,7 +387,7 @@ export function FridgeMatchApp({
         if (!res.ok) {
           const errInfo: SearchErrorState = {
             code: data.error?.code,
-            message: data.error?.message ?? "Search failed.",
+            message: data.error?.message ?? messages.toasts.searchFailed,
             resetAt: data.error?.resetAt,
           };
           setSearchError(errInfo);
@@ -401,12 +406,17 @@ export function FridgeMatchApp({
           setRateLimit(payload.rateLimit);
         }
       } catch {
-        setSearchError({ message: "Network error. Please try again." });
+        setSearchError({ message: messages.toasts.searchNetworkError });
       } finally {
         setSearching(false);
       }
     },
-    [handleFailedSearchStatus]
+    [
+      handleFailedSearchStatus,
+      locale,
+      messages.toasts.searchFailed,
+      messages.toasts.searchNetworkError,
+    ]
   );
 
   const handleSubmit = () => {
@@ -428,15 +438,17 @@ export function FridgeMatchApp({
   };
 
   const handleToggleStaple = (staple: string) => {
-    setIngredients((prev) => {
-      if (prev.includes(staple)) {
-        return prev.filter((item) => item !== staple);
-      }
-      if (prev.length >= MAX_INGREDIENTS) {
-        return prev;
-      }
-      return [...prev, staple];
-    });
+    setIngredients((prev) =>
+      toggleIngredientInPantry(prev, staple, MAX_INGREDIENTS)
+    );
+  };
+
+  const handleFocusPantry = () => {
+    const panel = document.getElementById("pantry-panel");
+    panel?.scrollIntoView({ behavior: "smooth", block: "start" });
+    window.setTimeout(() => {
+      document.getElementById(PANTRY_INPUT_ID)?.focus();
+    }, 220);
   };
 
   const handleToggleDietary = (filter: DietaryFilter) => {
@@ -462,12 +474,12 @@ export function FridgeMatchApp({
         method: "DELETE",
       });
       if (!res.ok) {
-        toast.error("Could not remove recipe.");
+        toast.error(messages.toasts.removeRecipeFailed);
         return;
       }
       setSavedRecipes((prev) => prev.filter((r) => r.id !== id));
     } catch {
-      toast.error("Network error.");
+      toast.error(messages.toasts.networkError);
     }
   };
 
@@ -501,12 +513,12 @@ export function FridgeMatchApp({
       });
       const data = await res.json();
       if (!res.ok) {
-        toast.error(data.error?.message ?? "Could not save recipe.");
+        toast.error(data.error?.message ?? messages.toasts.saveRecipeFailed);
         return;
       }
       setSavedRecipes((prev) => [data.recipe, ...prev]);
     } catch {
-      toast.error("Network error.");
+      toast.error(messages.toasts.networkError);
     } finally {
       setSavingUrls((prev) => {
         const next = new Set(prev);
@@ -527,7 +539,11 @@ export function FridgeMatchApp({
 
   const hasSearchActivity = Boolean(searching || searchResponse || searchError);
   const isSplit = view === "saved" || hasSearchActivity;
-  const currentSignature = buildQuerySignature(ingredients, dietaryFilters);
+  const currentSignature = buildQuerySignature(
+    ingredients,
+    dietaryFilters,
+    locale
+  );
   const hasUnsentChanges = hasUnsentPantryChanges(
     lastSearchedSignature,
     currentSignature,
@@ -592,12 +608,16 @@ export function FridgeMatchApp({
               view={view}
               searching={searching}
               activeIngredients={ingredients}
+              hasUnsentChanges={hasUnsentChanges}
               searchResponse={searchResponse}
               searchError={searchError}
               savedRecipes={savedRecipes}
               savedUrlSet={savedUrlSet}
               savingUrls={savingUrls}
               onToggleSave={handleToggleSaveRecipe}
+              onToggleIngredient={handleToggleStaple}
+              onResubmit={handleSubmit}
+              onFocusPantry={handleFocusPantry}
               onDeleteSaved={handleDeleteSaved}
               onBackToSearch={() => setView("search")}
               onOpenAuth={() => setAuthModalOpen(true)}
@@ -620,13 +640,13 @@ export function FridgeMatchApp({
         onTrySample={() => {
           markIntroSeen();
           setIntroModalOpen(false);
-          handleSelectPreset(SAMPLE_FRIDGES[0].ingredients);
+          handleSelectPreset(messages.sampleFridges[0].ingredients);
         }}
         onStartOwn={() => {
           markIntroSeen();
           setIntroModalOpen(false);
           requestAnimationFrame(() => {
-            document.getElementById("pantry-ingredient-input")?.focus();
+            document.getElementById(PANTRY_INPUT_ID)?.focus();
           });
         }}
       />

@@ -1,8 +1,14 @@
 import { env, serviceModes } from "@/env";
 import { logger } from "@/lib/logger";
 import { UpstreamServiceError } from "@/lib/errors";
+import type { Locale } from "@/lib/i18n/locale";
+import { getMessages } from "@/lib/i18n/messages";
 import type { DietaryFilter, SearchProvider } from "@/lib/types";
 import { extractDomain } from "@/lib/search/normalize";
+import {
+  buildSpanishFallbackSnippets,
+  MOCK_RECIPE_CATALOG_ES,
+} from "@/lib/search/mock-catalog-es";
 import {
   enrichSnippetsWithJsonLd,
   type StructuredRecipeMeta,
@@ -46,9 +52,17 @@ export interface WebSearchOutput {
 
 function buildRecipeQuery(
   ingredients: string[],
-  dietaryFilters: DietaryFilter[]
+  dietaryFilters: DietaryFilter[],
+  locale: Locale = "en"
 ): string {
-  const dietClause = dietaryFilters.length > 0 ? `${dietaryFilters.join(" ")} ` : "";
+  const queryTerms = getMessages(locale).dietaryQueryTerms;
+  const localizedFilters = dietaryFilters.map((f) => queryTerms[f]);
+  const dietClause =
+    localizedFilters.length > 0 ? `${localizedFilters.join(" ")} ` : "";
+
+  if (locale === "es") {
+    return `receta ${dietClause}con ${ingredients.join(", ")}`.trim();
+  }
   return `${dietClause}recipe using ${ingredients.join(", ")}`.trim();
 }
 
@@ -71,14 +85,47 @@ const MEASUREMENT_UNITS = new Set([
   "gram",
   "grams",
   "kg",
+  "g",
   "ml",
+  "l",
   "can",
   "cans",
+  "cucharada",
+  "cucharadas",
+  "cucharadita",
+  "cucharaditas",
+  "taza",
+  "tazas",
+  "diente",
+  "dientes",
+  "gramo",
+  "gramos",
+  "litro",
+  "litros",
+  "pizca",
+  "lata",
+  "latas",
+  "bote",
+  "botes",
+  "rama",
+  "ramas",
+  "hoja",
+  "hojas",
 ]);
 
-const QUANTITY_TOKEN_PATTERN = /\b\d+\s?([a-z]+)\b/gi;
+const QUANTITY_TOKEN_PATTERN = /\b\d+\s?(\p{L}+)\b/gu;
 
 const MAX_RECIPE_EXCERPT_CHARS = 2_200;
+
+const INGREDIENT_HEADING_PREFIXES = [
+  "ingredients",
+  "what you'll need",
+  "what you’ll need",
+  "ingredientes",
+  "qué necesitas",
+  "que necesitas",
+  "lo que necesitas",
+];
 
 function isIngredientsHeadingLine(line: string): boolean {
   const trimmed = line.trim();
@@ -86,10 +133,8 @@ function isIngredientsHeadingLine(line: string): boolean {
     return false;
   }
   const normalized = trimmed.replace(/^[#*\s]+/, "").toLowerCase();
-  return (
-    normalized.startsWith("ingredients") ||
-    normalized.startsWith("what you'll need") ||
-    normalized.startsWith("what you’ll need")
+  return INGREDIENT_HEADING_PREFIXES.some((prefix) =>
+    normalized.startsWith(prefix)
   );
 }
 
@@ -202,7 +247,10 @@ async function searchTavily(query: string): Promise<WebSearchSnippet[]> {
     }));
 }
 
-async function searchSerper(query: string): Promise<WebSearchSnippet[]> {
+async function searchSerper(
+  query: string,
+  locale: Locale = "en"
+): Promise<WebSearchSnippet[]> {
   const response = await fetch("https://google.serper.dev/search", {
     method: "POST",
     headers: {
@@ -212,6 +260,7 @@ async function searchSerper(query: string): Promise<WebSearchSnippet[]> {
     body: JSON.stringify({
       q: query,
       num: 10,
+      ...(locale === "es" ? { hl: "es", gl: "es" } : {}),
     }),
     signal: AbortSignal.timeout(12_000),
   });
@@ -249,10 +298,17 @@ async function searchSerper(query: string): Promise<WebSearchSnippet[]> {
     }));
 }
 
-async function searchBrave(query: string): Promise<WebSearchSnippet[]> {
+async function searchBrave(
+  query: string,
+  locale: Locale = "en"
+): Promise<WebSearchSnippet[]> {
   const url = new URL("https://api.search.brave.com/res/v1/web/search");
   url.searchParams.set("q", query);
   url.searchParams.set("count", "10");
+  if (locale === "es") {
+    url.searchParams.set("search_lang", "es");
+    url.searchParams.set("country", "ES");
+  }
 
   const response = await fetch(url.toString(), {
     headers: {
@@ -486,13 +542,55 @@ const MOCK_RECIPE_CATALOG: WebSearchSnippet[] = [
   },
 ];
 
-function searchMockCatalog(
-  ingredients: string[],
+function buildEnglishFallbackSnippets(
+  primary: string[],
   dietaryFilters: DietaryFilter[]
 ): WebSearchSnippet[] {
+  const titleIngredients = primary
+    .map((i) => i.charAt(0).toUpperCase() + i.slice(1))
+    .join(", ");
+  const slug = primary.join("-").replace(/\s+/g, "-");
+
+  return [
+    {
+      title: `20-Minute Skillet with ${titleIngredients}`,
+      url: `https://www.seriouseats.com/quick-skillet-${slug}`,
+      sourceDomain: SERIOUS_EATS_DOMAIN,
+      snippet: `A flexible weeknight sauté featuring ${primary.join(", ")} finished with olive oil, sea salt, and cracked black pepper. 20 mins. 4.8/5.`,
+      mockMeta: {
+        ingredients: [...primary, "olive oil", "salt"],
+        dietaryTags: dietaryFilters,
+        rating: 4.8,
+        reviewCount: 184,
+        cookTime: COOK_20_MINS,
+      },
+    },
+    {
+      title: `Sheet-Pan Roasted ${titleIngredients} Bowl`,
+      url: `https://www.loveandlemons.com/roasted-${slug}-bowl`,
+      sourceDomain: "loveandlemons.com",
+      snippet: `Caramelized oven-roasted ${primary.join(", ")} served warm with herbs and a bright citrus drizzle. 30 mins. 4.7/5.`,
+      mockMeta: {
+        ingredients: [...primary, "olive oil", "lemon", "herbs"],
+        dietaryTags: dietaryFilters,
+        rating: 4.7,
+        reviewCount: 129,
+        cookTime: COOK_30_MINS,
+      },
+    },
+  ];
+}
+
+function searchMockCatalog(
+  ingredients: string[],
+  dietaryFilters: DietaryFilter[],
+  locale: Locale = "en"
+): WebSearchSnippet[] {
+  const catalog =
+    locale === "es" ? MOCK_RECIPE_CATALOG_ES : MOCK_RECIPE_CATALOG;
   const normalizedUserSet = new Set(ingredients.map((i) => i.toLowerCase()));
 
-  const scored = MOCK_RECIPE_CATALOG.map((item) => {
+  const scored = catalog.map((item) => {
     const meta = item.mockMeta!;
     const matchesDiet = dietaryFilters.every((filter) =>
       meta.dietaryTags.includes(filter)
@@ -519,43 +617,14 @@ function searchMockCatalog(
     .slice(0, 8)
     .map((entry) => entry.item);
 
-  // If user entered completely custom ingredients not in the static catalog, synthesize
-  // realistic mock snippets referencing their exact ingredients so the demo always feels responsive.
   const topOverlap = pool[0]?.overlap ?? 0;
   if (topOverlap === 0 && ingredients.length > 0) {
     const primary = ingredients.slice(0, 4);
-    const titleIngredients = primary
-      .map((i) => i.charAt(0).toUpperCase() + i.slice(1))
-      .join(", ");
-
-    ranked.unshift(
-      {
-        title: `20-Minute Skillet with ${titleIngredients}`,
-        url: `https://www.seriouseats.com/quick-skillet-${primary.join("-").replace(/\s+/g, "-")}`,
-        sourceDomain: SERIOUS_EATS_DOMAIN,
-        snippet: `A flexible weeknight sauté featuring ${primary.join(", ")} finished with olive oil, sea salt, and cracked black pepper. 20 mins. 4.8/5.`,
-        mockMeta: {
-          ingredients: [...primary, "olive oil", "salt"],
-          dietaryTags: dietaryFilters,
-          rating: 4.8,
-          reviewCount: 184,
-          cookTime: COOK_20_MINS,
-        },
-      },
-      {
-        title: `Sheet-Pan Roasted ${titleIngredients} Bowl`,
-        url: `https://www.loveandlemons.com/roasted-${primary.join("-").replace(/\s+/g, "-")}-bowl`,
-        sourceDomain: "loveandlemons.com",
-        snippet: `Caramelized oven-roasted ${primary.join(", ")} served warm with herbs and a bright citrus drizzle. 30 mins. 4.7/5.`,
-        mockMeta: {
-          ingredients: [...primary, "olive oil", "lemon", "herbs"],
-          dietaryTags: dietaryFilters,
-          rating: 4.7,
-          reviewCount: 129,
-          cookTime: COOK_30_MINS,
-        },
-      }
-    );
+    const fallbacks =
+      locale === "es"
+        ? buildSpanishFallbackSnippets(primary, dietaryFilters)
+        : buildEnglishFallbackSnippets(primary, dietaryFilters);
+    ranked.unshift(...fallbacks);
   }
 
   return ranked.slice(0, 8);
@@ -563,28 +632,32 @@ function searchMockCatalog(
 
 export async function searchWebRecipes(
   ingredients: string[],
-  dietaryFilters: DietaryFilter[]
+  dietaryFilters: DietaryFilter[],
+  locale: Locale = "en"
 ): Promise<WebSearchOutput> {
   const provider = serviceModes.search;
-  const query = buildRecipeQuery(ingredients, dietaryFilters);
+  const query = buildRecipeQuery(ingredients, dietaryFilters, locale);
 
-  logger.info({ provider, query, dietaryFilters }, "Running recipe web search");
+  logger.info(
+    { provider, locale, query, dietaryFilters },
+    "Running recipe web search"
+  );
 
   if (provider === "tavily") {
     const raw = await searchTavily(query);
-    return { provider, results: await enrichSnippetsWithJsonLd(raw) };
+    return { provider, results: await enrichSnippetsWithJsonLd(raw, locale) };
   }
   if (provider === "serper") {
-    const raw = await searchSerper(query);
-    return { provider, results: await enrichSnippetsWithJsonLd(raw) };
+    const raw = await searchSerper(query, locale);
+    return { provider, results: await enrichSnippetsWithJsonLd(raw, locale) };
   }
   if (provider === "brave") {
-    const raw = await searchBrave(query);
-    return { provider, results: await enrichSnippetsWithJsonLd(raw) };
+    const raw = await searchBrave(query, locale);
+    return { provider, results: await enrichSnippetsWithJsonLd(raw, locale) };
   }
 
   return {
     provider: "mock",
-    results: searchMockCatalog(ingredients, dietaryFilters),
+    results: searchMockCatalog(ingredients, dietaryFilters, locale),
   };
 }

@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
 import { db, ensureDbReady } from "@/db";
 import { savedRecipes } from "@/db/schema";
+import { getApiMessages } from "@/lib/i18n/api-messages";
+import { getLocaleFromHeaders } from "@/lib/i18n/locale";
 import { getSessionUser } from "@/lib/session";
 import {
   NotFoundError,
@@ -15,10 +17,13 @@ export async function DELETE(
   request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
+  const locale = getLocaleFromHeaders(request.headers);
+  const apiMsg = getApiMessages(locale);
+
   try {
     const user = await getSessionUser(request.headers);
     if (!user) {
-      throw new UnauthorizedError("Sign in to remove saved recipes.");
+      throw new UnauthorizedError(apiMsg.signInToRemoveSaved);
     }
 
     const { id } = await context.params;
@@ -30,11 +35,15 @@ export async function DELETE(
       .returning({ id: savedRecipes.id });
 
     if (deleted.length === 0) {
-      throw new NotFoundError("Saved recipe not found.");
+      throw new NotFoundError(apiMsg.savedRecipeNotFound);
     }
 
     return NextResponse.json({ deleted: true, id: deleted[0].id });
   } catch (err) {
-    return handleApiError(err, { route: "DELETE /api/recipes/saved/[id]" });
+    return handleApiError(
+      err,
+      { route: "DELETE /api/recipes/saved/[id]" },
+      locale
+    );
   }
 }
