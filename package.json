@@ -29,7 +29,10 @@
     "sonar:down": "docker compose --profile sonar down",
     "sonar:configure": "node scripts/sonar-configure.mjs",
     "sonar:scan": "docker compose --profile sonar --profile sonar-scan run --rm sonar-scanner",
-    "audit:mobile": "node scripts/mobile-audit.mjs"
+    "audit:mobile": "node scripts/mobile-audit.mjs",
+    "prepare": "node -e \"if (require('node:fs').existsSync('.git')) require('node:child_process').execFileSync('git', ['config', 'core.hooksPath', '.githooks'], { stdio: 'inherit' })\"",
+    "secrets:scan": "node scripts/scan-secrets.mjs",
+    "secrets:scan:staged": "node scripts/scan-secrets.mjs --staged"
   },
   "dependencies": {
     "@ai-sdk/openai": "^4.0.140",

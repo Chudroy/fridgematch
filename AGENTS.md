@@ -6,6 +6,7 @@
 - Full test suite / coverage: `pnpm test` / `pnpm test:coverage` (runs in-process on PGlite; Docker Postgres not required for tests)
 - Quality gate (run before finishing): `pnpm lint && pnpm typecheck && pnpm deps:check && pnpm test:coverage && pnpm build`
 - Mobile UI audit: `pnpm audit:mobile` (requires running `pnpm dev` at `http://localhost:3000`; mocks `/api/search` at `$0` cost)
+- Secrets scan: `pnpm secrets:scan` (full history) / `pnpm secrets:scan:staged` (runs automatically via `.githooks/pre-commit` using pinned Gitleaks `v8.30.1`)
 - Database (local Docker): `pnpm db:up`, `pnpm db:generate`, `pnpm db:migrate`
 - SonarQube (local Docker): `pnpm sonar:up && pnpm sonar:scan`
 
@@ -28,7 +29,7 @@
   3. Preserve hard floors: `0` horizontal overflow, `0` visible truncation, `≥44px` primary CTAs and dialog close buttons, and `≥16px` mobile `<input>` font size (prevents iOS Safari auto-zoom).
 
 ## Repo Hygiene
-- Never commit secrets or `.env.local` (generate local secrets via `node scripts/generate-secrets.mjs`).
+- Never commit secrets or `.env.local` (generate local secrets via `node scripts/generate-secrets.mjs`). `.githooks/pre-commit` enforces staged secret scanning via `scripts/scan-secrets.mjs` (Gitleaks `v8.30.1`).
 - Keep commits as Conventional Commits under repo-local `Chudroy <nijotigajo@gmail.com>`; never push unless explicitly requested.
 
 ## Deep Documentation (read only when relevant)

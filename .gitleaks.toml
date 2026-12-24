@@ -1,0 +1,25 @@
+title = "FridgeMatch Gitleaks Config"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Allow safe template and lockfile paths"
+paths = [
+  '''^\.env\.example$''',
+  '''^pnpm-lock\.yaml$''',
+]
+
+[[allowlists]]
+description = "Allow exact synthetic test placeholders and local example values"
+regexes = [
+  '''sk_test_123''',
+  '''whsec_123''',
+  '''whsec_test_secret''',
+  '''tvly-123''',
+  '''postgresql://user:pass@localhost:5432/db''',
+  '''postgresql://postgres:postgres@localhost:5432/fridgematch''',
+  '''postgresql://user:password@ep-example\.us-east-2\.aws\.neon\.tech/fridgematch\?sslmode=require''',
+  '''replace-with-at-least-32-character-random-secret''',
+  '''replace-with-a-random-salt-string''',
+]
