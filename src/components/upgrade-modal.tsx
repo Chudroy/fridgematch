@@ -4,6 +4,8 @@ import { useState } from "react";
 import { Check, Copy, CreditCard, ShieldCheck } from "lucide-react";
 import { formatTemplate, type AppMessages } from "@/lib/i18n/messages";
 import { useLocale } from "@/components/locale-provider";
+import { Alert } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -12,6 +14,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { useCopyToClipboard } from "@/components/ui/use-copy-to-clipboard";
 
 interface UpgradeModalProps {
   open: boolean;
@@ -65,10 +68,12 @@ function TestModeCardBox({
           <CreditCard className="h-3.5 w-3.5 text-muted-foreground" />
           {upgradeMsg.testCardTitle}
         </span>
-        <button
+        <Button
           type="button"
+          variant="surface"
+          size="xs"
           onClick={onCopy}
-          className="inline-flex min-h-9 items-center gap-1 rounded-full border border-border bg-card px-3 py-1 text-[11px] text-muted-foreground transition-colors hover:text-foreground"
+          className="min-h-11 text-muted-foreground hover:bg-card hover:text-foreground sm:min-h-0"
         >
           {copied ? (
             <Check className="h-3 w-3 text-matcha" />
@@ -76,7 +81,7 @@ function TestModeCardBox({
             <Copy className="h-3 w-3" />
           )}
           {copied ? upgradeMsg.copied : upgradeMsg.copy}
-        </button>
+        </Button>
       </div>
       <div className="mt-2 grid grid-cols-3 gap-1.5 font-mono text-[11px]">
         <div className="col-span-3 rounded-lg bg-card px-2.5 py-1.5">
@@ -116,11 +121,11 @@ function TestModeNotice({
   }
   if (isBlockedByDemoCap) {
     return (
-      <div className="rounded-xl border border-border bg-background p-3.5 text-xs text-muted-foreground">
+      <Alert variant="neutral" size="sm" className="p-3.5">
         {formatTemplate(upgradeMsg.demoAlreadyClaimedNotice, {
           credits: packCredits,
         })}
-      </div>
+      </Alert>
     );
   }
   return (
@@ -145,8 +150,8 @@ export function UpgradeModal({
   const { messages } = useLocale();
   const upgradeMsg = messages.upgrade;
   const [loading, setLoading] = useState(false);
-  const [copied, setCopied] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
+  const { copied, copy, reset } = useCopyToClipboard();
 
   const isTestOrMock = stripeMode === "mock" || stripeTestMode;
   const isBlockedByDemoCap = isTestOrMock && testTopUpClaimed;
@@ -157,16 +162,6 @@ export function UpgradeModal({
     packCredits,
     upgradeMsg,
   });
-
-  const copyTestCard = async () => {
-    try {
-      await navigator.clipboard.writeText("4242424242424242");
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // Clipboard API unavailable; card number is already shown verbatim below
-    }
-  };
 
   const handleCheckout = async () => {
     if (isBlockedByDemoCap) {
@@ -217,18 +212,17 @@ export function UpgradeModal({
       onOpenChange={(next) => {
         if (!next) {
           setCheckoutError(null);
+          reset();
         }
         onOpenChange(next);
       }}
     >
-      <DialogContent className="rounded-2xl border border-border bg-card p-5 sm:max-w-md sm:p-6">
-        <DialogHeader className="min-w-0 pr-8">
+      <DialogContent>
+        <DialogHeader>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full bg-matcha-soft px-2.5 py-0.5 text-xs font-medium text-matcha">
-              {upgradeMsg.badge}
-            </span>
+            <Badge variant="matcha">{upgradeMsg.badge}</Badge>
             {isTestOrMock && (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-ochre/35 bg-ochre-soft px-2.5 py-0.5 font-mono text-[11px] font-semibold text-ochre">
+              <Badge variant="ochre-outline">
                 <span
                   aria-hidden="true"
                   className="h-1.5 w-1.5 shrink-0 rounded-full bg-ochre"
@@ -236,10 +230,10 @@ export function UpgradeModal({
                 {stripeMode === "stripe"
                   ? upgradeMsg.modeTest
                   : upgradeMsg.modeLocalMock}
-              </span>
+              </Badge>
             )}
           </div>
-          <DialogTitle className="pt-1 text-lg font-medium tracking-tight">
+          <DialogTitle className="pt-1">
             {formatTemplate(upgradeMsg.titleTemplate, { credits: packCredits })}
           </DialogTitle>
           <DialogDescription>
@@ -277,23 +271,17 @@ export function UpgradeModal({
             packCredits={packCredits}
             copied={copied}
             upgradeMsg={upgradeMsg}
-            onCopy={() => void copyTestCard()}
+            onCopy={() => void copy("4242424242424242")}
           />
 
-          {checkoutError && (
-            <p
-              role="alert"
-              className="rounded-xl border border-terracotta/25 bg-terracotta-soft px-3.5 py-2.5 text-xs text-terracotta"
-            >
-              {checkoutError}
-            </p>
-          )}
+          {checkoutError && <Alert>{checkoutError}</Alert>}
 
           <Button
             type="button"
+            size="lg"
             disabled={loading || isBlockedByDemoCap}
             onClick={() => void handleCheckout()}
-            className="h-11 w-full rounded-full"
+            className="w-full"
           >
             {checkoutButtonLabel}
           </Button>

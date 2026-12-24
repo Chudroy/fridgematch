@@ -9,8 +9,11 @@ import type {
   SearchResponse,
 } from "@/lib/types";
 import { useLocale } from "@/components/locale-provider";
-import { Skeleton } from "@/components/ui/skeleton";
 import { RecipeCard } from "@/components/recipe-card";
+import { Alert } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export interface SearchErrorState {
   code?: string;
@@ -28,14 +31,25 @@ function getLoadingStageIndex(elapsedSeconds: number): number {
   return 2;
 }
 
-function getStagePillClass(done: boolean, active: boolean): string {
+function getStageBadgeVariant(
+  done: boolean,
+  active: boolean
+): "matcha" | "solid" | "muted" {
   if (done) {
-    return "bg-matcha-soft text-matcha";
+    return "matcha";
   }
   if (active) {
-    return "bg-foreground text-card font-medium";
+    return "solid";
   }
-  return "bg-background text-muted-foreground";
+  return "muted";
+}
+
+function EmptyStateCard({ message }: { message: string }) {
+  return (
+    <div className="rounded-2xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">
+      {message}
+    </div>
+  );
 }
 
 function SearchLoadingState({
@@ -99,23 +113,22 @@ function SearchLoadingState({
             const done = idx < stageIdx;
             const active = idx === stageIdx;
             return (
-              <li
-                key={stage.label}
-                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 transition-colors ${getStagePillClass(
-                  done,
-                  active
-                )}`}
-              >
-                {done ? (
-                  <Check className="h-3 w-3" />
-                ) : (
-                  <span
-                    className={`h-1.5 w-1.5 rounded-full ${
-                      active ? "animate-pulse bg-card" : "bg-muted-foreground/40"
-                    }`}
-                  />
-                )}
-                <span>{stage.label}</span>
+              <li key={stage.label}>
+                <Badge
+                  variant={getStageBadgeVariant(done, active)}
+                  className="py-1 transition-colors"
+                >
+                  {done ? (
+                    <Check className="h-3 w-3" />
+                  ) : (
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        active ? "animate-pulse bg-card" : "bg-muted-foreground/40"
+                      }`}
+                    />
+                  )}
+                  <span>{stage.label}</span>
+                </Badge>
               </li>
             );
           })}
@@ -166,14 +179,15 @@ function StickyResubmitBar({
           })}
         </span>
       </div>
-      <button
+      <Button
         type="button"
+        size="sm"
         onClick={onResubmit}
-        className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full bg-foreground px-4 py-2 text-[13px] font-medium text-card transition-opacity hover:opacity-85 sm:min-h-0 sm:w-auto sm:py-1.5 sm:text-xs"
+        className="w-full sm:w-auto"
       >
         <RefreshCw className="h-3.5 w-3.5 sm:h-3 sm:w-3" />
         <span>{resultsMessages.updateSearchCta}</span>
-      </button>
+      </Button>
     </div>
   );
 }
@@ -189,28 +203,31 @@ function SearchErrorBanner({
   onOpenAuth: () => void;
   onOpenUpgrade: () => void;
 }) {
+  const action =
+    searchError.code === "RATE_LIMIT_EXCEEDED" ? (
+      <Button
+        type="button"
+        size="sm"
+        onClick={onOpenAuth}
+        className="w-full sm:w-auto"
+      >
+        {resultsMessages.rateLimitCta}
+      </Button>
+    ) : searchError.code === "INSUFFICIENT_CREDITS" ? (
+      <Button
+        type="button"
+        size="sm"
+        onClick={onOpenUpgrade}
+        className="w-full sm:w-auto"
+      >
+        {resultsMessages.insufficientCreditsCta}
+      </Button>
+    ) : undefined;
+
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border border-terracotta/25 bg-terracotta-soft px-5 py-4 text-sm text-terracotta sm:flex-row sm:items-center sm:justify-between">
-      <p>{searchError.message}</p>
-      {searchError.code === "RATE_LIMIT_EXCEEDED" && (
-        <button
-          type="button"
-          onClick={onOpenAuth}
-          className="inline-flex min-h-11 w-full shrink-0 items-center justify-center rounded-full bg-foreground px-4 py-2 text-xs font-medium text-card transition-opacity hover:opacity-85 sm:min-h-0 sm:w-auto sm:py-1.5"
-        >
-          {resultsMessages.rateLimitCta}
-        </button>
-      )}
-      {searchError.code === "INSUFFICIENT_CREDITS" && (
-        <button
-          type="button"
-          onClick={onOpenUpgrade}
-          className="inline-flex min-h-11 w-full shrink-0 items-center justify-center rounded-full bg-foreground px-4 py-2 text-xs font-medium text-card transition-opacity hover:opacity-85 sm:min-h-0 sm:w-auto sm:py-1.5"
-        >
-          {resultsMessages.insufficientCreditsCta}
-        </button>
-      )}
-    </div>
+    <Alert variant="error" size="md" action={action}>
+      {searchError.message}
+    </Alert>
   );
 }
 
@@ -241,9 +258,7 @@ function SavedRecipesSection({
       </div>
 
       {savedRecipes.length === 0 ? (
-        <div className="rounded-2xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">
-          {resultsMessages.noSavedRecipes}
-        </div>
+        <EmptyStateCard message={resultsMessages.noSavedRecipes} />
       ) : (
         <div className="space-y-3">
           {savedRecipes.map((saved) => (
@@ -320,14 +335,16 @@ function SearchResultsList({
             <span className="min-w-0 font-mono text-[11.5px] text-muted-foreground">
               {sortCaption}
             </span>
-            <button
+            <Button
               type="button"
+              variant="surface"
+              size="pill"
               onClick={onFocusPantry}
-              className="inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-foreground/40 lg:hidden"
+              className="min-h-10 px-3 py-1.5 text-xs hover:bg-card lg:hidden"
             >
               <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
               <span>{resultsMessages.editPantry}</span>
-            </button>
+            </Button>
           </div>
         </div>
         {recipeCount > 0 && (
@@ -338,9 +355,7 @@ function SearchResultsList({
       </div>
 
       {recipeCount === 0 ? (
-        <div className="rounded-2xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">
-          {resultsMessages.noMatchingRecipes}
-        </div>
+        <EmptyStateCard message={resultsMessages.noMatchingRecipes} />
       ) : (
         <div className="space-y-3">
           {searchResponse.recipes.map((recipe) => (

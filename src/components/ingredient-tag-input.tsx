@@ -15,6 +15,7 @@ import {
   mergeIngredientTokens,
 } from "@/lib/ingredient-match";
 import { useLocale } from "@/components/locale-provider";
+import { Chip } from "@/components/ui/chip";
 
 export const MAX_INGREDIENTS = MAX_PANTRY_INGREDIENTS;
 export { mergeIngredientTokens };
@@ -124,9 +125,10 @@ export function IngredientTagInput({
       className="flex min-h-[48px] w-full cursor-text flex-wrap items-center gap-1.5 rounded-xl border border-transparent bg-background px-3 py-2 transition-colors focus-within:border-foreground/50 focus-within:bg-white"
     >
       {ingredients.map((item) => (
-        <button
+        <Chip
           key={item}
-          type="button"
+          tone="surface"
+          size="compact"
           disabled={disabled}
           onClick={(e) => {
             e.preventDefault();
@@ -134,11 +136,14 @@ export function IngredientTagInput({
             removeIngredient(item);
           }}
           aria-label={`${messages.pantry.removeIngredientPrefix} ${item}`}
-          className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-[13px] text-foreground transition-colors hover:border-foreground/40 disabled:opacity-50 sm:min-h-0 sm:px-2.5 sm:py-0.5"
+          className="disabled:opacity-50"
         >
           <span>{item}</span>
-          <X className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-        </button>
+          <X
+            className="h-3.5 w-3.5 shrink-0 text-muted-foreground"
+            aria-hidden="true"
+          />
+        </Chip>
       ))}
 
       <input

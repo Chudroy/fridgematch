@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { ExternalLink, Mail } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import type { Locale } from "@/lib/i18n/locale";
 import type { AppMessages } from "@/lib/i18n/messages";
 import { useLocale } from "@/components/locale-provider";
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -15,8 +16,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 interface AuthModalProps {
   open: boolean;
@@ -65,17 +66,58 @@ function resolveAuthErrorMessage(
   return err.message ?? fallback;
 }
 
-function InlineError({ message }: { message: string | null }) {
-  if (!message) {
+async function fetchMockAuthPreview(
+  email: string,
+  mockMode: boolean
+): Promise<string | null> {
+  if (!mockMode) {
     return null;
   }
+  const previewRes = await fetch(
+    `/api/auth/mock-magic-link?email=${encodeURIComponent(email)}`
+  );
+  const previewData = (await previewRes.json()) as { url?: string };
+  return previewData.url ?? null;
+}
+
+function CheckInboxCard({
+  title,
+  description,
+  error,
+  previewUrl,
+  previewLabel,
+  footer,
+}: {
+  title: string;
+  description: ReactNode;
+  error?: string | null;
+  previewUrl: string | null;
+  previewLabel: string;
+  footer: ReactNode;
+}) {
   return (
-    <p
-      role="alert"
-      className="rounded-xl border border-terracotta/25 bg-terracotta-soft px-3.5 py-2.5 text-xs text-terracotta"
-    >
-      {message}
-    </p>
+    <div className="space-y-3 rounded-xl border border-border bg-background p-4 text-sm">
+      <p className="font-medium text-foreground">{title}</p>
+      <p className="text-xs leading-relaxed text-muted-foreground">
+        {description}
+      </p>
+
+      {error && <Alert>{error}</Alert>}
+
+      {previewUrl && (
+        <a
+          href={previewUrl}
+          className="inline-flex items-center gap-1 text-xs font-medium text-matcha underline underline-offset-4"
+        >
+          {previewLabel}
+          <ExternalLink className="h-3 w-3" />
+        </a>
+      )}
+
+      <div className="flex items-center justify-between pt-1 text-xs">
+        {footer}
+      </div>
+    </div>
   );
 }
 
@@ -210,19 +252,6 @@ function EmailPasswordTab({
   );
   const [resent, setResent] = useState(false);
 
-  const loadMockPreview = async (targetEmail: string) => {
-    if (!mockMode) {
-      return;
-    }
-    const previewRes = await fetch(
-      `/api/auth/mock-magic-link?email=${encodeURIComponent(targetEmail)}`
-    );
-    const previewData = await previewRes.json();
-    if (previewData.url) {
-      setVerificationPreview(previewData.url);
-    }
-  };
-
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     const trimmedEmail = email.trim();
@@ -240,7 +269,9 @@ function EmailPasswordTab({
       if (res.error) {
         if (res.error.code === "EMAIL_NOT_VERIFIED") {
           setVerificationSentTo(trimmedEmail);
-          await loadMockPreview(trimmedEmail);
+          setVerificationPreview(
+            await fetchMockAuthPreview(trimmedEmail, mockMode)
+          );
           return;
         }
         const fallback =
@@ -255,7 +286,9 @@ function EmailPasswordTab({
 
       if (mode === "signup" && !res.data?.token) {
         setVerificationSentTo(trimmedEmail);
-        await loadMockPreview(trimmedEmail);
+        setVerificationPreview(
+          await fetchMockAuthPreview(trimmedEmail, mockMode)
+        );
         return;
       }
 
@@ -290,7 +323,9 @@ function EmailPasswordTab({
         );
         return;
       }
-      await loadMockPreview(verificationSentTo);
+      setVerificationPreview(
+        await fetchMockAuthPreview(verificationSentTo, mockMode)
+      );
       setResent(true);
     } catch {
       setFormError(authMsg.errors.resendFailed);
@@ -301,51 +336,45 @@ function EmailPasswordTab({
 
   if (verificationSentTo) {
     return (
-      <div className="space-y-3 rounded-xl border border-border bg-background p-4 text-sm">
-        <p className="font-medium text-foreground">{authMsg.checkInboxTitle}</p>
-        <p className="text-xs leading-relaxed text-muted-foreground">
-          {authMsg.verificationSentPrefix}{" "}
-          <strong className="font-medium text-foreground">
-            {verificationSentTo}
-          </strong>
-          . {authMsg.verificationSentSuffix}
-        </p>
-
-        <InlineError message={formError} />
-
-        {verificationPreview && (
-          <a
-            href={verificationPreview}
-            className="inline-flex items-center gap-1 text-xs font-medium text-matcha underline underline-offset-4"
-          >
-            {authMsg.openLocalVerification}
-            <ExternalLink className="h-3 w-3" />
-          </a>
-        )}
-
-        <div className="flex items-center justify-between pt-1 text-xs">
-          <button
-            type="button"
-            disabled={loading}
-            onClick={() => void handleResendVerification()}
-            className="inline-block py-2 font-medium text-foreground underline underline-offset-4 disabled:opacity-50"
-          >
-            {resent ? authMsg.resent : authMsg.resendEmail}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setVerificationSentTo(null);
-              setVerificationPreview(null);
-              setFormError(null);
-              setMode("signin");
-            }}
-            className="inline-block py-2 text-muted-foreground hover:text-foreground"
-          >
-            {authMsg.backToSignIn}
-          </button>
-        </div>
-      </div>
+      <CheckInboxCard
+        title={authMsg.checkInboxTitle}
+        description={
+          <>
+            {authMsg.verificationSentPrefix}{" "}
+            <strong className="font-medium text-foreground">
+              {verificationSentTo}
+            </strong>
+            . {authMsg.verificationSentSuffix}
+          </>
+        }
+        error={formError}
+        previewUrl={verificationPreview}
+        previewLabel={authMsg.openLocalVerification}
+        footer={
+          <>
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => void handleResendVerification()}
+              className="inline-block py-2 font-medium text-foreground underline underline-offset-4 disabled:opacity-50"
+            >
+              {resent ? authMsg.resent : authMsg.resendEmail}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setVerificationSentTo(null);
+                setVerificationPreview(null);
+                setFormError(null);
+                setMode("signin");
+              }}
+              className="inline-block py-2 text-muted-foreground hover:text-foreground"
+            >
+              {authMsg.backToSignIn}
+            </button>
+          </>
+        }
+      />
     );
   }
 
@@ -358,7 +387,6 @@ function EmailPasswordTab({
           value={name}
           onChange={(e) => setName(e.target.value)}
           autoComplete="name"
-          className="h-11 rounded-xl bg-background px-3.5 text-base sm:text-sm"
         />
       )}
       <Input
@@ -368,7 +396,6 @@ function EmailPasswordTab({
         value={email}
         onChange={(e) => setEmail(e.target.value)}
         autoComplete="email"
-        className="h-11 rounded-xl bg-background px-3.5 text-base sm:text-sm"
       />
       <Input
         type="password"
@@ -378,16 +405,11 @@ function EmailPasswordTab({
         value={password}
         onChange={(e) => setPassword(e.target.value)}
         autoComplete={mode === "signup" ? "new-password" : "current-password"}
-        className="h-11 rounded-xl bg-background px-3.5 text-base sm:text-sm"
       />
 
-      <InlineError message={formError} />
+      {formError && <Alert>{formError}</Alert>}
 
-      <Button
-        type="submit"
-        disabled={loading}
-        className="h-11 w-full rounded-full"
-      >
+      <Button type="submit" size="lg" disabled={loading} className="w-full">
         {getEmailSubmitLabel(loading, mode, authMsg)}
       </Button>
 
@@ -472,16 +494,7 @@ function MagicLinkTab({
       }
 
       setSentTo(trimmedEmail);
-
-      if (mockMode) {
-        const previewRes = await fetch(
-          `/api/auth/mock-magic-link?email=${encodeURIComponent(trimmedEmail)}`
-        );
-        const previewData = await previewRes.json();
-        if (previewData.url) {
-          setMagicLinkPreview(previewData.url);
-        }
-      }
+      setMagicLinkPreview(await fetchMockAuthPreview(trimmedEmail, mockMode));
     } catch {
       setFormError(authMsg.errors.magicLinkFailed);
     } finally {
@@ -491,24 +504,17 @@ function MagicLinkTab({
 
   if (sentTo) {
     return (
-      <div className="space-y-3 rounded-xl border border-border bg-background p-4 text-sm">
-        <p className="font-medium text-foreground">{authMsg.checkInboxTitle}</p>
-        <p className="text-xs leading-relaxed text-muted-foreground">
-          {authMsg.magicSentPrefix}{" "}
-          <strong className="font-medium text-foreground">{sentTo}</strong>.
-        </p>
-
-        {magicLinkPreview && (
-          <a
-            href={magicLinkPreview}
-            className="inline-flex items-center gap-1 text-xs font-medium text-matcha underline underline-offset-4"
-          >
-            {authMsg.openLocalMagicLink}
-            <ExternalLink className="h-3 w-3" />
-          </a>
-        )}
-
-        <div className="pt-1 text-xs">
+      <CheckInboxCard
+        title={authMsg.checkInboxTitle}
+        description={
+          <>
+            {authMsg.magicSentPrefix}{" "}
+            <strong className="font-medium text-foreground">{sentTo}</strong>.
+          </>
+        }
+        previewUrl={magicLinkPreview}
+        previewLabel={authMsg.openLocalMagicLink}
+        footer={
           <button
             type="button"
             onClick={() => {
@@ -520,8 +526,8 @@ function MagicLinkTab({
           >
             {authMsg.useDifferentEmail}
           </button>
-        </div>
-      </div>
+        }
+      />
     );
   }
 
@@ -533,16 +539,11 @@ function MagicLinkTab({
         placeholder={authMsg.emailPlaceholder}
         value={magicEmail}
         onChange={(e) => setMagicEmail(e.target.value)}
-        className="h-11 rounded-xl bg-background px-3.5 text-base sm:text-sm"
       />
 
-      <InlineError message={formError} />
+      {formError && <Alert>{formError}</Alert>}
 
-      <Button
-        type="submit"
-        disabled={loading}
-        className="h-11 w-full gap-2 rounded-full"
-      >
+      <Button type="submit" size="lg" disabled={loading} className="w-full">
         <Mail className="h-4 w-4" />
         {loading ? authMsg.sending : authMsg.sendMagicLinkCta}
       </Button>
@@ -595,11 +596,9 @@ export function AuthModal({
         onOpenChange(next);
       }}
     >
-      <DialogContent className="rounded-2xl border border-border bg-card p-5 sm:max-w-md sm:p-6">
-        <DialogHeader className="min-w-0 pr-8">
-          <DialogTitle className="text-lg font-medium tracking-tight">
-            {authMsg.title}
-          </DialogTitle>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{authMsg.title}</DialogTitle>
           <DialogDescription>
             {authMsg.descriptionPrefix}{" "}
             <strong className="font-medium text-foreground">
@@ -618,7 +617,7 @@ export function AuthModal({
             onSocial={handleSocial}
           />
 
-          <InlineError message={socialError} />
+          {socialError && <Alert>{socialError}</Alert>}
 
           {(oauthGithub || oauthGoogle) && (
             <div className="relative flex items-center py-0.5">
@@ -631,19 +630,9 @@ export function AuthModal({
           )}
 
           <Tabs defaultValue="email" className="w-full">
-            <TabsList className="grid w-full grid-cols-2 rounded-full bg-background p-1 group-data-horizontal/tabs:h-11">
-              <TabsTrigger
-                value="email"
-                className="h-full rounded-full text-xs"
-              >
-                {authMsg.tabEmailPassword}
-              </TabsTrigger>
-              <TabsTrigger
-                value="magic"
-                className="h-full rounded-full text-xs"
-              >
-                {authMsg.tabMagicLink}
-              </TabsTrigger>
+            <TabsList fullWidth>
+              <TabsTrigger value="email">{authMsg.tabEmailPassword}</TabsTrigger>
+              <TabsTrigger value="magic">{authMsg.tabMagicLink}</TabsTrigger>
             </TabsList>
 
             <TabsContent value="email" className="pt-3">

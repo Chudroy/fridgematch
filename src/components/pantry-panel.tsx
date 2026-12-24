@@ -12,6 +12,9 @@ import {
 } from "@/components/ingredient-tag-input";
 import { FridgePromptModal } from "@/components/fridge-prompt-modal";
 import { useLocale } from "@/components/locale-provider";
+import { Button } from "@/components/ui/button";
+import { Chip } from "@/components/ui/chip";
+import { SectionLabel } from "@/components/ui/section-label";
 
 export interface RateLimitInfo {
   limit: number;
@@ -105,27 +108,21 @@ function QuickStaplesSection({
 }) {
   return (
     <div className="mt-4">
-      <p className="mb-2 font-mono text-[10.5px] uppercase tracking-wider text-muted-foreground">
-        {heading}
-      </p>
+      <SectionLabel className="mb-2">{heading}</SectionLabel>
       <div className="flex flex-wrap gap-2 sm:gap-1.5">
         {staples.map((staple) => {
           const selected = ingredients.includes(staple);
           const atLimit = !selected && ingredients.length >= MAX_INGREDIENTS;
           return (
-            <button
+            <Chip
               key={staple}
-              type="button"
+              tone="matcha"
+              selected={selected}
               disabled={searching || atLimit}
               onClick={() => onToggleStaple(staple)}
-              className={`min-h-10 rounded-full border px-3 py-1.5 text-[13px] transition-colors disabled:opacity-40 sm:min-h-0 sm:px-2.5 sm:py-1 sm:text-xs ${
-                selected
-                  ? "border-transparent bg-matcha-soft font-medium text-matcha"
-                  : "border-border bg-transparent text-muted-foreground hover:border-foreground/50 hover:text-foreground"
-              }`}
             >
               {selected ? `✓ ${staple}` : `+ ${staple}`}
-            </button>
+            </Chip>
           );
         })}
       </div>
@@ -155,9 +152,7 @@ function DietaryFiltersSection({
   return (
     <div className="mt-5 border-t border-border pt-4">
       <div className="mb-2 flex items-center justify-between gap-2">
-        <p className="font-mono text-[10.5px] uppercase tracking-wider text-muted-foreground">
-          {heading}
-        </p>
+        <SectionLabel>{heading}</SectionLabel>
         {!isSignedIn && (
           <button
             type="button"
@@ -173,19 +168,15 @@ function DietaryFiltersSection({
         {DIETARY_FILTERS.map((filter) => {
           const active = dietaryFilters.includes(filter);
           return (
-            <button
+            <Chip
               key={filter}
-              type="button"
+              tone="solid"
+              selected={active}
               disabled={searching}
               onClick={() => onToggleDietary(filter)}
-              className={`min-h-10 rounded-full border px-3 py-1.5 text-[13px] transition-colors disabled:opacity-40 sm:min-h-0 sm:px-2.5 sm:py-1 sm:text-xs ${
-                active
-                  ? "border-foreground bg-foreground text-card"
-                  : "border-border bg-transparent text-muted-foreground hover:border-foreground/50 hover:text-foreground"
-              }`}
             >
               {dietaryLabels[filter]}
-            </button>
+            </Chip>
           );
         })}
       </div>
@@ -208,15 +199,15 @@ function SampleFridgeLinks({
     <div className="mt-4 flex flex-wrap items-center justify-center gap-x-2 gap-y-1.5 text-xs text-muted-foreground">
       <span>{label}</span>
       {presets.map((preset) => (
-        <button
+        <Chip
           key={preset.label}
-          type="button"
+          tone="preset"
+          size="preset"
           disabled={searching}
           onClick={() => onSelectPreset(preset.ingredients)}
-          className="inline-flex min-h-11 items-center justify-center rounded-full border border-border bg-card/70 px-4 py-2 text-[13px] text-foreground/85 transition-colors hover:border-foreground/40 hover:bg-card disabled:opacity-50 sm:min-h-0 sm:px-3 sm:py-1 sm:text-xs"
         >
           {preset.label}
-        </button>
+        </Chip>
       ))}
     </div>
   );
@@ -238,9 +229,7 @@ function PantryCardHeader({
   return (
     <>
       {!isSplit && (
-        <p className="mb-1 font-mono text-[10.5px] uppercase tracking-wider text-muted-foreground">
-          {pantryMessages.eyebrow}
-        </p>
+        <SectionLabel className="mb-1">{pantryMessages.eyebrow}</SectionLabel>
       )}
 
       <div className="flex items-baseline justify-between gap-2">
@@ -328,7 +317,9 @@ export function PantryPanel({
   return (
     <aside
       id="pantry-panel"
-      className={isSplit ? "w-full scroll-mt-4 lg:sticky lg:top-6" : "w-full max-w-[560px]"}
+      className={
+        isSplit ? "w-full scroll-mt-4 lg:sticky lg:top-6" : "w-full max-w-[560px]"
+      }
     >
       <form
         onSubmit={(e) => {
@@ -400,16 +391,14 @@ export function PantryPanel({
             onOpenAuth={onOpenAuth}
             onOpenUpgrade={onOpenUpgrade}
           />
-          <button
+          <Button
             type="submit"
             disabled={searching || !canSearch}
-            className={`inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-foreground px-5 py-2.5 text-sm font-medium text-card transition-opacity hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-35 sm:min-h-0 sm:py-2 sm:text-[13px] ${
-              isSplit ? "" : "sm:w-auto"
-            }`}
+            className={`w-full disabled:opacity-35 ${isSplit ? "" : "sm:w-auto"}`}
           >
             {searching && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
             <span>{submitLabel}</span>
-          </button>
+          </Button>
         </div>
       </form>
 

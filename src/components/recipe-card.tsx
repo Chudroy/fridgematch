@@ -5,6 +5,8 @@ import { isIngredientInPantry } from "@/lib/ingredient-match";
 import { formatTemplate, type AppMessages } from "@/lib/i18n/messages";
 import type { RecipeResult } from "@/lib/types";
 import { useLocale } from "@/components/locale-provider";
+import { Badge } from "@/components/ui/badge";
+import { Chip, chipVariants } from "@/components/ui/chip";
 
 interface RecipeCardProps {
   recipe: RecipeResult;
@@ -34,25 +36,28 @@ function getReadinessLabel(
   });
 }
 
-function getMatchBadgeClass(matchPercent: number, missingCount: number): string {
+function getMatchBadgeVariant(
+  matchPercent: number,
+  missingCount: number
+): "matcha" | "ochre" | "terracotta" {
   if (missingCount === 0 || matchPercent >= 70) {
-    return "bg-matcha-soft text-matcha";
+    return "matcha";
   }
   if (matchPercent >= 40) {
-    return "bg-ochre-soft text-ochre";
+    return "ochre";
   }
-  return "bg-terracotta-soft text-terracotta";
+  return "terracotta";
 }
 
 function getChipStyle(kind: "matched" | "missing", inPantry: boolean): string {
   if (kind === "matched") {
     return inPantry
-      ? "border border-transparent bg-matcha-soft text-matcha hover:bg-terracotta-soft hover:text-terracotta"
-      : "border border-dashed border-foreground/20 text-muted-foreground line-through opacity-65 hover:border-matcha/50 hover:text-matcha hover:no-underline hover:opacity-100";
+      ? "border-transparent bg-matcha-soft text-matcha hover:bg-terracotta-soft hover:text-terracotta"
+      : "border-dashed border-foreground/20 bg-transparent text-muted-foreground line-through opacity-65 hover:border-matcha/50 hover:text-matcha hover:no-underline hover:opacity-100";
   }
   return inPantry
-    ? "border border-matcha/35 bg-matcha-soft font-medium text-matcha hover:opacity-80"
-    : "border border-dashed border-foreground/20 text-muted-foreground hover:border-matcha/55 hover:bg-matcha-soft/60 hover:text-matcha";
+    ? "border-matcha/35 bg-matcha-soft font-medium text-matcha hover:opacity-80"
+    : "border-dashed border-foreground/20 bg-transparent text-muted-foreground hover:border-matcha/55 hover:bg-matcha-soft/60 hover:text-matcha";
 }
 
 function getChipPrefix(kind: "matched" | "missing", inPantry: boolean): string {
@@ -77,15 +82,12 @@ function IngredientChip({
 }) {
   if (!onToggleIngredient) {
     return (
-      <span
-        className={
-          kind === "matched"
-            ? "rounded-full bg-matcha-soft px-2.5 py-0.5 text-xs text-matcha"
-            : "rounded-full border border-dashed border-foreground/20 px-2.5 py-0.5 text-xs text-muted-foreground"
-        }
+      <Badge
+        variant={kind === "matched" ? "matcha" : "dashed"}
+        className="font-normal"
       >
         {kind === "missing" ? `+ ${item}` : item}
-      </span>
+      </Badge>
     );
   }
 
@@ -104,10 +106,10 @@ function IngredientChip({
       title={actionLabel}
       aria-label={actionLabel}
       aria-pressed={inPantry}
-      className={`min-h-9 rounded-full px-3 py-1 text-[13px] transition-colors sm:min-h-0 sm:px-2.5 sm:py-0.5 sm:text-xs ${getChipStyle(
-        kind,
-        inPantry
-      )}`}
+      className={chipVariants({
+        size: "compact",
+        className: getChipStyle(kind, inPantry),
+      })}
     >
       {getChipPrefix(kind, inPantry)}
       {item}
@@ -134,21 +136,20 @@ export function RecipeCard({
     <article className="group rounded-2xl border border-border bg-card p-5 transition-colors hover:border-foreground/25 sm:p-6">
       <div className="space-y-2.5">
         <div className="flex items-center justify-between gap-2">
-          <div
-            className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium tabular-nums ${getMatchBadgeClass(
-              matchPercent,
-              missingCount
-            )}`}
+          <Badge
+            variant={getMatchBadgeVariant(matchPercent, missingCount)}
+            className="tabular-nums"
           >
             {getReadinessLabel(
               missingCount,
               matchPercent,
               messages.recipeCard
             )}
-          </div>
+          </Badge>
 
-          <button
-            type="button"
+          <Chip
+            tone="solid"
+            selected={isSaved}
             disabled={isSaving}
             onClick={() => onToggleSave(recipe)}
             aria-label={
@@ -156,11 +157,7 @@ export function RecipeCard({
                 ? messages.recipeCard.removeSavedAria
                 : messages.recipeCard.saveAria
             }
-            className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-medium transition-colors disabled:opacity-50 sm:min-h-0 sm:px-3 sm:py-1.5 ${
-              isSaved
-                ? "border-foreground bg-foreground text-card"
-                : "border-border bg-transparent text-muted-foreground hover:border-foreground/60 hover:text-foreground"
-            }`}
+            className="shrink-0 px-3.5 py-2 text-xs font-medium disabled:opacity-50 sm:px-3 sm:py-1.5"
           >
             {isSaved ? (
               <BookmarkCheck className="h-3.5 w-3.5" />
@@ -170,7 +167,7 @@ export function RecipeCard({
             <span>
               {isSaved ? messages.recipeCard.saved : messages.recipeCard.save}
             </span>
-          </button>
+          </Chip>
         </div>
 
         <div className="min-w-0 space-y-1.5">

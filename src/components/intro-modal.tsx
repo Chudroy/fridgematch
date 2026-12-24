@@ -3,6 +3,8 @@
 import { ArrowDown, ArrowRight, ArrowUpRight, Star } from "lucide-react";
 import { BrandLogo } from "@/components/brand-logo";
 import { useLocale } from "@/components/locale-provider";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -10,6 +12,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { SectionLabel } from "@/components/ui/section-label";
+import { StepList } from "@/components/ui/step-list";
 
 interface IntroModalProps {
   open: boolean;
@@ -29,35 +33,34 @@ export function IntroModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="gap-3 rounded-2xl border border-border bg-card p-4 sm:max-w-lg sm:gap-4 sm:p-6">
-        <DialogHeader className="min-w-0 gap-1.5 pr-8 sm:gap-2">
+      <DialogContent size="lg">
+        <DialogHeader>
           <div className="flex items-center gap-2">
             <BrandLogo className="h-5 w-5 shrink-0" />
-            <span className="font-mono text-[10.5px] uppercase tracking-wider text-muted-foreground sm:text-[11px]">
+            <SectionLabel as="span" className="sm:text-[11px]">
               {intro.eyebrow}
-            </span>
+            </SectionLabel>
           </div>
-          <DialogTitle className="pt-0.5 text-lg font-medium leading-snug tracking-tight text-foreground sm:pt-1 sm:text-xl">
+          <DialogTitle className="pt-0.5 sm:pt-1 sm:text-xl">
             {intro.title}
           </DialogTitle>
-          <DialogDescription className="text-[13px] leading-snug text-muted-foreground sm:text-sm sm:leading-relaxed">
-            {intro.description}
-          </DialogDescription>
+          <DialogDescription>{intro.description}</DialogDescription>
         </DialogHeader>
 
         {/* Visual Input -> Output preview so the concept clicks in 2 seconds */}
         <div className="min-w-0 rounded-xl border border-border bg-background p-3 sm:p-3.5">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="mr-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+            <SectionLabel as="span" className="mr-1 text-[10px]">
               {intro.yourFridge}
-            </span>
+            </SectionLabel>
             {intro.previewIngredients.map((item) => (
-              <span
+              <Badge
                 key={item}
-                className="rounded-full border border-border bg-card px-2.5 py-0.5 text-[11.5px] text-foreground sm:text-xs"
+                variant="neutral"
+                className="text-[11.5px] sm:text-xs"
               >
                 {item}
-              </span>
+              </Badge>
             ))}
           </div>
 
@@ -68,9 +71,12 @@ export function IntroModal({
 
           <div className="min-w-0 rounded-xl border border-border bg-card p-3 sm:p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-              <span className="whitespace-nowrap rounded-full bg-matcha-soft px-2 py-0.5 text-[10.5px] font-medium text-matcha sm:px-2.5 sm:text-[11px]">
+              <Badge
+                variant="matcha"
+                className="px-2 text-[10.5px] sm:px-2.5 sm:text-[11px]"
+              >
                 {intro.previewBadge}
-              </span>
+              </Badge>
               <span className="inline-flex items-center gap-1 whitespace-nowrap font-mono text-[10.5px] text-muted-foreground sm:text-[11px]">
                 {intro.previewDomain} ·{" "}
                 <Star className="h-2.5 w-2.5 shrink-0 fill-foreground/75 text-foreground/75" />{" "}
@@ -85,54 +91,44 @@ export function IntroModal({
 
             <div className="mt-2 flex flex-wrap gap-1 border-t border-border pt-2 sm:mt-2.5 sm:pt-2.5">
               {intro.previewIngredients.map((item) => (
-                <span
+                <Badge
                   key={item}
-                  className="rounded-full bg-matcha-soft px-2 py-0.5 text-[11px] text-matcha"
+                  variant="matcha"
+                  className="px-2 text-[11px] font-normal"
                 >
                   {item}
-                </span>
+                </Badge>
               ))}
-              <span className="rounded-full border border-dashed border-foreground/20 px-2 py-0.5 text-[11px] text-muted-foreground">
+              <Badge variant="dashed" className="px-2 text-[11px]">
                 {intro.previewMissing}
-              </span>
+              </Badge>
             </div>
           </div>
         </div>
 
         {/* 3 short bullets */}
-        <ol className="min-w-0 space-y-1.5 text-[11.5px] leading-snug sm:space-y-2 sm:text-xs">
-          {intro.steps.map((step) => (
-            <li key={step.num} className="flex min-w-0 items-baseline gap-2.5">
-              <span className="shrink-0 font-mono text-[11px] text-muted-foreground">
-                {step.num}
-              </span>
-              <p className="min-w-0 text-muted-foreground">
-                <strong className="font-medium text-foreground">
-                  {step.title}
-                </strong>{" "}
-                — {step.detail}
-              </p>
-            </li>
-          ))}
-        </ol>
+        <StepList steps={intro.steps} />
 
         {/* Dual CTA: Learn-by-doing or jump straight in */}
         <div className="flex flex-col gap-3 pt-2 sm:flex-row">
-          <button
+          <Button
             type="button"
+            size="lg"
             onClick={onTrySample}
-            className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full bg-foreground px-5 py-2.5 text-[13.5px] font-medium text-card transition-opacity hover:opacity-85 sm:flex-1"
+            className="w-full gap-1.5 sm:flex-1"
           >
             <span>{intro.trySampleCta}</span>
             <ArrowRight className="h-3.5 w-3.5 shrink-0" />
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            variant="surface"
+            size="lg"
             onClick={onStartOwn}
-            className="inline-flex min-h-11 w-full items-center justify-center rounded-full border border-border bg-card px-5 py-2.5 text-[13.5px] font-medium text-foreground transition-colors hover:border-foreground/50 hover:bg-background sm:flex-1"
+            className="w-full sm:flex-1"
           >
             {intro.startOwnCta}
-          </button>
+          </Button>
         </div>
 
         <p className="text-center text-[11px] text-muted-foreground">

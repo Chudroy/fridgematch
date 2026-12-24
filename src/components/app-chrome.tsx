@@ -1,12 +1,24 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Bookmark, ChevronDown, CircleHelp, Globe, LogOut } from "lucide-react";
 import { SUPPORTED_LOCALES, type Locale } from "@/lib/i18n/locale";
 import { formatTemplate, type AppMessages } from "@/lib/i18n/messages";
 import type { SessionUser } from "@/lib/types";
 import { BrandLogo } from "@/components/brand-logo";
 import { useLocale } from "@/components/locale-provider";
+import { Button } from "@/components/ui/button";
+import {
+  SegmentedControl,
+  type SegmentedOption,
+} from "@/components/ui/segmented-control";
+import { Separator } from "@/components/ui/separator";
+
+const LOCALE_OPTIONS: readonly SegmentedOption<Locale>[] =
+  SUPPORTED_LOCALES.map((code) => ({
+    value: code,
+    label: code,
+  }));
 
 function getUserInitials(user: SessionUser): string {
   const source = user.name.trim() || user.email.trim();
@@ -27,29 +39,13 @@ function LanguageSwitcher({
   onSelect: (next: Locale) => void;
 }) {
   return (
-    <fieldset
-      aria-label={label}
-      className="m-0 inline-flex h-8 shrink-0 items-center rounded-full border border-border bg-card p-0.5 font-mono text-[11px] md:h-7"
-    >
-      {SUPPORTED_LOCALES.map((code) => {
-        const active = locale === code;
-        return (
-          <button
-            key={code}
-            type="button"
-            aria-pressed={active}
-            onClick={() => onSelect(code)}
-            className={`inline-flex h-full min-w-[26px] cursor-pointer items-center justify-center rounded-full px-1.5 uppercase transition-colors sm:min-w-[30px] sm:px-2 ${
-              active
-                ? "bg-foreground font-medium text-card"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            {code}
-          </button>
-        );
-      })}
-    </fieldset>
+    <SegmentedControl
+      ariaLabel={label}
+      size="sm"
+      value={locale}
+      options={LOCALE_OPTIONS}
+      onValueChange={onSelect}
+    />
   );
 }
 
@@ -79,6 +75,38 @@ function AccountAvatar({
     <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-matcha-soft text-[10px] font-semibold text-matcha">
       {getUserInitials(user)}
     </span>
+  );
+}
+
+function AccountMenuItem({
+  icon,
+  label,
+  active = false,
+  tone = "default",
+  onClick,
+}: {
+  icon: ReactNode;
+  label: string;
+  active?: boolean;
+  tone?: "default" | "danger";
+  onClick: () => void;
+}) {
+  const toneClass =
+    tone === "danger"
+      ? "text-muted-foreground hover:bg-terracotta-soft/60 hover:text-terracotta"
+      : active
+        ? "bg-background font-medium text-foreground"
+        : "text-foreground hover:bg-background";
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`flex min-h-10 w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] transition-colors ${toneClass}`}
+    >
+      {icon}
+      <span>{label}</span>
+    </button>
   );
 }
 
@@ -137,14 +165,16 @@ function AccountMenu({
 
   return (
     <div ref={containerRef} className="relative min-w-0">
-      <button
+      <Button
         ref={triggerRef}
         type="button"
+        variant="surface"
+        size="pill"
         aria-expanded={open}
         aria-controls={menuId}
         aria-label={`${displayName} — ${headerMessages.accountMenuLabel}`}
         onClick={() => setOpen((prev) => !prev)}
-        className="inline-flex min-h-9 max-w-[144px] cursor-pointer items-center gap-1.5 rounded-full border border-border bg-card py-1 pl-1.5 pr-2 text-xs text-foreground transition-colors hover:border-foreground/45 sm:min-h-0 sm:max-w-[220px] sm:pr-2.5"
+        className="max-w-[144px] py-1 pl-1.5 pr-2 text-xs hover:bg-card sm:max-w-[220px] sm:py-1 sm:pl-1.5 sm:pr-2.5"
       >
         <AccountAvatar user={user} displayName={displayName} />
         <span data-allow-truncate="true" className="truncate font-medium">
@@ -155,7 +185,7 @@ function AccountMenu({
             open ? "rotate-180" : ""
           }`}
         />
-      </button>
+      </Button>
 
       {open && (
         <div
@@ -177,35 +207,26 @@ function AccountMenu({
             </p>
           </div>
 
-          <div className="my-1 border-t border-border" />
+          <Separator className="my-1" />
 
-          <button
-            type="button"
+          <AccountMenuItem
+            icon={<Bookmark className="h-4 w-4 shrink-0 text-muted-foreground" />}
+            label={savedLabel}
+            active={view === "saved"}
             onClick={() => {
               setOpen(false);
               onToggleSaved();
             }}
-            className={`flex min-h-10 w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] transition-colors ${
-              view === "saved"
-                ? "bg-background font-medium text-foreground"
-                : "text-foreground hover:bg-background"
-            }`}
-          >
-            <Bookmark className="h-4 w-4 shrink-0 text-muted-foreground" />
-            <span>{savedLabel}</span>
-          </button>
+          />
 
-          <button
-            type="button"
+          <AccountMenuItem
+            icon={<CircleHelp className="h-4 w-4 shrink-0 text-muted-foreground" />}
+            label={headerMessages.howItWorks}
             onClick={() => {
               setOpen(false);
               onOpenIntro();
             }}
-            className="flex min-h-10 w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] text-foreground transition-colors hover:bg-background"
-          >
-            <CircleHelp className="h-4 w-4 shrink-0 text-muted-foreground" />
-            <span>{headerMessages.howItWorks}</span>
-          </button>
+          />
 
           <div className="flex min-h-10 items-center justify-between gap-2 rounded-xl px-3 py-1.5">
             <span className="inline-flex items-center gap-2.5 text-[13px] text-foreground">
@@ -219,19 +240,17 @@ function AccountMenu({
             />
           </div>
 
-          <div className="my-1 border-t border-border" />
+          <Separator className="my-1" />
 
-          <button
-            type="button"
+          <AccountMenuItem
+            icon={<LogOut className="h-4 w-4 shrink-0" />}
+            label={headerMessages.signOut}
+            tone="danger"
             onClick={() => {
               setOpen(false);
               onSignOut();
             }}
-            className="flex min-h-10 w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] text-muted-foreground transition-colors hover:bg-terracotta-soft/60 hover:text-terracotta"
-          >
-            <LogOut className="h-4 w-4 shrink-0" />
-            <span>{headerMessages.signOut}</span>
-          </button>
+          />
         </div>
       )}
     </div>
@@ -285,16 +304,18 @@ export function AppHeader({
         <nav className="flex min-w-0 shrink-0 items-center gap-1.5 text-[13.5px] text-muted-foreground sm:gap-2.5">
           {user ? (
             <>
-              <button
+              <Button
                 type="button"
+                variant="surface"
+                size="pill"
                 onClick={onOpenUpgrade}
-                className="inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border border-border bg-card px-2.5 py-1 text-[11.5px] font-medium tabular-nums text-foreground transition-colors hover:border-foreground/40 sm:min-h-0 sm:px-3 sm:text-xs"
+                className="tabular-nums hover:bg-card"
               >
                 {user.credits <= 1 && (
                   <span className="h-1.5 w-1.5 rounded-full bg-terracotta" />
                 )}
                 {creditsLabel}
-              </button>
+              </Button>
               <AccountMenu
                 user={user}
                 view={view}
@@ -309,13 +330,15 @@ export function AppHeader({
             </>
           ) : (
             <>
-              <button
+              <Button
                 type="button"
+                variant="surface"
+                size="pill"
                 onClick={onOpenAuth}
-                className="inline-flex min-h-9 items-center whitespace-nowrap rounded-full border border-border bg-card px-2.5 py-1.5 text-[11.5px] font-medium text-foreground transition-colors hover:border-foreground/50 sm:min-h-0 sm:px-3.5 sm:py-1.5 sm:text-xs"
+                className="py-1.5 hover:bg-card sm:px-3.5"
               >
                 {messages.header.signIn}
-              </button>
+              </Button>
 
               <LanguageSwitcher
                 locale={locale}
@@ -323,15 +346,17 @@ export function AppHeader({
                 onSelect={setLocale}
               />
 
-              <button
+              <Button
                 type="button"
+                variant="surface"
+                size="icon"
                 onClick={onOpenIntro}
                 title={messages.header.howItWorks}
                 aria-label={messages.header.howItWorks}
-                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border bg-card font-mono text-xs font-medium text-muted-foreground transition-colors hover:border-foreground/50 hover:text-foreground md:h-7 md:w-7"
+                className="font-mono text-xs text-muted-foreground hover:bg-card hover:text-foreground"
               >
                 ?
-              </button>
+              </Button>
             </>
           )}
         </nav>
