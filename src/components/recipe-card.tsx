@@ -1,7 +1,8 @@
 "use client";
 
-import { ArrowUpRight, Bookmark, BookmarkCheck, Clock, Star } from "lucide-react";
+import { ArrowUpRight, Bookmark, BookmarkCheck, Clock, Leaf, Star } from "lucide-react";
 import { isIngredientInPantry } from "@/lib/ingredient-match";
+import { computeRecipeMatch } from "@/lib/recipe-scoring";
 import { formatTemplate, type AppMessages } from "@/lib/i18n/messages";
 import type { RecipeResult } from "@/lib/types";
 import { useLocale } from "@/components/locale-provider";
@@ -13,6 +14,7 @@ interface RecipeCardProps {
   isSaved: boolean;
   isSaving?: boolean;
   activeIngredients?: readonly string[];
+  includeHerbsAndSpices?: boolean;
   onToggleSave: (recipe: RecipeResult) => void;
   onToggleIngredient?: (ingredient: string) => void;
 }
@@ -49,20 +51,30 @@ function getMatchBadgeVariant(
   return "terracotta";
 }
 
-function getChipStyle(kind: "matched" | "missing", inPantry: boolean): string {
+type IngredientChipKind = "matched" | "missing" | "herbOrSpice";
+
+function getChipStyle(kind: IngredientChipKind, inPantry: boolean): string {
   if (kind === "matched") {
     return inPantry
       ? "border-transparent bg-matcha-soft text-matcha hover:bg-terracotta-soft hover:text-terracotta"
       : "border-dashed border-foreground/20 bg-transparent text-muted-foreground line-through opacity-65 hover:border-matcha/50 hover:text-matcha hover:no-underline hover:opacity-100";
+  }
+  if (kind === "herbOrSpice") {
+    return inPantry
+      ? "border-matcha/35 bg-matcha-soft font-medium text-matcha hover:opacity-80"
+      : "border-dotted border-ochre/35 bg-ochre-soft/45 text-muted-foreground hover:border-matcha/55 hover:bg-matcha-soft/60 hover:text-matcha";
   }
   return inPantry
     ? "border-matcha/35 bg-matcha-soft font-medium text-matcha hover:opacity-80"
     : "border-dashed border-foreground/20 bg-transparent text-muted-foreground hover:border-matcha/55 hover:bg-matcha-soft/60 hover:text-matcha";
 }
 
-function getChipPrefix(kind: "matched" | "missing", inPantry: boolean): string {
+function getChipPrefix(kind: IngredientChipKind, inPantry: boolean): string {
   if (kind === "missing") {
     return inPantry ? "✓ " : "+ ";
+  }
+  if (kind === "herbOrSpice" && inPantry) {
+    return "✓ ";
   }
   return "";
 }
@@ -75,12 +87,23 @@ function IngredientChip({
   onToggleIngredient,
 }: {
   item: string;
-  kind: "matched" | "missing";
+  kind: IngredientChipKind;
   activeIngredients?: readonly string[];
   cardMessages: AppMessages["recipeCard"];
   onToggleIngredient?: (ingredient: string) => void;
 }) {
   if (!onToggleIngredient) {
+    if (kind === "herbOrSpice") {
+      return (
+        <Badge
+          variant="herb"
+          title={formatTemplate(cardMessages.herbOrSpiceBadgeTitle, { item })}
+        >
+          <Leaf className="h-3 w-3 shrink-0 opacity-70" aria-hidden="true" />
+          <span>{item}</span>
+        </Badge>
+      );
+    }
     return (
       <Badge
         variant={kind === "matched" ? "matcha" : "dashed"}
@@ -98,12 +121,16 @@ function IngredientChip({
       : cardMessages.addToFridgeAria,
     { item }
   );
+  const titleText =
+    kind === "herbOrSpice" && !inPantry
+      ? formatTemplate(cardMessages.herbOrSpiceChipTitle, { item })
+      : actionLabel;
 
   return (
     <button
       type="button"
       onClick={() => onToggleIngredient(item)}
-      title={actionLabel}
+      title={titleText}
       aria-label={actionLabel}
       aria-pressed={inPantry}
       className={chipVariants({
@@ -111,6 +138,9 @@ function IngredientChip({
         className: getChipStyle(kind, inPantry),
       })}
     >
+      {kind === "herbOrSpice" && !inPantry && (
+        <Leaf className="h-3 w-3 shrink-0 opacity-70" aria-hidden="true" />
+      )}
       {getChipPrefix(kind, inPantry)}
       {item}
     </button>
@@ -122,26 +152,27 @@ export function RecipeCard({
   isSaved,
   isSaving = false,
   activeIngredients,
+  includeHerbsAndSpices = false,
   onToggleSave,
   onToggleIngredient,
 }: RecipeCardProps) {
   const { messages } = useLocale();
-  const matchedCount = recipe.matchedIngredients.length;
-  const missingCount = recipe.missingIngredients.length;
-  const totalCount = matchedCount + missingCount;
-  const matchPercent =
-    totalCount > 0 ? Math.round((matchedCount / totalCount) * 100) : 100;
+  const { countedMissingCount, matchPercent } = computeRecipeMatch(
+    recipe,
+    includeHerbsAndSpices
+  );
+  const missingHerbsAndSpices = recipe.missingHerbsAndSpices ?? [];
 
   return (
     <article className="group rounded-2xl border border-border bg-card p-5 transition-colors hover:border-foreground/25 sm:p-6">
       <div className="space-y-2.5">
         <div className="flex items-center justify-between gap-2">
           <Badge
-            variant={getMatchBadgeVariant(matchPercent, missingCount)}
+            variant={getMatchBadgeVariant(matchPercent, countedMissingCount)}
             className="tabular-nums"
           >
             {getReadinessLabel(
-              missingCount,
+              countedMissingCount,
               matchPercent,
               messages.recipeCard
             )}
@@ -225,6 +256,16 @@ export function RecipeCard({
             key={`need-${item}`}
             item={item}
             kind="missing"
+            activeIngredients={activeIngredients}
+            cardMessages={messages.recipeCard}
+            onToggleIngredient={onToggleIngredient}
+          />
+        ))}
+        {missingHerbsAndSpices.map((item) => (
+          <IngredientChip
+            key={`spice-${item}`}
+            item={item}
+            kind={includeHerbsAndSpices ? "missing" : "herbOrSpice"}
             activeIngredients={activeIngredients}
             cardMessages={messages.recipeCard}
             onToggleIngredient={onToggleIngredient}

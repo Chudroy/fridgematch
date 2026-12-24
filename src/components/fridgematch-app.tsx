@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
 import type { DietaryFilter } from "@/lib/dietary";
@@ -30,7 +30,36 @@ import { IntroModal } from "@/components/intro-modal";
 
 const SAVED_RECIPES_ENDPOINT = "/api/recipes/saved";
 const INTRO_SEEN_STORAGE_KEY = "fridgematch:intro-seen";
+const INCLUDE_SPICES_STORAGE_KEY = "fridgematch:include-herbs-spices";
 const PANTRY_INPUT_ID = "pantry-ingredient-input";
+
+const includeSpicesListeners = new Set<() => void>();
+
+function subscribeIncludeHerbsAndSpices(callback: () => void): () => void {
+  includeSpicesListeners.add(callback);
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === INCLUDE_SPICES_STORAGE_KEY || event.key === null) {
+      callback();
+    }
+  };
+  window.addEventListener("storage", onStorage);
+  return () => {
+    includeSpicesListeners.delete(callback);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+
+function getIncludeHerbsAndSpicesSnapshot(): boolean {
+  try {
+    return window.localStorage.getItem(INCLUDE_SPICES_STORAGE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function getIncludeHerbsAndSpicesServerSnapshot(): boolean {
+  return false;
+}
 
 export type { RateLimitInfo };
 
@@ -202,6 +231,11 @@ export function FridgeMatchApp({
   const [ingredients, setIngredients] = useState<string[]>([]);
   const [draft, setDraft] = useState("");
   const [dietaryFilters, setDietaryFilters] = useState<DietaryFilter[]>([]);
+  const includeHerbsAndSpices = useSyncExternalStore(
+    subscribeIncludeHerbsAndSpices,
+    getIncludeHerbsAndSpicesSnapshot,
+    getIncludeHerbsAndSpicesServerSnapshot
+  );
   const [lastSearchedSignature, setLastSearchedSignature] = useState<
     string | null
   >(null);
@@ -452,6 +486,16 @@ export function FridgeMatchApp({
     void executeSearch(nextIngredients, dietaryFilters);
   };
 
+  const handleToggleIncludeHerbsAndSpices = useCallback(() => {
+    const next = !getIncludeHerbsAndSpicesSnapshot();
+    try {
+      window.localStorage.setItem(INCLUDE_SPICES_STORAGE_KEY, next ? "1" : "0");
+    } catch {
+      // Ignore storage access errors in restricted privacy modes
+    }
+    includeSpicesListeners.forEach((listener) => listener());
+  }, []);
+
   const handleToggleStaple = (staple: string) => {
     setIngredients((prev) =>
       toggleIngredientInPantry(prev, staple, MAX_INGREDIENTS)
@@ -523,7 +567,12 @@ export function FridgeMatchApp({
           rating: recipe.rating,
           cookTime: recipe.cookTime,
           matchedIngredients: recipe.matchedIngredients,
-          missingIngredients: recipe.missingIngredients,
+          missingIngredients: Array.from(
+            new Set([
+              ...recipe.missingIngredients,
+              ...(recipe.missingHerbsAndSpices ?? []),
+            ])
+          ).slice(0, 30),
         }),
       });
       const data = await res.json();
@@ -624,11 +673,13 @@ export function FridgeMatchApp({
               searching={searching}
               activeIngredients={ingredients}
               hasUnsentChanges={hasUnsentChanges}
+              includeHerbsAndSpices={includeHerbsAndSpices}
               searchResponse={searchResponse}
               searchError={searchError}
               savedRecipes={savedRecipes}
               savedUrlSet={savedUrlSet}
               savingUrls={savingUrls}
+              onToggleIncludeHerbsAndSpices={handleToggleIncludeHerbsAndSpices}
               onToggleSave={handleToggleSaveRecipe}
               onToggleIngredient={handleToggleStaple}
               onResubmit={handleSubmit}

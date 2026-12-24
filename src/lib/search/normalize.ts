@@ -36,7 +36,7 @@ export function normalizeSearchInput(
   ) as DietaryFilter[];
 
   const payload = JSON.stringify({
-    v: 4,
+    v: 6,
     locale,
     ingredients,
     dietaryFilters,

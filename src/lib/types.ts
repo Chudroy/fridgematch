@@ -31,6 +31,7 @@ export const recipeResultSchema = z.object({
   cookTime: z.string().max(60).nullable(),
   matchedIngredients: z.array(z.string().min(1).max(80)).min(1),
   missingIngredients: z.array(z.string().min(1).max(80)),
+  missingHerbsAndSpices: z.array(z.string().min(1).max(80)).optional(),
   summary: z.string().max(320).optional(),
 });
 

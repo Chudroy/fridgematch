@@ -116,6 +116,8 @@
     "sortedByFewestMissing": "Ordenadas por menos ingredientes que faltan",
     "noMatchingRecipes": "No hemos encontrado recetas para esa combinación exacta. Prueba a quitar algún filtro de dieta o a añadir un básico de despensa.",
     "ingredientTip": "Toca cualquier ingrediente para añadirlo o quitarlo de tu nevera.",
+    "includeHerbsAndSpices": "Incluir hierbas y especias",
+    "includeHerbsAndSpicesHint": "Contar hierbas y especias que faltan en la coincidencia y el orden",
     "editPantry": "Editar nevera",
     "pantryUpdatedBar": "Nevera actualizada",
     "pantryUpdatedSummary": "{count} ingredientes listos",
@@ -130,7 +132,9 @@
     "saveAria": "Guardar receta",
     "removeSavedAria": "Quitar de recetas guardadas",
     "addToFridgeAria": "Añadir {item} a tu nevera",
-    "removeFromFridgeAria": "Quitar {item} de tu nevera"
+    "removeFromFridgeAria": "Quitar {item} de tu nevera",
+    "herbOrSpiceChipTitle": "{item} (hierba o especia, no cuenta en la coincidencia) · Toca para añadir a tu nevera",
+    "herbOrSpiceBadgeTitle": "{item} (hierba o especia, no cuenta en la coincidencia)"
   },
   "intro": {
     "eyebrow": "Cómo funciona FridgeMatch",

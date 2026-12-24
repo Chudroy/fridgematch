@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Check, Loader2, RefreshCw, SlidersHorizontal } from "lucide-react";
 import { formatTemplate, type AppMessages } from "@/lib/i18n/messages";
+import { partitionMissingIngredients, rankRecipes } from "@/lib/recipe-scoring";
 import type {
   RecipeResult,
   SavedRecipeRecord,
@@ -233,11 +234,13 @@ function SearchErrorBanner({
 
 function SavedRecipesSection({
   savedRecipes,
+  includeHerbsAndSpices,
   resultsMessages,
   onDeleteSaved,
   onBackToSearch,
 }: {
   savedRecipes: SavedRecipeRecord[];
+  includeHerbsAndSpices: boolean;
   resultsMessages: AppMessages["results"];
   onDeleteSaved: (id: string) => Promise<void>;
   onBackToSearch: () => void;
@@ -261,22 +264,28 @@ function SavedRecipesSection({
         <EmptyStateCard message={resultsMessages.noSavedRecipes} />
       ) : (
         <div className="space-y-3">
-          {savedRecipes.map((saved) => (
-            <RecipeCard
-              key={saved.id}
-              recipe={{
-                title: saved.title,
-                url: saved.recipeUrl,
-                sourceDomain: saved.sourceDomain,
-                rating: saved.rating,
-                cookTime: saved.cookTime,
-                matchedIngredients: saved.matchedIngredients,
-                missingIngredients: saved.missingIngredients,
-              }}
-              isSaved={true}
-              onToggleSave={() => void onDeleteSaved(saved.id)}
-            />
-          ))}
+          {savedRecipes.map((saved) => {
+            const { missingIngredients, missingHerbsAndSpices } =
+              partitionMissingIngredients(saved.missingIngredients);
+            return (
+              <RecipeCard
+                key={saved.id}
+                recipe={{
+                  title: saved.title,
+                  url: saved.recipeUrl,
+                  sourceDomain: saved.sourceDomain,
+                  rating: saved.rating,
+                  cookTime: saved.cookTime,
+                  matchedIngredients: saved.matchedIngredients,
+                  missingIngredients,
+                  missingHerbsAndSpices,
+                }}
+                isSaved={true}
+                includeHerbsAndSpices={includeHerbsAndSpices}
+                onToggleSave={() => void onDeleteSaved(saved.id)}
+              />
+            );
+          })}
         </div>
       )}
     </section>
@@ -287,9 +296,11 @@ function SearchResultsList({
   searchResponse,
   activeIngredients,
   hasUnsentChanges,
+  includeHerbsAndSpices,
   savedUrlSet,
   savingUrls,
   resultsMessages,
+  onToggleIncludeHerbsAndSpices,
   onToggleSave,
   onToggleIngredient,
   onResubmit,
@@ -298,15 +309,21 @@ function SearchResultsList({
   searchResponse: SearchResponse;
   activeIngredients: string[];
   hasUnsentChanges: boolean;
+  includeHerbsAndSpices: boolean;
   savedUrlSet: Set<string>;
   savingUrls: Set<string>;
   resultsMessages: AppMessages["results"];
+  onToggleIncludeHerbsAndSpices: () => void;
   onToggleSave: (recipe: RecipeResult) => Promise<void>;
   onToggleIngredient: (ingredient: string) => void;
   onResubmit: () => void;
   onFocusPantry: () => void;
 }) {
-  const recipeCount = searchResponse.recipes.length;
+  const rankedRecipes = useMemo(
+    () => rankRecipes(searchResponse.recipes, { includeHerbsAndSpices }),
+    [searchResponse.recipes, includeHerbsAndSpices]
+  );
+  const recipeCount = rankedRecipes.length;
   const countUnit =
     recipeCount === 1
       ? resultsMessages.recipeSingular
@@ -326,27 +343,58 @@ function SearchResultsList({
         />
       )}
 
-      <div className="space-y-1 px-1">
+      <div className="space-y-2 px-1">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-base font-medium tracking-tight">
             {recipeCount} {countUnit} {resultsMessages.recipesYouCanCookSuffix}
           </h2>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="min-w-0 font-mono text-[11.5px] text-muted-foreground">
-              {sortCaption}
-            </span>
-            <Button
-              type="button"
-              variant="surface"
-              size="pill"
-              onClick={onFocusPantry}
-              className="min-h-10 px-3 py-1.5 text-xs hover:bg-card lg:hidden"
-            >
-              <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
-              <span>{resultsMessages.editPantry}</span>
-            </Button>
-          </div>
+          <span className="min-w-0 font-mono text-[11.5px] text-muted-foreground">
+            {sortCaption}
+          </span>
         </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {recipeCount > 0 ? (
+            <button
+              type="button"
+              role="switch"
+              aria-checked={includeHerbsAndSpices}
+              title={resultsMessages.includeHerbsAndSpicesHint}
+              onClick={onToggleIncludeHerbsAndSpices}
+              className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-foreground/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 sm:min-h-0"
+            >
+              <span
+                aria-hidden="true"
+                className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors ${
+                  includeHerbsAndSpices ? "bg-foreground" : "bg-foreground/20"
+                }`}
+              >
+                <span
+                  className={`inline-block h-3 w-3 rounded-full bg-card transition-transform ${
+                    includeHerbsAndSpices ? "translate-x-3.5" : "translate-x-0.5"
+                  }`}
+                />
+              </span>
+              <span className="whitespace-nowrap">
+                {resultsMessages.includeHerbsAndSpices}
+              </span>
+            </button>
+          ) : (
+            <span />
+          )}
+
+          <Button
+            type="button"
+            variant="surface"
+            size="pill"
+            onClick={onFocusPantry}
+            className="min-h-10 px-3 py-1.5 text-xs hover:bg-card lg:hidden"
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
+            <span>{resultsMessages.editPantry}</span>
+          </Button>
+        </div>
+
         {recipeCount > 0 && (
           <p className="text-xs text-muted-foreground">
             {resultsMessages.ingredientTip}
@@ -358,13 +406,14 @@ function SearchResultsList({
         <EmptyStateCard message={resultsMessages.noMatchingRecipes} />
       ) : (
         <div className="space-y-3">
-          {searchResponse.recipes.map((recipe) => (
+          {rankedRecipes.map((recipe) => (
             <RecipeCard
               key={recipe.url}
               recipe={recipe}
               isSaved={savedUrlSet.has(recipe.url)}
               isSaving={savingUrls.has(recipe.url)}
               activeIngredients={activeIngredients}
+              includeHerbsAndSpices={includeHerbsAndSpices}
               onToggleSave={(target) => void onToggleSave(target)}
               onToggleIngredient={onToggleIngredient}
             />
@@ -380,11 +429,13 @@ export function ResultsColumn({
   searching,
   activeIngredients,
   hasUnsentChanges,
+  includeHerbsAndSpices,
   searchResponse,
   searchError,
   savedRecipes,
   savedUrlSet,
   savingUrls,
+  onToggleIncludeHerbsAndSpices,
   onToggleSave,
   onToggleIngredient,
   onResubmit,
@@ -398,11 +449,13 @@ export function ResultsColumn({
   searching: boolean;
   activeIngredients: string[];
   hasUnsentChanges: boolean;
+  includeHerbsAndSpices: boolean;
   searchResponse: SearchResponse | null;
   searchError: SearchErrorState | null;
   savedRecipes: SavedRecipeRecord[];
   savedUrlSet: Set<string>;
   savingUrls: Set<string>;
+  onToggleIncludeHerbsAndSpices: () => void;
   onToggleSave: (recipe: RecipeResult) => Promise<void>;
   onToggleIngredient: (ingredient: string) => void;
   onResubmit: () => void;
@@ -419,6 +472,7 @@ export function ResultsColumn({
     return (
       <SavedRecipesSection
         savedRecipes={savedRecipes}
+        includeHerbsAndSpices={includeHerbsAndSpices}
         resultsMessages={resMsg}
         onDeleteSaved={onDeleteSaved}
         onBackToSearch={onBackToSearch}
@@ -449,9 +503,11 @@ export function ResultsColumn({
           searchResponse={searchResponse}
           activeIngredients={activeIngredients}
           hasUnsentChanges={hasUnsentChanges}
+          includeHerbsAndSpices={includeHerbsAndSpices}
           savedUrlSet={savedUrlSet}
           savingUrls={savingUrls}
           resultsMessages={resMsg}
+          onToggleIncludeHerbsAndSpices={onToggleIncludeHerbsAndSpices}
           onToggleSave={onToggleSave}
           onToggleIngredient={onToggleIngredient}
           onResubmit={onResubmit}

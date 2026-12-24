@@ -101,6 +101,14 @@ describe("Spanish dictionaries and API messages", () => {
     expect(
       formatTemplate(es.recipeCard.matchMissingMany, { percent: 80, count: 2 })
     ).toBe("80% coincidencia · faltan 2");
+    expect(en.results.includeHerbsAndSpices).toBeTruthy();
+    expect(en.results.includeHerbsAndSpicesHint).toBeTruthy();
+    expect(es.results.includeHerbsAndSpices).toBeTruthy();
+    expect(es.results.includeHerbsAndSpicesHint).toBeTruthy();
+    expect(en.recipeCard.herbOrSpiceChipTitle).toContain("{item}");
+    expect(en.recipeCard.herbOrSpiceBadgeTitle).toContain("{item}");
+    expect(es.recipeCard.herbOrSpiceChipTitle).toContain("{item}");
+    expect(es.recipeCard.herbOrSpiceBadgeTitle).toContain("{item}");
 
     const enApi = getApiMessages("en");
     const esApi = getApiMessages("es");

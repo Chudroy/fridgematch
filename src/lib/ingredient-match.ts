@@ -95,9 +95,59 @@ function containsWholePhrase(haystack: string, needle: string): boolean {
   );
 }
 
+function foldAccents(text: string): string {
+  return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
+
+function getWordMatchForms(rawWord: string): string[] {
+  const word = foldAccents(rawWord);
+  if (word.length <= 3) {
+    return [word];
+  }
+  if (word.endsWith("ss") || word.endsWith("us") || word.endsWith("is")) {
+    return [word];
+  }
+
+  const forms: string[] = [];
+  if (word.length > 4 && word.endsWith("ies")) {
+    forms.push(`${word.slice(0, -3)}y`);
+  } else if (word.length > 4 && word.endsWith("ces")) {
+    forms.push(`${word.slice(0, -3)}z`);
+  } else if (word.length > 4 && word.endsWith("oes")) {
+    forms.push(word.slice(0, -2));
+  } else if (
+    word.length > 4 &&
+    (word.endsWith("shes") || word.endsWith("ches") || word.endsWith("xes"))
+  ) {
+    forms.push(word.slice(0, -2));
+  } else if (word.endsWith("s")) {
+    forms.push(word.slice(0, -1));
+  }
+
+  // Secondary form for Spanish consonant+"es" plurals (e.g. champiñones -> champinon,
+  // limones -> limon) without breaking English words like noodles -> noodle.
+  if (word.length > 4 && /[lnrd]es$/.test(word)) {
+    const consonantSingular = word.slice(0, -2);
+    if (!forms.includes(consonantSingular)) {
+      forms.push(consonantSingular);
+    }
+  }
+
+  return forms.length > 0 ? forms : [word];
+}
+
+function getPhraseMatchForms(cleaned: string): string[] {
+  const words = cleaned.split(" ").filter(Boolean);
+  const wordForms = words.map(getWordMatchForms);
+  const primary = wordForms.map((forms) => forms[0]).join(" ");
+  const secondary = wordForms.map((forms) => forms[forms.length - 1]).join(" ");
+  return primary === secondary ? [primary] : [primary, secondary];
+}
+
 /**
  * Checks whether two ingredient labels refer to the same item using whole-word
- * phrase boundaries (so "aceite de oliva" matches "aceite de oliva virgen extra",
+ * phrase boundaries plus EN/ES singular/plural and accent folding (so "tomates"
+ * matches "tomate" and "aceite de oliva" matches "aceite de oliva virgen extra",
  * while "sal" never falsely matches "salmón").
  */
 export function ingredientsMatch(a: string, b: string): boolean {
@@ -106,7 +156,11 @@ export function ingredientsMatch(a: string, b: string): boolean {
   if (!left || !right) {
     return false;
   }
-  return containsWholePhrase(left, right) || containsWholePhrase(right, left);
+  const leftForms = getPhraseMatchForms(left);
+  const rightForms = getPhraseMatchForms(right);
+  return leftForms.some((l) =>
+    rightForms.some((r) => containsWholePhrase(l, r) || containsWholePhrase(r, l))
+  );
 }
 
 export function isIngredientInPantry(

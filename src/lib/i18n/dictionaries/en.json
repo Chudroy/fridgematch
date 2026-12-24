@@ -116,6 +116,8 @@
     "sortedByFewestMissing": "Sorted by fewest missing",
     "noMatchingRecipes": "No matching recipes found for that exact combination. Try removing a dietary filter or adding a staple ingredient.",
     "ingredientTip": "Tap any ingredient chip to add or remove it from your fridge.",
+    "includeHerbsAndSpices": "Include herbs & spices",
+    "includeHerbsAndSpicesHint": "Count missing herbs and spices in match score and ranking",
     "editPantry": "Edit pantry",
     "pantryUpdatedBar": "Fridge updated",
     "pantryUpdatedSummary": "{count} ingredients ready",
@@ -130,7 +132,9 @@
     "saveAria": "Save recipe",
     "removeSavedAria": "Remove from saved recipes",
     "addToFridgeAria": "Add {item} to your fridge",
-    "removeFromFridgeAria": "Remove {item} from your fridge"
+    "removeFromFridgeAria": "Remove {item} from your fridge",
+    "herbOrSpiceChipTitle": "{item} (herb or spice, not counted in match) · Tap to add to your fridge",
+    "herbOrSpiceBadgeTitle": "{item} (herb or spice, not counted in match)"
   },
   "intro": {
     "eyebrow": "How FridgeMatch works",

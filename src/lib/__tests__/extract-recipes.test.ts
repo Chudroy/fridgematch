@@ -91,7 +91,7 @@ describe("extractAndRankRecipes", () => {
     expect(output.recipes).toEqual([]);
   });
 
-  it("extracts and ranks snippets deterministically in mock mode", async () => {
+  it("extracts and ranks snippets deterministically in mock mode, splitting herbs and spices", async () => {
     const snippets: WebSearchSnippet[] = [
       {
         title: "No Overlap Fallback",
@@ -99,7 +99,7 @@ describe("extractAndRankRecipes", () => {
         sourceDomain: "example.com",
         snippet: "A fallback snippet without mockMeta",
         mockMeta: {
-          ingredients: ["tofu", "miso"],
+          ingredients: ["tofu", "miso", "cumin", "rosemary"],
           dietaryTags: ["Vegan"],
           rating: 4.5,
           reviewCount: 20,
@@ -112,7 +112,7 @@ describe("extractAndRankRecipes", () => {
         sourceDomain: "example.com",
         snippet: "Uses spinach and chickpeas",
         mockMeta: {
-          ingredients: ["spinach", "chickpeas"],
+          ingredients: ["spinach", "chickpeas", "paprika"],
           dietaryTags: ["Vegan"],
           rating: 4.9,
           reviewCount: 100,
@@ -122,7 +122,7 @@ describe("extractAndRankRecipes", () => {
     ];
 
     const output = await extractAndRankRecipes(
-      ["spinach", "chickpeas"],
+      ["spinach", "chickpeas", "rosemary"],
       ["Vegan"],
       snippets
     );
@@ -130,8 +130,10 @@ describe("extractAndRankRecipes", () => {
     expect(output.aiProvider).toBe("mock");
     expect(output.recipes[0].title).toBe("Exact Match Skillet");
     expect(output.recipes[0].missingIngredients).toEqual([]);
-    expect(output.recipes[1].matchedIngredients).toEqual(["spinach"]);
+    expect(output.recipes[0].missingHerbsAndSpices).toEqual(["paprika"]);
+    expect(output.recipes[1].matchedIngredients).toEqual(["rosemary"]);
     expect(output.recipes[1].missingIngredients).toEqual(["tofu", "miso"]);
+    expect(output.recipes[1].missingHerbsAndSpices).toEqual(["cumin"]);
   });
 
   it("filters hallucinated URLs in OpenAI mode and throws UpstreamServiceError on failure", async () => {
@@ -160,6 +162,7 @@ describe("extractAndRankRecipes", () => {
               cookTime: "20 mins",
               matchedIngredients: ["eggs"],
               missingIngredients: [],
+              missingHerbsAndSpices: [],
               summary: null,
             },
             {
@@ -171,6 +174,7 @@ describe("extractAndRankRecipes", () => {
               cookTime: "10 mins",
               matchedIngredients: ["eggs"],
               missingIngredients: [],
+              missingHerbsAndSpices: [],
               summary: null,
             },
           ],
@@ -226,6 +230,7 @@ describe("extractAndRankRecipes", () => {
               cookTime: null,
               matchedIngredients: ["olive oil", "potatoes"],
               missingIngredients: ["black olives"],
+              missingHerbsAndSpices: ["oregano", "Oregano", "black olives", "potatoes"],
               summary: "Braised new potatoes with olives.",
             },
           ],
@@ -241,6 +246,71 @@ describe("extractAndRankRecipes", () => {
       expect(result.recipes[0].rating).toBe(4.9);
       expect(result.recipes[0].reviewCount).toBe(210);
       expect(result.recipes[0].cookTime).toBe("55 mins");
+      expect(result.recipes[0].missingHerbsAndSpices).toEqual(["oregano"]);
+    } finally {
+      (serviceModes as { ai: "openai" | "mock" }).ai = originalMode;
+    }
+  });
+
+  it("reconciles unentered staples mistakenly placed in matchedIngredients by the LLM", async () => {
+    const originalMode = serviceModes.ai;
+    (serviceModes as { ai: "openai" | "mock" }).ai = "openai";
+
+    const snippets: WebSearchSnippet[] = [
+      {
+        title: "Salteado de garbanzos con espinacas y tomate",
+        url: "https://www.directoalpaladar.com/garbanzos-espinacas-tomate",
+        sourceDomain: "directoalpaladar.com",
+        snippet: "Garbanzos, espinacas, tomate, aceite de oliva y comino.",
+      },
+    ];
+
+    try {
+      vi.mocked(generateText).mockResolvedValueOnce({
+        output: {
+          recipes: [
+            {
+              title: "Salteado de garbanzos con espinacas y tomate",
+              url: "https://www.directoalpaladar.com/garbanzos-espinacas-tomate",
+              sourceDomain: "directoalpaladar.com",
+              rating: 4.8,
+              reviewCount: 40,
+              cookTime: "20 min",
+              matchedIngredients: [
+                "garbanzos",
+                "espinacas",
+                "tomate",
+                "aceite de oliva",
+                "comino",
+              ],
+              missingIngredients: ["ajo"],
+              missingHerbsAndSpices: ["pimentón"],
+              summary: "Salteado rápido.",
+            },
+          ],
+        },
+      } as unknown as Awaited<ReturnType<typeof generateText>>);
+
+      const result = await extractAndRankRecipes(
+        ["espinacas", "garbanzos", "tomates"],
+        [],
+        snippets,
+        "es"
+      );
+      expect(result.recipes).toHaveLength(1);
+      expect(result.recipes[0].matchedIngredients).toEqual([
+        "garbanzos",
+        "espinacas",
+        "tomate",
+      ]);
+      expect(result.recipes[0].missingIngredients).toEqual([
+        "ajo",
+        "aceite de oliva",
+      ]);
+      expect(result.recipes[0].missingHerbsAndSpices).toEqual([
+        "pimentón",
+        "comino",
+      ]);
     } finally {
       (serviceModes as { ai: "openai" | "mock" }).ai = originalMode;
     }

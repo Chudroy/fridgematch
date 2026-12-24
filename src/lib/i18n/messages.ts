@@ -86,6 +86,8 @@ export interface AppMessages {
     sortedByFewestMissing: string;
     noMatchingRecipes: string;
     ingredientTip: string;
+    includeHerbsAndSpices: string;
+    includeHerbsAndSpicesHint: string;
     editPantry: string;
     pantryUpdatedBar: string;
     pantryUpdatedSummary: string;
@@ -101,6 +103,8 @@ export interface AppMessages {
     removeSavedAria: string;
     addToFridgeAria: string;
     removeFromFridgeAria: string;
+    herbOrSpiceChipTitle: string;
+    herbOrSpiceBadgeTitle: string;
   };
   intro: {
     eyebrow: string;

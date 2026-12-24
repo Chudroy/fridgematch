@@ -332,7 +332,7 @@ const MOCK_RECIPE_CATALOG: WebSearchSnippet[] = [
     snippet:
       "A 25-minute one-pan stew simmered with chickpeas, baby spinach, diced tomatoes, garlic, cumin, and olive oil. Rated 4.9/5 across 412 reviews.",
     mockMeta: {
-      ingredients: ["chickpeas", "spinach", "tomatoes", "garlic", "olive oil", "cumin"],
+      ingredients: ["chickpeas", "spinach", "tomatoes", "garlic", "olive oil", "cumin", "paprika"],
       dietaryTags: [DIET_VEGAN, DIET_VEGETARIAN, DIET_GLUTEN_FREE, DIET_DAIRY_FREE, DIET_HIGH_PROTEIN],
       rating: 4.9,
       reviewCount: 412,
@@ -500,7 +500,7 @@ const MOCK_RECIPE_CATALOG: WebSearchSnippet[] = [
     snippet:
       "Fast weeknight tacos loaded with black beans, diced tomatoes, avocado, lime, and cilantro. 20 mins. 4.8/5 (340 reviews).",
     mockMeta: {
-      ingredients: ["black beans", "tomatoes", "avocado", "lime", "tortillas", "onion"],
+      ingredients: ["black beans", "tomatoes", "avocado", "lime", "tortillas", "onion", "cilantro", "cumin"],
       dietaryTags: [DIET_VEGAN, DIET_VEGETARIAN, DIET_DAIRY_FREE],
       rating: 4.8,
       reviewCount: 340,
@@ -514,7 +514,7 @@ const MOCK_RECIPE_CATALOG: WebSearchSnippet[] = [
     snippet:
       "One-pan roasted chicken thighs with crispy baby potatoes, broccoli florets, garlic, and olive oil. 35 mins. 4.8/5 (620 reviews).",
     mockMeta: {
-      ingredients: ["chicken", "potatoes", "broccoli", "garlic", "olive oil"],
+      ingredients: ["chicken", "potatoes", "broccoli", "garlic", "olive oil", "rosemary", "thyme", "paprika"],
       dietaryTags: [DIET_GLUTEN_FREE, DIET_DAIRY_FREE, DIET_HIGH_PROTEIN],
       rating: 4.8,
       reviewCount: 620,

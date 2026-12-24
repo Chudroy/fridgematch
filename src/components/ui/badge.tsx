@@ -17,6 +17,8 @@ const badgeVariants = cva(
         muted: "bg-background font-normal text-muted-foreground",
         dashed:
           "border border-dashed border-foreground/20 font-normal text-muted-foreground",
+        herb:
+          "border border-dotted border-ochre/35 bg-ochre-soft/45 font-normal text-muted-foreground",
       },
     },
     defaultVariants: {
