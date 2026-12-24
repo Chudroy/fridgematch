@@ -13,7 +13,7 @@ import {
 import { searchRequestSchema } from "@/lib/types";
 
 describe("getQuickStaplesForFilters", () => {
-  it("returns default Iberian Spanish and English staples when no filters are active", () => {
+  it("returns default Spanish and English staples when no filters are active", () => {
     const es = getQuickStaplesForFilters([], "es");
     const en = getQuickStaplesForFilters([], "en");
 

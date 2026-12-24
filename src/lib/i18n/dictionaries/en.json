@@ -53,7 +53,9 @@
     "signOut": "Sign out",
     "signIn": "Sign in",
     "howItWorks": "How FridgeMatch works",
-    "languageLabel": "Switch language"
+    "languageLabel": "Switch language",
+    "languageShort": "Language",
+    "accountMenuLabel": "Account menu"
   },
   "footer": {
     "tagline": "FridgeMatch · Reverse recipe search",
@@ -82,7 +84,8 @@
     "placeholderMax": "Max 15 ingredients reached",
     "placeholderMore": "Add another…",
     "inputAriaLabel": "Add fridge ingredients",
-    "removeIngredientPrefix": "Remove"
+    "removeIngredientPrefix": "Remove",
+    "photoPromptTrigger": "Have a fridge photo? Copy an AI prompt"
   },
   "results": {
     "loadingTitle": "Finding your best matches",
@@ -234,6 +237,33 @@
     "stripeSecurityNote": "Secure one-time checkout via Stripe",
     "checkoutStartFailed": "Could not start checkout.",
     "checkoutNetworkError": "Network error while starting checkout. Please try again."
+  },
+  "fridgePrompt": {
+    "eyebrow": "Scan with your AI",
+    "title": "Turn a fridge photo into an ingredient list.",
+    "description": "Copy this prompt into your favourite AI app along with a photo of your fridge or pantry, then paste the comma-separated reply into FridgeMatch.",
+    "steps": [
+      {
+        "num": "01",
+        "title": "Copy the prompt",
+        "detail": "Paste it into ChatGPT, Claude, Gemini, or any AI app with vision."
+      },
+      {
+        "num": "02",
+        "title": "Attach 1–2 photos",
+        "detail": "Snap your fridge shelves or pantry and send."
+      },
+      {
+        "num": "03",
+        "title": "Paste the reply here",
+        "detail": "Paste the comma-separated list into the ingredient box — it splits into chips automatically."
+      }
+    ],
+    "promptLabel": "Prompt",
+    "promptText": "Look at the attached photo(s) of my fridge or pantry and list up to 15 recognizable cooking ingredients. Output ONLY a single comma-separated line of short, generic ingredient names in lowercase English (e.g., eggs, tomatoes, spinach, olive oil). No quantities, no brand names, no bullets, no extra text.",
+    "copyCta": "Copy prompt",
+    "copiedCta": "Prompt copied",
+    "copyError": "Could not access clipboard. Select and copy the prompt text above manually."
   },
   "toasts": {
     "creditsAdded": "Search credits added to your account.",

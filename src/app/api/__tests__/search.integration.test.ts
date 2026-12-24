@@ -244,7 +244,7 @@ describe("POST /api/search integration", () => {
     }
   });
 
-  it("supports Iberian Spanish search requests with accented ingredients and localized errors", async () => {
+  it("supports Spanish search requests with accented ingredients and localized errors", async () => {
     const blockedDiet = await postSearch(
       new Request("http://localhost:3000/api/search", {
         method: "POST",

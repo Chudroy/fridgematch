@@ -37,6 +37,8 @@ export interface AppMessages {
     signIn: string;
     howItWorks: string;
     languageLabel: string;
+    languageShort: string;
+    accountMenuLabel: string;
   };
   footer: {
     tagline: string;
@@ -66,6 +68,7 @@ export interface AppMessages {
     placeholderMore: string;
     inputAriaLabel: string;
     removeIngredientPrefix: string;
+    photoPromptTrigger: string;
   };
   results: {
     loadingTitle: string;
@@ -188,6 +191,17 @@ export interface AppMessages {
     stripeSecurityNote: string;
     checkoutStartFailed: string;
     checkoutNetworkError: string;
+  };
+  fridgePrompt: {
+    eyebrow: string;
+    title: string;
+    description: string;
+    steps: readonly IntroStepMessage[];
+    promptLabel: string;
+    promptText: string;
+    copyCta: string;
+    copiedCta: string;
+    copyError: string;
   };
   toasts: {
     creditsAdded: string;

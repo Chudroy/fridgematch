@@ -125,7 +125,7 @@
           <h3>What the Closed Loop Guarantees</h3>
           <ul>
             <li><strong>Real computed geometry:</strong> Chromium measures <code>scrollWidth</code>, <code>getBoundingClientRect()</code>, <code>fontSize</code>, and inner dialog scroll height on actual rendered pixels.</li>
-            <li><strong>Worst-case copy length:</strong> Context headers force <code>Accept-Language: es-ES</code> first because Iberian Spanish strings run longer than English equivalents (<em>"83% coincidencia · falta 1"</em>).</li>
+            <li><strong>Worst-case copy length:</strong> Context headers force <code>Accept-Language: es-ES</code> first because Spanish strings run longer than English equivalents (<em>"83% coincidencia · falta 1"</em>).</li>
             <li><strong>Visual judgment:</strong> DOM numbers cannot spot awkward two-line badge wraps or sticky <code>:hover</code> flashes—opening the saved PNGs catches both immediately.</li>
             <li><strong>Zero API spend:</strong> Intercepting <code>**/api/search</code> lets an agent iterate 5–10 times in seconds without touching Postgres or burning Tavily/OpenAI credits.</li>
           </ul>
@@ -156,7 +156,7 @@ pnpm audit:mobile --fail-on-compact   <span class="cm"># also fail on advisory &
       </p>
 
       <ol>
-        <li><code>01-intro-modal-es</code> — First-time visitor onboarding modal in Iberian Spanish after clearing <code>localStorage</code>.</li>
+        <li><code>01-intro-modal-es</code> — First-time visitor onboarding modal in Spanish after clearing <code>localStorage</code>.</li>
         <li><code>02-home-pantry-es</code> — Pantry screen after entering a comma-separated list (<code>tomates, ajo, aceite de oliva, patatas</code>).</li>
         <li><code>03-auth-modal-es</code> — Sign-in dialog with Google/GitHub buttons and Email / Magic Link tabs.</li>
         <li><code>04-results-and-sticky-es</code> — Mocked search results plus tapping the missing <code>comino</code> chip to trigger the sticky update bar.</li>

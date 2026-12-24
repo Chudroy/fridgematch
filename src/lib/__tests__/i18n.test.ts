@@ -87,8 +87,8 @@ describe("i18n locale resolution", () => {
   });
 });
 
-describe("Iberian Spanish dictionaries and API messages", () => {
-  it("uses Peninsular Spanish vocabulary and formats templates cleanly", () => {
+describe("Spanish dictionaries and API messages", () => {
+  it("uses consistent es-ES vocabulary and formats templates cleanly", () => {
     const en = getMessages("en");
     const es = getMessages("es");
 
@@ -199,7 +199,7 @@ describe("Spanish search, Unicode ingredients, JSON-LD, and mock catalog", () =>
     expect(snippet).toContain("Ingredientes:");
   });
 
-  it("extracts Spanish recipe sections and searches the Iberian mock catalog", async () => {
+  it("extracts Spanish recipe sections and searches the Spanish mock catalog", async () => {
     const spanishPage = [
       "Introducción larga del blog culinario. ".repeat(30),
       "## Ingredientes",

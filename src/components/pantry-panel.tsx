@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo } from "react";
-import { Loader2, Lock } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Camera, Loader2, Lock } from "lucide-react";
 import { DIETARY_FILTERS, type DietaryFilter } from "@/lib/dietary";
 import { getQuickStaplesForFilters } from "@/lib/dietary-staples";
 import { formatTemplate, type AppMessages } from "@/lib/i18n/messages";
@@ -10,6 +10,7 @@ import {
   IngredientTagInput,
   MAX_INGREDIENTS,
 } from "@/components/ingredient-tag-input";
+import { FridgePromptModal } from "@/components/fridge-prompt-modal";
 import { useLocale } from "@/components/locale-provider";
 
 export interface RateLimitInfo {
@@ -311,6 +312,7 @@ export function PantryPanel({
   onOpenUpgrade: () => void;
 }) {
   const { locale, messages } = useLocale();
+  const [promptOpen, setPromptOpen] = useState(false);
   const quickStaples = useMemo(
     () => getQuickStaplesForFilters(dietaryFilters, locale),
     [dietaryFilters, locale]
@@ -352,6 +354,17 @@ export function PantryPanel({
             disabled={searching}
             onSubmitShortcut={onSubmit}
           />
+          <div className="mt-2 flex items-center">
+            <button
+              type="button"
+              disabled={searching}
+              onClick={() => setPromptOpen(true)}
+              className="-mx-1.5 inline-flex min-h-9 items-center gap-1.5 px-1.5 text-left text-xs text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50"
+            >
+              <Camera className="h-3.5 w-3.5 shrink-0" />
+              <span>{messages.pantry.photoPromptTrigger}</span>
+            </button>
+          </div>
         </div>
 
         <QuickStaplesSection
@@ -373,7 +386,13 @@ export function PantryPanel({
           onOpenAuth={onOpenAuth}
         />
 
-        <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div
+          className={
+            isSplit
+              ? "mt-5 flex flex-col gap-2.5"
+              : "mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+          }
+        >
           <QuotaCaption
             user={user}
             rateLimit={rateLimit}
@@ -384,7 +403,9 @@ export function PantryPanel({
           <button
             type="submit"
             disabled={searching || !canSearch}
-            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 py-2.5 text-sm font-medium text-card transition-opacity hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-35 sm:min-h-0 sm:w-auto sm:py-2 sm:text-[13.5px]"
+            className={`inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-foreground px-5 py-2.5 text-sm font-medium text-card transition-opacity hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-35 sm:min-h-0 sm:py-2 sm:text-[13px] ${
+              isSplit ? "" : "sm:w-auto"
+            }`}
           >
             {searching && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
             <span>{submitLabel}</span>
@@ -400,6 +421,8 @@ export function PantryPanel({
           onSelectPreset={onSelectPreset}
         />
       )}
+
+      <FridgePromptModal open={promptOpen} onOpenChange={setPromptOpen} />
     </aside>
   );
 }

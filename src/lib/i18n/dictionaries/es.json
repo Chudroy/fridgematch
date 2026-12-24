@@ -53,7 +53,9 @@
     "signOut": "Cerrar sesión",
     "signIn": "Iniciar sesión",
     "howItWorks": "Cómo funciona FridgeMatch",
-    "languageLabel": "Cambiar idioma"
+    "languageLabel": "Cambiar idioma",
+    "languageShort": "Idioma",
+    "accountMenuLabel": "Menú de cuenta"
   },
   "footer": {
     "tagline": "FridgeMatch · Búsqueda inversa de recetas",
@@ -82,7 +84,8 @@
     "placeholderMax": "Límite de 15 ingredientes alcanzado",
     "placeholderMore": "Añade otro…",
     "inputAriaLabel": "Añadir ingredientes de la nevera",
-    "removeIngredientPrefix": "Quitar"
+    "removeIngredientPrefix": "Quitar",
+    "photoPromptTrigger": "¿Foto de tu nevera? Copia un prompt IA"
   },
   "results": {
     "loadingTitle": "Buscando tus mejores recetas",
@@ -234,6 +237,33 @@
     "stripeSecurityNote": "Pago único seguro a través de Stripe",
     "checkoutStartFailed": "No se pudo iniciar el pago.",
     "checkoutNetworkError": "Error de red al iniciar el pago. Vuelve a intentarlo."
+  },
+  "fridgePrompt": {
+    "eyebrow": "Escanea con tu IA",
+    "title": "Convierte una foto de tu nevera en una lista de ingredientes.",
+    "description": "Copia este prompt en tu app de IA favorita junto con una foto de tu nevera o despensa y pega la respuesta separada por comas en FridgeMatch.",
+    "steps": [
+      {
+        "num": "01",
+        "title": "Copia el prompt",
+        "detail": "Pégalo en ChatGPT, Claude, Gemini o cualquier app de IA con visión."
+      },
+      {
+        "num": "02",
+        "title": "Adjunta 1 o 2 fotos",
+        "detail": "Haz una foto de tu nevera o despensa y envíala."
+      },
+      {
+        "num": "03",
+        "title": "Pega la respuesta aquí",
+        "detail": "Pega la lista separada por comas en el campo de ingredientes: se dividirá en etiquetas automáticamente."
+      }
+    ],
+    "promptLabel": "Prompt",
+    "promptText": "Mira las fotos adjuntas de mi nevera o despensa y enumera hasta 15 ingredientes de cocina reconocibles. Devuelve SOLO una única línea separada por comas con nombres genéricos cortos en minúsculas y en español (p. ej.: huevos, tomates, espinacas, aceite de oliva). Sin cantidades, sin marcas, sin viñetas ni texto adicional.",
+    "copyCta": "Copiar prompt",
+    "copiedCta": "Prompt copiado",
+    "copyError": "No se pudo acceder al portapapeles. Selecciona y copia el texto del prompt manualmente."
   },
   "toasts": {
     "creditsAdded": "Créditos de búsqueda añadidos a tu cuenta.",

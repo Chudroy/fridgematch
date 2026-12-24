@@ -123,7 +123,7 @@ function buildSystemPrompt(locale: Locale): string {
 
   if (locale === "es") {
     baseRules.push(
-      "8. LANGUAGE (Iberian Spanish / español de España): Write title (keep original Spanish title or translate cleanly if the excerpt is in another language), matchedIngredients, missingIngredients, cookTime (e.g. '25 min', '1 h 15 min'), and summary in natural European/Iberian Spanish (castellano de España). Use Peninsular culinary vocabulary (e.g. patatas, calabacín, zumo, nata, judías verdes, guisantes, champiñones, pimiento, alubias, gambas, aceite de oliva) — NEVER Latin American variants (avoid papa, zapallito, jugo, ejotes, chícharos, frijoles, camarones, palta)."
+      "8. LANGUAGE (Spanish / es-ES): Write title (keep original Spanish title or translate cleanly if the excerpt is in another language), matchedIngredients, missingIngredients, cookTime (e.g. '25 min', '1 h 15 min'), and summary in natural Spanish (es-ES) using consistent culinary vocabulary (e.g. patatas, calabacín, zumo, nata, judías verdes, guisantes, champiñones, pimiento, alubias, gambas, aceite de oliva)."
     );
   }
 
@@ -171,7 +171,7 @@ export async function extractAndRankRecipes(
       output: Output.object({ schema: aiExtractedRecipesSchema }),
       system: buildSystemPrompt(locale),
       prompt: [
-        `Target Locale: ${locale === "es" ? "es-ES (Español de España)" : "en"}`,
+        `Target Locale: ${locale === "es" ? "es-ES" : "en"}`,
         `User's Fridge Ingredients: ${userIngredients.join(", ")}`,
         `Dietary Filters: ${dietaryFilters.length > 0 ? dietaryFilters.join(", ") : "None"}`,
         "",

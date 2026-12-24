@@ -213,6 +213,7 @@ async function collectMetrics(page) {
 
         const isSrOnly =
           el.classList.contains("sr-only") || (rect.width <= 1 && rect.height <= 1);
+        const allowTruncate = el.getAttribute("data-allow-truncate") === "true";
         const isLeafText =
           el.children.length === 0 && (el.textContent || "").trim().length > 0;
         const clipsText =
@@ -220,7 +221,13 @@ async function collectMetrics(page) {
           cs.overflowX === "clip" ||
           cs.textOverflow === "ellipsis";
 
-        if (!isSrOnly && isLeafText && clipsText && el.scrollWidth > el.clientWidth + 2) {
+        if (
+          !isSrOnly &&
+          !allowTruncate &&
+          isLeafText &&
+          clipsText &&
+          el.scrollWidth > el.clientWidth + 2
+        ) {
           truncated.push({
             el: describe(el),
             scrollW: Math.round(el.scrollWidth),
@@ -419,6 +426,21 @@ async function runViewportAudit(browser, baseUrl, outDir, viewport, failOnCompac
       await captureState(page, outDir, viewport.name, "02-home-pantry-es", failOnCompact)
     );
 
+    // 2b. Fridge photo AI prompt modal in Spanish
+    await page.getByRole("button", { name: /Foto de tu nevera/i }).click();
+    await waitForDialog(page, "visible");
+    stateResults.push(
+      await captureState(
+        page,
+        outDir,
+        viewport.name,
+        "02b-fridge-prompt-modal-es",
+        failOnCompact
+      )
+    );
+    await page.keyboard.press("Escape");
+    await waitForDialog(page, "hidden");
+
     // 3. Auth modal in Spanish
     await page.getByRole("button", { name: /Cuenta gratis|Iniciar sesión/i }).first().click();
     await waitForDialog(page, "visible");
@@ -457,6 +479,87 @@ async function runViewportAudit(browser, baseUrl, outDir, viewport, failOnCompac
     await waitForDialog(page, "visible");
     stateResults.push(
       await captureState(page, outDir, viewport.name, "05-intro-modal-en", failOnCompact)
+    );
+
+    // 6. Signed-in collapsed header & account dropdown menu in Spanish
+    await page.keyboard.press("Escape");
+    await waitForDialog(page, "hidden");
+    await page.getByRole("button", { name: /^es$/i }).click();
+    await context.route("**/api/auth/sign-in/email", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          token: "audit-token",
+          user: {
+            id: "audit-user",
+            name: "Nicolás Garitagoitia",
+            email: "nico@example.com",
+            image: null,
+          },
+        }),
+      });
+    });
+    await context.route("**/api/me", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          user: {
+            id: "audit-user",
+            name: "Nicolás Garitagoitia",
+            email: "nico@example.com",
+            image: null,
+            credits: 1,
+          },
+          rateLimit: null,
+          mockMode: true,
+          stripeTestMode: false,
+          testTopUpClaimed: false,
+          packCredits: 10,
+          services: {
+            database: "postgres",
+            search: "mock",
+            ai: "mock",
+            stripe: "mock",
+            oauthGithub: true,
+            oauthGoogle: true,
+          },
+        }),
+      });
+    });
+    await context.route("**/api/recipes/saved", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ recipes: [] }),
+      });
+    });
+    await page.getByRole("button", { name: /Iniciar sesión/i }).first().click();
+    await waitForDialog(page, "visible");
+    const authDialog = page.locator('[role="dialog"]').first();
+    await authDialog.getByRole("button", { name: /^Iniciar sesión$/i }).click();
+    await authDialog.locator('input[type="email"]').fill("cocinero@ejemplo.es");
+    await authDialog.locator('input[type="password"]').fill("password123");
+    await authDialog.locator('button[type="submit"]').click();
+    await waitForDialog(page, "hidden");
+    await page.getByRole("button", { name: /1 crédito/i }).waitFor({
+      state: "visible",
+      timeout: 10_000,
+    });
+    await page.getByRole("button", { name: /Nicolás Garitagoitia/i }).click();
+    await page.getByRole("button", { name: /Cerrar sesión/i }).waitFor({
+      state: "visible",
+      timeout: 5_000,
+    });
+    stateResults.push(
+      await captureState(
+        page,
+        outDir,
+        viewport.name,
+        "06-signed-in-account-menu-es",
+        failOnCompact
+      )
     );
   } finally {
     await context.close();

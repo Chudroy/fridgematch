@@ -223,6 +223,15 @@ export function FridgeMatchApp({
   const [introModalOpen, setIntroModalOpen] = useState(false);
 
   const resultsAnchorRef = useRef<HTMLDivElement>(null);
+  const checkoutStatusRef = useRef<
+    "success" | "cancelled" | null | undefined
+  >(undefined);
+  const checkoutToastShownRef = useRef(false);
+  const creditsAddedMessageRef = useRef(messages.toasts.creditsAdded);
+
+  useEffect(() => {
+    creditsAddedMessageRef.current = messages.toasts.creditsAdded;
+  }, [messages.toasts.creditsAdded]);
 
   const applyMeResponse = useCallback((data: MeResponse) => {
     setUser(data.user);
@@ -278,13 +287,19 @@ export function FridgeMatchApp({
   }, [applyMeResponse, fetchSavedRecipes]);
 
   useEffect(() => {
-    const checkoutStatus = consumeCheckoutQueryParam();
+    if (checkoutStatusRef.current === undefined) {
+      checkoutStatusRef.current = consumeCheckoutQueryParam();
+    }
+    const checkoutStatus = checkoutStatusRef.current;
     const timeouts: number[] = [];
     let active = true;
     const isActive = () => active;
 
     if (checkoutStatus === "success") {
-      toast.success(messages.toasts.creditsAdded);
+      if (!checkoutToastShownRef.current) {
+        checkoutToastShownRef.current = true;
+        toast.success(creditsAddedMessageRef.current);
+      }
       timeouts.push(
         ...scheduleCheckoutRefreshPolls(
           initialData?.user?.credits ?? null,
@@ -315,7 +330,7 @@ export function FridgeMatchApp({
       active = false;
       timeouts.forEach((id) => window.clearTimeout(id));
     };
-  }, [applyMeResponse, initialData, messages.toasts.creditsAdded, refreshMe]);
+  }, [applyMeResponse, initialData, refreshMe]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
