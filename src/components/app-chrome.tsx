@@ -29,7 +29,7 @@ function LanguageSwitcher({
   return (
     <fieldset
       aria-label={label}
-      className="m-0 inline-flex h-7 shrink-0 items-center rounded-full border border-border bg-card p-0.5 font-mono text-[11px]"
+      className="m-0 inline-flex h-8 shrink-0 items-center rounded-full border border-border bg-card p-0.5 font-mono text-[11px] md:h-7"
     >
       {SUPPORTED_LOCALES.map((code) => {
         const active = locale === code;
@@ -39,7 +39,7 @@ function LanguageSwitcher({
             type="button"
             aria-pressed={active}
             onClick={() => onSelect(code)}
-            className={`cursor-pointer rounded-full px-2 py-0.5 uppercase transition-colors ${
+            className={`inline-flex h-full min-w-[26px] cursor-pointer items-center justify-center rounded-full px-1.5 uppercase transition-colors sm:min-w-[30px] sm:px-2 ${
               active
                 ? "bg-foreground font-medium text-card"
                 : "text-muted-foreground hover:text-foreground"
@@ -118,13 +118,13 @@ function MobileAccountStrip({
   onSignOut: () => void;
 }) {
   return (
-    <div className="mt-1.5 flex items-center justify-between gap-2 rounded-full border border-border bg-card/85 px-2.5 py-1.5 md:hidden">
+    <div className="mt-1.5 flex min-h-11 items-center justify-between gap-2 rounded-full border border-border bg-card/85 px-3 py-1.5 md:hidden">
       <div className="flex min-w-0 items-center gap-2.5">
         <AccountChip user={user} compact />
         <button
           type="button"
           onClick={onToggleSaved}
-          className={`shrink-0 whitespace-nowrap text-xs transition-colors hover:text-foreground ${
+          className={`inline-flex min-h-9 shrink-0 items-center whitespace-nowrap text-xs transition-colors hover:text-foreground ${
             view === "saved"
               ? "font-medium text-foreground"
               : "text-muted-foreground"
@@ -135,7 +135,7 @@ function MobileAccountStrip({
         <button
           type="button"
           onClick={onOpenUpgrade}
-          className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-border bg-background px-2.5 py-0.5 text-[11.5px] font-medium tabular-nums text-foreground transition-colors hover:border-foreground/40"
+          className="inline-flex min-h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-border bg-background px-2.5 py-0.5 text-[11.5px] font-medium tabular-nums text-foreground transition-colors hover:border-foreground/40"
         >
           {user.credits <= 1 && (
             <span className="h-1.5 w-1.5 rounded-full bg-terracotta" />
@@ -149,7 +149,7 @@ function MobileAccountStrip({
         onClick={onSignOut}
         title={signOutLabel}
         aria-label={signOutLabel}
-        className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
+        className="inline-flex min-h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
       >
         <LogOut className="h-3.5 w-3.5" />
         <span className="hidden sm:inline">{signOutLabel}</span>
@@ -191,18 +191,18 @@ export function AppHeader({
   }`;
 
   return (
-    <header className="mx-auto w-full max-w-6xl px-4 pt-2.5 pb-1 sm:px-8 md:py-0">
-      <div className="flex h-12 items-center justify-between gap-2 md:h-16 md:gap-4">
+    <header className="mx-auto w-full max-w-6xl px-3 pt-2 pb-1 sm:px-8 md:py-0">
+      <div className="flex h-12 items-center justify-between gap-1.5 md:h-16 md:gap-4">
         <button
           type="button"
           onClick={onSelectHome}
-          className="inline-flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap text-base font-semibold tracking-tight text-foreground transition-opacity hover:opacity-75"
+          className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap text-[15px] font-semibold tracking-tight text-foreground transition-opacity hover:opacity-75 sm:gap-2 sm:text-base"
         >
-          <BrandLogo className="h-6 w-6 shrink-0" />
+          <BrandLogo className="h-5.5 w-5.5 shrink-0 sm:h-6 sm:w-6" />
           <span>FridgeMatch</span>
         </button>
 
-        <nav className="flex shrink-0 items-center gap-2 text-[13.5px] text-muted-foreground sm:gap-3">
+        <nav className="flex shrink-0 items-center gap-1.5 text-[13.5px] text-muted-foreground sm:gap-3">
           {user ? (
             <div className="hidden items-center gap-3 md:flex lg:gap-3.5">
               <button
@@ -237,7 +237,7 @@ export function AppHeader({
             <button
               type="button"
               onClick={onOpenAuth}
-              className="whitespace-nowrap rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-foreground transition-colors hover:border-foreground/50 sm:px-3.5 sm:py-1.5"
+              className="inline-flex min-h-9 items-center whitespace-nowrap rounded-full border border-border bg-card px-2.5 py-1.5 text-[11.5px] font-medium text-foreground transition-colors hover:border-foreground/50 sm:min-h-0 sm:px-3.5 sm:py-1.5 sm:text-xs"
             >
               {messages.header.signIn}
             </button>
@@ -254,7 +254,7 @@ export function AppHeader({
             onClick={onOpenIntro}
             title={messages.header.howItWorks}
             aria-label={messages.header.howItWorks}
-            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border bg-card font-mono text-xs font-medium text-muted-foreground transition-colors hover:border-foreground/50 hover:text-foreground"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border bg-card font-mono text-xs font-medium text-muted-foreground transition-colors hover:border-foreground/50 hover:text-foreground md:h-7 md:w-7"
           >
             ?
           </button>
@@ -288,7 +288,7 @@ export function AppFooter() {
           href="https://ngaritagoitia.com"
           target="_blank"
           rel="noopener noreferrer"
-          className="transition-colors hover:text-foreground"
+          className="inline-flex items-center py-2 transition-colors hover:text-foreground"
         >
           {messages.footer.builtBy}
         </a>
@@ -299,7 +299,7 @@ export function AppFooter() {
           href="https://github.com/Chudroy"
           target="_blank"
           rel="noopener noreferrer"
-          className="transition-colors hover:text-foreground"
+          className="inline-flex items-center py-2 transition-colors hover:text-foreground"
         >
           GitHub
         </a>

@@ -107,7 +107,7 @@ function QuickStaplesSection({
       <p className="mb-2 font-mono text-[10.5px] uppercase tracking-wider text-muted-foreground">
         {heading}
       </p>
-      <div className="flex flex-wrap gap-1.5">
+      <div className="flex flex-wrap gap-2 sm:gap-1.5">
         {staples.map((staple) => {
           const selected = ingredients.includes(staple);
           const atLimit = !selected && ingredients.length >= MAX_INGREDIENTS;
@@ -117,7 +117,7 @@ function QuickStaplesSection({
               type="button"
               disabled={searching || atLimit}
               onClick={() => onToggleStaple(staple)}
-              className={`rounded-full border px-2.5 py-1 text-xs transition-colors disabled:opacity-40 ${
+              className={`min-h-10 rounded-full border px-3 py-1.5 text-[13px] transition-colors disabled:opacity-40 sm:min-h-0 sm:px-2.5 sm:py-1 sm:text-xs ${
                 selected
                   ? "border-transparent bg-matcha-soft font-medium text-matcha"
                   : "border-border bg-transparent text-muted-foreground hover:border-foreground/50 hover:text-foreground"
@@ -161,14 +161,14 @@ function DietaryFiltersSection({
           <button
             type="button"
             onClick={onOpenAuth}
-            className="inline-flex items-center gap-1 text-[11px] text-muted-foreground transition-colors hover:text-foreground"
+            className="-mx-1.5 inline-flex min-h-9 items-center gap-1 px-1.5 text-[11px] text-muted-foreground transition-colors hover:text-foreground"
           >
             <Lock className="h-3 w-3" />
             {freeAccountLabel}
           </button>
         )}
       </div>
-      <div className="flex flex-wrap gap-1.5">
+      <div className="flex flex-wrap gap-2 sm:gap-1.5">
         {DIETARY_FILTERS.map((filter) => {
           const active = dietaryFilters.includes(filter);
           return (
@@ -177,7 +177,7 @@ function DietaryFiltersSection({
               type="button"
               disabled={searching}
               onClick={() => onToggleDietary(filter)}
-              className={`rounded-full border px-2.5 py-1 text-xs transition-colors disabled:opacity-40 ${
+              className={`min-h-10 rounded-full border px-3 py-1.5 text-[13px] transition-colors disabled:opacity-40 sm:min-h-0 sm:px-2.5 sm:py-1 sm:text-xs ${
                 active
                   ? "border-foreground bg-foreground text-card"
                   : "border-border bg-transparent text-muted-foreground hover:border-foreground/50 hover:text-foreground"
@@ -212,7 +212,7 @@ function SampleFridgeLinks({
           type="button"
           disabled={searching}
           onClick={() => onSelectPreset(preset.ingredients)}
-          className="rounded-full border border-border bg-card/70 px-3 py-1 text-foreground/85 transition-colors hover:border-foreground/40 hover:bg-card disabled:opacity-50"
+          className="inline-flex min-h-11 items-center justify-center rounded-full border border-border bg-card/70 px-4 py-2 text-[13px] text-foreground/85 transition-colors hover:border-foreground/40 hover:bg-card disabled:opacity-50 sm:min-h-0 sm:px-3 sm:py-1 sm:text-xs"
         >
           {preset.label}
         </button>
@@ -255,7 +255,7 @@ function PantryCardHeader({
             type="button"
             disabled={searching}
             onClick={onClear}
-            className="text-xs text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50"
+            className="-mx-1.5 inline-flex min-h-9 items-center px-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50"
           >
             {pantryMessages.clear}
           </button>
@@ -333,7 +333,7 @@ export function PantryPanel({
           e.preventDefault();
           onSubmit();
         }}
-        className="rounded-2xl border border-border bg-card p-6 sm:p-7"
+        className="rounded-2xl border border-border bg-card p-5 sm:p-7"
       >
         <PantryCardHeader
           isSplit={isSplit}
@@ -373,7 +373,7 @@ export function PantryPanel({
           onOpenAuth={onOpenAuth}
         />
 
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+        <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <QuotaCaption
             user={user}
             rateLimit={rateLimit}
@@ -384,7 +384,7 @@ export function PantryPanel({
           <button
             type="submit"
             disabled={searching || !canSearch}
-            className="inline-flex items-center gap-2 rounded-full bg-foreground px-5 py-2 text-[13.5px] font-medium text-card transition-opacity hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-35"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 py-2.5 text-sm font-medium text-card transition-opacity hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-35 sm:min-h-0 sm:w-auto sm:py-2 sm:text-[13.5px]"
           >
             {searching && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
             <span>{submitLabel}</span>

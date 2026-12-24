@@ -142,7 +142,7 @@ function SocialAuthButtons({
           type="button"
           disabled={loading}
           onClick={() => void onSocial("google")}
-          className="inline-flex h-10 w-full items-center justify-center gap-2.5 rounded-lg border border-[#dadce0] bg-white px-4 text-sm font-medium text-[#1f1f1f] shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-colors hover:bg-[#f8f9fa] active:bg-[#f1f3f4] disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex h-11 w-full items-center justify-center gap-2.5 rounded-lg border border-[#dadce0] bg-white px-4 text-sm font-medium text-[#1f1f1f] shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-colors hover:bg-[#f8f9fa] active:bg-[#f1f3f4] disabled:cursor-not-allowed disabled:opacity-50"
         >
           <GoogleBrandIcon />
           <span>{authMsg.continueWithGoogle}</span>
@@ -153,7 +153,7 @@ function SocialAuthButtons({
           type="button"
           disabled={loading}
           onClick={() => void onSocial("github")}
-          className="inline-flex h-10 w-full items-center justify-center gap-2.5 rounded-lg border border-[#24292f] bg-[#24292f] px-4 text-sm font-medium text-white shadow-[0_1px_2px_rgba(0,0,0,0.08)] transition-colors hover:bg-[#1b1f23] active:bg-[#15181c] disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex h-11 w-full items-center justify-center gap-2.5 rounded-lg border border-[#24292f] bg-[#24292f] px-4 text-sm font-medium text-white shadow-[0_1px_2px_rgba(0,0,0,0.08)] transition-colors hover:bg-[#1b1f23] active:bg-[#15181c] disabled:cursor-not-allowed disabled:opacity-50"
         >
           <GitHubBrandIcon />
           <span>{authMsg.continueWithGithub}</span>
@@ -328,7 +328,7 @@ function EmailPasswordTab({
             type="button"
             disabled={loading}
             onClick={() => void handleResendVerification()}
-            className="font-medium text-foreground underline underline-offset-4 disabled:opacity-50"
+            className="inline-block py-2 font-medium text-foreground underline underline-offset-4 disabled:opacity-50"
           >
             {resent ? authMsg.resent : authMsg.resendEmail}
           </button>
@@ -340,7 +340,7 @@ function EmailPasswordTab({
               setFormError(null);
               setMode("signin");
             }}
-            className="text-muted-foreground hover:text-foreground"
+            className="inline-block py-2 text-muted-foreground hover:text-foreground"
           >
             {authMsg.backToSignIn}
           </button>
@@ -358,7 +358,7 @@ function EmailPasswordTab({
           value={name}
           onChange={(e) => setName(e.target.value)}
           autoComplete="name"
-          className="h-10 rounded-xl bg-background px-3.5"
+          className="h-11 rounded-xl bg-background px-3.5 text-base sm:text-sm"
         />
       )}
       <Input
@@ -368,7 +368,7 @@ function EmailPasswordTab({
         value={email}
         onChange={(e) => setEmail(e.target.value)}
         autoComplete="email"
-        className="h-10 rounded-xl bg-background px-3.5"
+        className="h-11 rounded-xl bg-background px-3.5 text-base sm:text-sm"
       />
       <Input
         type="password"
@@ -378,7 +378,7 @@ function EmailPasswordTab({
         value={password}
         onChange={(e) => setPassword(e.target.value)}
         autoComplete={mode === "signup" ? "new-password" : "current-password"}
-        className="h-10 rounded-xl bg-background px-3.5"
+        className="h-11 rounded-xl bg-background px-3.5 text-base sm:text-sm"
       />
 
       <InlineError message={formError} />
@@ -386,7 +386,7 @@ function EmailPasswordTab({
       <Button
         type="submit"
         disabled={loading}
-        className="h-10 w-full rounded-full"
+        className="h-11 w-full rounded-full"
       >
         {getEmailSubmitLabel(loading, mode, authMsg)}
       </Button>
@@ -397,7 +397,7 @@ function EmailPasswordTab({
             {authMsg.alreadyHaveAccount}{" "}
             <button
               type="button"
-              className="font-medium text-foreground underline underline-offset-4"
+              className="inline-block py-2 font-medium text-foreground underline underline-offset-4"
               onClick={() => {
                 setFormError(null);
                 setMode("signin");
@@ -411,7 +411,7 @@ function EmailPasswordTab({
             {authMsg.newToFridgeMatch}{" "}
             <button
               type="button"
-              className="font-medium text-foreground underline underline-offset-4"
+              className="inline-block py-2 font-medium text-foreground underline underline-offset-4"
               onClick={() => {
                 setFormError(null);
                 setMode("signup");
@@ -516,7 +516,7 @@ function MagicLinkTab({
               setMagicLinkPreview(null);
               setFormError(null);
             }}
-            className="text-muted-foreground hover:text-foreground"
+            className="inline-block py-2 text-muted-foreground hover:text-foreground"
           >
             {authMsg.useDifferentEmail}
           </button>
@@ -533,7 +533,7 @@ function MagicLinkTab({
         placeholder={authMsg.emailPlaceholder}
         value={magicEmail}
         onChange={(e) => setMagicEmail(e.target.value)}
-        className="h-10 rounded-xl bg-background px-3.5"
+        className="h-11 rounded-xl bg-background px-3.5 text-base sm:text-sm"
       />
 
       <InlineError message={formError} />
@@ -541,7 +541,7 @@ function MagicLinkTab({
       <Button
         type="submit"
         disabled={loading}
-        className="h-10 w-full gap-2 rounded-full"
+        className="h-11 w-full gap-2 rounded-full"
       >
         <Mail className="h-4 w-4" />
         {loading ? authMsg.sending : authMsg.sendMagicLinkCta}
@@ -595,8 +595,8 @@ export function AuthModal({
         onOpenChange(next);
       }}
     >
-      <DialogContent className="rounded-2xl border border-border bg-card p-6 sm:max-w-md">
-        <DialogHeader>
+      <DialogContent className="rounded-2xl border border-border bg-card p-5 sm:max-w-md sm:p-6">
+        <DialogHeader className="min-w-0 pr-8">
           <DialogTitle className="text-lg font-medium tracking-tight">
             {authMsg.title}
           </DialogTitle>
@@ -631,11 +631,17 @@ export function AuthModal({
           )}
 
           <Tabs defaultValue="email" className="w-full">
-            <TabsList className="grid h-9 w-full grid-cols-2 rounded-full bg-background p-1">
-              <TabsTrigger value="email" className="rounded-full text-xs">
+            <TabsList className="grid w-full grid-cols-2 rounded-full bg-background p-1 group-data-horizontal/tabs:h-11">
+              <TabsTrigger
+                value="email"
+                className="h-full rounded-full text-xs"
+              >
                 {authMsg.tabEmailPassword}
               </TabsTrigger>
-              <TabsTrigger value="magic" className="rounded-full text-xs">
+              <TabsTrigger
+                value="magic"
+                className="h-full rounded-full text-xs"
+              >
                 {authMsg.tabMagicLink}
               </TabsTrigger>
             </TabsList>

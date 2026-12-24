@@ -153,9 +153,9 @@ function StickyResubmitBar({
   onResubmit: () => void;
 }) {
   return (
-    <div className="sticky top-3 z-20 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-foreground/15 bg-card/95 px-4 py-3 shadow-sm backdrop-blur-sm">
+    <div className="sticky top-3 z-20 flex flex-col gap-2.5 rounded-2xl border border-foreground/15 bg-card/95 px-4 py-3 shadow-sm backdrop-blur-sm sm:flex-row sm:items-center sm:justify-between">
       <div className="flex items-center gap-2 text-xs">
-        <span className="h-2 w-2 rounded-full bg-matcha" />
+        <span className="h-2 w-2 shrink-0 rounded-full bg-matcha" />
         <span className="font-medium text-foreground">
           {resultsMessages.pantryUpdatedBar}
         </span>
@@ -169,9 +169,9 @@ function StickyResubmitBar({
       <button
         type="button"
         onClick={onResubmit}
-        className="inline-flex items-center gap-1.5 rounded-full bg-foreground px-4 py-1.5 text-xs font-medium text-card transition-opacity hover:opacity-85"
+        className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full bg-foreground px-4 py-2 text-[13px] font-medium text-card transition-opacity hover:opacity-85 sm:min-h-0 sm:w-auto sm:py-1.5 sm:text-xs"
       >
-        <RefreshCw className="h-3 w-3" />
+        <RefreshCw className="h-3.5 w-3.5 sm:h-3 sm:w-3" />
         <span>{resultsMessages.updateSearchCta}</span>
       </button>
     </div>
@@ -196,7 +196,7 @@ function SearchErrorBanner({
         <button
           type="button"
           onClick={onOpenAuth}
-          className="shrink-0 rounded-full bg-foreground px-4 py-1.5 text-xs font-medium text-card transition-opacity hover:opacity-85"
+          className="inline-flex min-h-11 w-full shrink-0 items-center justify-center rounded-full bg-foreground px-4 py-2 text-xs font-medium text-card transition-opacity hover:opacity-85 sm:min-h-0 sm:w-auto sm:py-1.5"
         >
           {resultsMessages.rateLimitCta}
         </button>
@@ -205,7 +205,7 @@ function SearchErrorBanner({
         <button
           type="button"
           onClick={onOpenUpgrade}
-          className="shrink-0 rounded-full bg-foreground px-4 py-1.5 text-xs font-medium text-card transition-opacity hover:opacity-85"
+          className="inline-flex min-h-11 w-full shrink-0 items-center justify-center rounded-full bg-foreground px-4 py-2 text-xs font-medium text-card transition-opacity hover:opacity-85 sm:min-h-0 sm:w-auto sm:py-1.5"
         >
           {resultsMessages.insufficientCreditsCta}
         </button>
@@ -234,7 +234,7 @@ function SavedRecipesSection({
         <button
           type="button"
           onClick={onBackToSearch}
-          className="text-xs text-muted-foreground transition-colors hover:text-foreground"
+          className="inline-flex min-h-10 items-center text-xs text-muted-foreground transition-colors hover:text-foreground"
         >
           {resultsMessages.backToSearch}
         </button>
@@ -316,16 +316,16 @@ function SearchResultsList({
           <h2 className="text-base font-medium tracking-tight">
             {recipeCount} {countUnit} {resultsMessages.recipesYouCanCookSuffix}
           </h2>
-          <div className="flex items-center gap-2">
-            <span className="font-mono text-[11.5px] text-muted-foreground">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="min-w-0 font-mono text-[11.5px] text-muted-foreground">
               {sortCaption}
             </span>
             <button
               type="button"
               onClick={onFocusPantry}
-              className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-1 text-[11.5px] font-medium text-foreground transition-colors hover:border-foreground/40 lg:hidden"
+              className="inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-foreground/40 lg:hidden"
             >
-              <SlidersHorizontal className="h-3 w-3" />
+              <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
               <span>{resultsMessages.editPantry}</span>
             </button>
           </div>

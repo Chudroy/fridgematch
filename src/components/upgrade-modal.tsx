@@ -68,7 +68,7 @@ function TestModeCardBox({
         <button
           type="button"
           onClick={onCopy}
-          className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 text-[11px] text-muted-foreground transition-colors hover:text-foreground"
+          className="inline-flex min-h-9 items-center gap-1 rounded-full border border-border bg-card px-3 py-1 text-[11px] text-muted-foreground transition-colors hover:text-foreground"
         >
           {copied ? (
             <Check className="h-3 w-3 text-matcha" />
@@ -221,8 +221,8 @@ export function UpgradeModal({
         onOpenChange(next);
       }}
     >
-      <DialogContent className="rounded-2xl border border-border bg-card p-6 sm:max-w-md">
-        <DialogHeader>
+      <DialogContent className="rounded-2xl border border-border bg-card p-5 sm:max-w-md sm:p-6">
+        <DialogHeader className="min-w-0 pr-8">
           <div className="flex items-center gap-2">
             <span className="rounded-full bg-matcha-soft px-2.5 py-0.5 text-xs font-medium text-matcha">
               {upgradeMsg.badge}
@@ -289,7 +289,7 @@ export function UpgradeModal({
             type="button"
             disabled={loading || isBlockedByDemoCap}
             onClick={() => void handleCheckout()}
-            className="h-10 w-full rounded-full"
+            className="h-11 w-full rounded-full"
           >
             {checkoutButtonLabel}
           </Button>

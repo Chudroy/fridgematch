@@ -78,7 +78,7 @@
     "dailyLimitReachedCta": "Límite diario alcanzado · Inicia sesión para 5 gratis",
     "freeSearchLeftSingular": "Te queda 1 búsqueda gratis hoy",
     "freeSearchLeftPlural": "Te quedan {count} búsquedas gratis hoy",
-    "placeholderEmpty": "Añade un ingrediente (Enter o coma)…",
+    "placeholderEmpty": "Ej: tomates, ajo, pollo…",
     "placeholderMax": "Límite de 15 ingredientes alcanzado",
     "placeholderMore": "Añade otro…",
     "inputAriaLabel": "Añadir ingredientes de la nevera",
