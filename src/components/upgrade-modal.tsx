@@ -288,7 +288,7 @@ export function UpgradeModal({
           <Button
             type="button"
             disabled={loading || isBlockedByDemoCap}
-            onClick={handleCheckout}
+            onClick={() => void handleCheckout()}
             className="h-10 w-full rounded-full"
           >
             {checkoutButtonLabel}

@@ -78,7 +78,7 @@ export async function fulfillCreditPack(params: {
 }): Promise<FulfillCreditPackResult> {
   await ensureDbReady();
 
-  return await db.transaction(async (tx) => {
+  return db.transaction(async (tx) => {
     if (params.enforceSingleTestTopUp) {
       const [priorClaim] = await tx
         .select({ eventId: stripeEvents.eventId })

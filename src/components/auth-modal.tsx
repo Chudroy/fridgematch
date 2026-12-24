@@ -141,7 +141,7 @@ function SocialAuthButtons({
         <button
           type="button"
           disabled={loading}
-          onClick={() => onSocial("google")}
+          onClick={() => void onSocial("google")}
           className="inline-flex h-10 w-full items-center justify-center gap-2.5 rounded-lg border border-[#dadce0] bg-white px-4 text-sm font-medium text-[#1f1f1f] shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-colors hover:bg-[#f8f9fa] active:bg-[#f1f3f4] disabled:cursor-not-allowed disabled:opacity-50"
         >
           <GoogleBrandIcon />
@@ -152,7 +152,7 @@ function SocialAuthButtons({
         <button
           type="button"
           disabled={loading}
-          onClick={() => onSocial("github")}
+          onClick={() => void onSocial("github")}
           className="inline-flex h-10 w-full items-center justify-center gap-2.5 rounded-lg border border-[#24292f] bg-[#24292f] px-4 text-sm font-medium text-white shadow-[0_1px_2px_rgba(0,0,0,0.08)] transition-colors hover:bg-[#1b1f23] active:bg-[#15181c] disabled:cursor-not-allowed disabled:opacity-50"
         >
           <GitHubBrandIcon />
@@ -350,7 +350,7 @@ function EmailPasswordTab({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-3">
+    <form onSubmit={(e) => void handleSubmit(e)} className="space-y-3">
       {mode === "signup" && (
         <Input
           type="text"
@@ -526,7 +526,7 @@ function MagicLinkTab({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-3">
+    <form onSubmit={(e) => void handleSubmit(e)} className="space-y-3">
       <Input
         type="email"
         required

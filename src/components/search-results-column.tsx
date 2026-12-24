@@ -350,7 +350,7 @@ function SearchResultsList({
               isSaved={savedUrlSet.has(recipe.url)}
               isSaving={savingUrls.has(recipe.url)}
               activeIngredients={activeIngredients}
-              onToggleSave={onToggleSave}
+              onToggleSave={(target) => void onToggleSave(target)}
               onToggleIngredient={onToggleIngredient}
             />
           ))}
