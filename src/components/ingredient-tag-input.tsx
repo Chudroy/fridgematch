@@ -8,38 +8,16 @@ import {
 } from "react";
 import { X } from "lucide-react";
 import type { AppMessages } from "@/lib/i18n/messages";
+import {
+  combineDraftAndPaste,
+  hasIngredientDelimiter,
+  MAX_PANTRY_INGREDIENTS,
+  mergeIngredientTokens,
+} from "@/lib/ingredient-match";
 import { useLocale } from "@/components/locale-provider";
 
-export const MAX_INGREDIENTS = 15;
-
-export function mergeIngredientTokens(
-  existing: string[],
-  raw: string
-): string[] {
-  const tokens = raw
-    .split(",")
-    .map((t) => t.trim().toLowerCase().replace(/\s+/g, " "))
-    .filter((t) => t.length > 0 && t.length <= 40);
-
-  if (tokens.length === 0) {
-    return existing;
-  }
-
-  const seen = new Set(existing.map((i) => i.toLowerCase()));
-  const next = [...existing];
-
-  for (const token of tokens) {
-    if (next.length >= MAX_INGREDIENTS) {
-      break;
-    }
-    if (!seen.has(token)) {
-      seen.add(token);
-      next.push(token);
-    }
-  }
-
-  return next;
-}
+export const MAX_INGREDIENTS = MAX_PANTRY_INGREDIENTS;
+export { mergeIngredientTokens };
 
 interface IngredientTagInputProps {
   ingredients: string[];
@@ -76,8 +54,8 @@ export function IngredientTagInput({
 
   const commitDraft = useCallback(
     (raw: string) => {
-      const next = mergeIngredientTokens(ingredients, raw);
-      if (next !== ingredients) {
+      const next = mergeIngredientTokens(ingredients, raw, MAX_INGREDIENTS);
+      if (next.length !== ingredients.length) {
         onChange(next);
       }
       onDraftChange("");
@@ -105,7 +83,7 @@ export function IngredientTagInput({
       handleEnterKey();
       return;
     }
-    if ((e.key === "," || e.key === "Tab") && draft.trim()) {
+    if ((e.key === "," || e.key === ";" || e.key === "Tab") && draft.trim()) {
       e.preventDefault();
       commitDraft(draft);
       return;
@@ -115,12 +93,29 @@ export function IngredientTagInput({
     }
   };
 
+  const handleInputChange = (value: string) => {
+    // Handle mobile keyboard clipboard pastes, voice dictation, and Android
+    // soft-keyboard commas where onKeyDown / onPaste may not fire cleanly.
+    if (hasIngredientDelimiter(value)) {
+      commitDraft(value);
+      return;
+    }
+    onDraftChange(value);
+  };
+
   const handlePaste = (e: ClipboardEvent<HTMLInputElement>) => {
     const pasted = e.clipboardData.getData("text");
-    if (pasted.includes(",")) {
-      e.preventDefault();
-      commitDraft(pasted);
+    if (!hasIngredientDelimiter(pasted)) {
+      return;
     }
+    e.preventDefault();
+    const combined = combineDraftAndPaste(
+      draft,
+      pasted,
+      e.currentTarget.selectionStart,
+      e.currentTarget.selectionEnd
+    );
+    commitDraft(combined);
   };
 
   return (
@@ -156,7 +151,7 @@ export function IngredientTagInput({
         type="text"
         value={draft}
         disabled={disabled || ingredients.length >= MAX_INGREDIENTS}
-        onChange={(e) => onDraftChange(e.target.value)}
+        onChange={(e) => handleInputChange(e.target.value)}
         onKeyDown={handleKeyDown}
         onPaste={handlePaste}
         onBlur={() => {

@@ -1,13 +1,87 @@
 const DISALLOWED_INGREDIENT_CHARS = /[^\p{L}\p{N}\s,'-]/gu;
+const INGREDIENT_DELIMITER_PATTERN = /[,;\r\n•·|]+/;
+const LEADING_BULLET_PATTERN = /^[-*•·]+\s*/;
+const LEADING_NUMBERED_LIST_PATTERN = /^\d{1,2}[.)]\s+/;
+
+export const MAX_PANTRY_INGREDIENTS = 15;
+
+export function hasIngredientDelimiter(raw: string): boolean {
+  return INGREDIENT_DELIMITER_PATTERN.test(raw);
+}
 
 export function sanitizeIngredientToken(raw: string): string {
-  return raw
+  const withoutListMarker = raw
+    .trimStart()
+    .replace(LEADING_BULLET_PATTERN, "")
+    .replace(LEADING_NUMBERED_LIST_PATTERN, "");
+
+  return withoutListMarker
     .replace(DISALLOWED_INGREDIENT_CHARS, " ")
     .trim()
     .toLowerCase()
     .replace(/\s+/g, " ")
     .slice(0, 40)
     .trim();
+}
+
+export function parseIngredientList(raw: string): string[] {
+  return raw
+    .split(INGREDIENT_DELIMITER_PATTERN)
+    .map(sanitizeIngredientToken)
+    .filter((token) => token.length > 0);
+}
+
+export function mergeIngredientTokens(
+  existing: readonly string[],
+  raw: string,
+  maxIngredients = MAX_PANTRY_INGREDIENTS
+): string[] {
+  const tokens = parseIngredientList(raw);
+  if (tokens.length === 0) {
+    return [...existing];
+  }
+
+  const seen = new Set(existing.map((i) => i.trim().toLowerCase()));
+  const next = [...existing];
+  let changed = false;
+
+  for (const token of tokens) {
+    if (next.length >= maxIngredients) {
+      break;
+    }
+    if (!seen.has(token)) {
+      seen.add(token);
+      next.push(token);
+      changed = true;
+    }
+  }
+
+  return changed ? next : [...existing];
+}
+
+export function combineDraftAndPaste(
+  draft: string,
+  pasted: string,
+  selectionStart: number | null,
+  selectionEnd: number | null
+): string {
+  const start = selectionStart ?? draft.length;
+  const end = selectionEnd ?? draft.length;
+  const before = draft.slice(0, start);
+  const after = draft.slice(end);
+
+  const needsLeftComma =
+    before.trim().length > 0 && !/[\s,;]$/.test(before);
+  const needsRightComma =
+    after.trim().length > 0 && !/^[\s,;]/.test(after);
+
+  return [
+    before,
+    needsLeftComma ? "," : "",
+    pasted,
+    needsRightComma ? "," : "",
+    after,
+  ].join("");
 }
 
 function containsWholePhrase(haystack: string, needle: string): boolean {

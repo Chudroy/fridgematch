@@ -1,11 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { getQuickStaplesForFilters } from "@/lib/dietary-staples";
 import {
+  combineDraftAndPaste,
+  hasIngredientDelimiter,
   ingredientsMatch,
   isIngredientInPantry,
+  mergeIngredientTokens,
+  parseIngredientList,
   sanitizeIngredientToken,
   toggleIngredientInPantry,
 } from "@/lib/ingredient-match";
+import { searchRequestSchema } from "@/lib/types";
 
 describe("getQuickStaplesForFilters", () => {
   it("returns default Iberian Spanish and English staples when no filters are active", () => {
@@ -85,5 +90,51 @@ describe("ingredient-match helpers", () => {
 
     const full = Array.from({ length: 15 }, (_, idx) => `ing${idx}`);
     expect(toggleIngredientInPantry(full, "cebolla", 15)).toHaveLength(15);
+  });
+
+  it("parses and merges pasted comma, semicolon, bullet, and newline lists into valid schema tokens", () => {
+    expect(hasIngredientDelimiter("patatas, tomates")).toBe(true);
+    expect(hasIngredientDelimiter("patatas; tomates")).toBe(true);
+    expect(hasIngredientDelimiter("patatas\ntomates")).toBe(true);
+    expect(hasIngredientDelimiter("patatas")).toBe(false);
+
+    const commaWithPeriod = parseIngredientList(
+      "Patatas, tomates, ajo, aceite de oliva."
+    );
+    expect(commaWithPeriod).toEqual([
+      "patatas",
+      "tomates",
+      "ajo",
+      "aceite de oliva",
+    ]);
+    expect(() =>
+      searchRequestSchema.parse({ ingredients: commaWithPeriod, locale: "es" })
+    ).not.toThrow();
+
+    expect(
+      parseIngredientList("- espinacas\n- garbanzos\n• champiñones\n1. calabacín")
+    ).toEqual(["espinacas", "garbanzos", "champiñones", "calabacín"]);
+
+    expect(
+      mergeIngredientTokens(["patatas"], "Patatas., cebolla; ajo,  ")
+    ).toEqual(["patatas", "cebolla", "ajo"]);
+
+    expect(mergeIngredientTokens(["ajo"], ",,,")).toEqual(["ajo"]);
+
+    const capped = mergeIngredientTokens(
+      [],
+      Array.from({ length: 20 }, (_, i) => `item ${i + 1}`).join(", ")
+    );
+    expect(capped).toHaveLength(15);
+
+    expect(combineDraftAndPaste("tomates", "ajo, patatas", 7, 7)).toBe(
+      "tomates,ajo, patatas"
+    );
+    expect(combineDraftAndPaste("aceite ", "de oliva, ajo", 7, 7)).toBe(
+      "aceite de oliva, ajo"
+    );
+    expect(combineDraftAndPaste("tomatespatatas", "ajo, ", 7, 7)).toBe(
+      "tomates,ajo, ,patatas"
+    );
   });
 });
