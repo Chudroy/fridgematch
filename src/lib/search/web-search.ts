@@ -3,16 +3,19 @@ import { logger } from "@/lib/logger";
 import { UpstreamServiceError } from "@/lib/errors";
 import type { Locale } from "@/lib/i18n/locale";
 import { getMessages } from "@/lib/i18n/messages";
-import type { DietaryFilter, SearchProvider } from "@/lib/types";
+import type { DietaryFilter } from "@/lib/types";
 import { extractDomain } from "@/lib/search/normalize";
 import {
   buildSpanishFallbackSnippets,
   MOCK_RECIPE_CATALOG_ES,
 } from "@/lib/search/mock-catalog-es";
-import {
-  enrichSnippetsWithJsonLd,
-  type StructuredRecipeMeta,
-} from "@/lib/search/recipe-jsonld";
+import { enrichSnippetsWithJsonLd } from "@/lib/search/recipe-jsonld";
+import type {
+  WebSearchOutput,
+  WebSearchSnippet,
+} from "@/lib/search/types";
+
+export type { WebSearchOutput, WebSearchSnippet };
 
 const DIET_VEGAN: DietaryFilter = "Vegan";
 const DIET_VEGETARIAN: DietaryFilter = "Vegetarian";
@@ -27,28 +30,6 @@ const COOK_20_MINS = "20 mins";
 const COOK_25_MINS = "25 mins";
 const COOK_30_MINS = "30 mins";
 const SERIOUS_EATS_DOMAIN = "seriouseats.com";
-
-export interface WebSearchSnippet {
-  title: string;
-  url: string;
-  sourceDomain: string;
-  snippet: string;
-  // Verified Schema.org JSON-LD metadata parsed directly from the recipe page
-  structuredMeta?: StructuredRecipeMeta;
-  // Optional structured hints used by mock extractor when OPENAI_API_KEY is unset
-  mockMeta?: {
-    ingredients: string[];
-    dietaryTags: DietaryFilter[];
-    rating: number;
-    reviewCount: number;
-    cookTime: string;
-  };
-}
-
-export interface WebSearchOutput {
-  provider: SearchProvider;
-  results: WebSearchSnippet[];
-}
 
 function buildRecipeQuery(
   ingredients: string[],

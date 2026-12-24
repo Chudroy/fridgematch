@@ -1,5 +1,5 @@
 import type { DietaryFilter } from "@/lib/types";
-import type { WebSearchSnippet } from "@/lib/search/web-search";
+import type { WebSearchSnippet } from "@/lib/search/types";
 
 const DIET_VEGAN: DietaryFilter = "Vegan";
 const DIET_VEGETARIAN: DietaryFilter = "Vegetarian";
