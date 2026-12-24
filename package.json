@@ -28,7 +28,8 @@
     "sonar:up": "docker compose --profile sonar up -d --wait",
     "sonar:down": "docker compose --profile sonar down",
     "sonar:configure": "node scripts/sonar-configure.mjs",
-    "sonar:scan": "docker compose --profile sonar --profile sonar-scan run --rm sonar-scanner"
+    "sonar:scan": "docker compose --profile sonar --profile sonar-scan run --rm sonar-scanner",
+    "audit:mobile": "node scripts/mobile-audit.mjs"
   },
   "dependencies": {
     "@ai-sdk/openai": "^4.0.140",
@@ -62,6 +63,7 @@
     "drizzle-kit": "^0.31.11",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
+    "playwright-core": "^1.66.1",
     "shadcn": "^4.24.1",
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.16",

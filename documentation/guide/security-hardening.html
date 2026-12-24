@@ -21,6 +21,7 @@
         <li><a class="nav-link" href="auth-and-ownership.html"><span class="nav-num">4</span>Better Auth, Sessions &amp; Ownership</a></li>
         <li><a class="nav-link" href="deep-dive.html"><span class="nav-num">5</span>Trade-offs &amp; Verification</a></li>
         <li><a class="nav-link active" href="security-hardening.html"><span class="nav-num">6</span>Security &amp; Hardening</a></li>
+        <li><a class="nav-link" href="mobile-audit-loop.html"><span class="nav-num">7</span>Mobile-First AI Audit Loop</a></li>
       </ul>
 
       <div class="sidebar-footer">
@@ -174,7 +175,7 @@
         <div class="card">
           <h3>AI &amp; Prompt-Injection Defenses</h3>
           <ul>
-            <li><strong>Direct injection blocked at entry:</strong> <code>searchRequestSchema</code> restricts every ingredient to 40 chars matching <code>/^[a-zA-Z0-9\s,'-]+$/</code>.</li>
+            <li><strong>Direct injection blocked at entry:</strong> <code>searchRequestSchema</code> restricts every ingredient to 40 chars matching <code>/^[\p{L}\p{N}\s,'-]+$/u</code>.</li>
             <li><strong>Indirect snippet isolation:</strong> <code>extractAndRankRecipes</code> wraps third-party web snippets in <code>&lt;untrusted_web_snippets&gt;</code> tags with explicit system instructions to ignore directives inside scraped text.</li>
             <li><strong>Post-extraction allowlist &amp; clamping:</strong> Every returned <code>recipe.url</code> must match an input <code>http(s)</code> snippet URL verbatim, and all extracted strings, ratings (<code>0–5</code>), and arrays are clamped before reaching Postgres or the UI.</li>
           </ul>
@@ -213,7 +214,7 @@
 
       <div class="page-nav">
         <a href="deep-dive.html">← Trade-offs &amp; Verification</a>
-        <a href="index.html">Back to Overview ↑</a>
+        <a href="mobile-audit-loop.html">Next: Mobile-First AI Audit Loop →</a>
       </div>
     </main>
   </div>

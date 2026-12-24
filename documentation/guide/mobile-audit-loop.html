@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FridgeMatch Guide — Mobile-First AI Audit Loop</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-title">FridgeMatch Guide</div>
+        <div class="brand-sub">Architecture &amp; codebase reference</div>
+      </div>
+
+      <ul class="nav-list">
+        <li><a class="nav-link" href="index.html"><span class="nav-num">1</span>Overview &amp; PostgreSQL</a></li>
+        <li><a class="nav-link" href="search-flow.html"><span class="nav-num">2</span>Trace: POST /api/search</a></li>
+        <li><a class="nav-link" href="stripe-billing.html"><span class="nav-num">3</span>Trace: Stripe &amp; Webhooks</a></li>
+        <li><a class="nav-link" href="auth-and-ownership.html"><span class="nav-num">4</span>Better Auth, Sessions &amp; Ownership</a></li>
+        <li><a class="nav-link" href="deep-dive.html"><span class="nav-num">5</span>Trade-offs &amp; Verification</a></li>
+        <li><a class="nav-link" href="security-hardening.html"><span class="nav-num">6</span>Security &amp; Hardening</a></li>
+        <li><a class="nav-link active" href="mobile-audit-loop.html"><span class="nav-num">7</span>Mobile-First AI Audit Loop</a></li>
+      </ul>
+
+      <div class="sidebar-footer">
+        <div>Offline reference · Grounded in repo source</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="page-eyebrow">Section 07 · Frontend Verification</div>
+      <h1>Repeatable Mobile-First AI Audit Loop</h1>
+      <p class="lead">
+        Editing Tailwind classes by reading JSX alone routinely misses real mobile bugs—collapsed Flexbox buttons, CSS Grid overflow, Base UI specificity overrides, iOS auto-zoom inputs, and wrapped Spanish badges. FridgeMatch pairs a committed headless Playwright runner (<code>scripts/mobile-audit.mjs</code>) with multimodal screenshot inspection so humans and AI agents can audit, fix, and re-verify mobile layouts at <strong>$0 API cost</strong>.
+      </p>
+
+      <div class="diagram-box" aria-label="6-stage closed mobile-first AI audit loop">
+        <svg viewBox="0 0 880 280" width="880" height="280" xmlns="http://www.w3.org/2000/svg" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">
+          <defs>
+            <marker id="ma-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#60a5fa" />
+            </marker>
+            <marker id="ma-loop" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24" />
+            </marker>
+            <marker id="ma-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399" />
+            </marker>
+          </defs>
+
+          <!-- Top loop backdrop -->
+          <rect x="16" y="16" width="848" height="178" rx="10" fill="#13161d" stroke="#384152" stroke-dasharray="5 4" />
+          <text x="440" y="36" fill="#98a2b8" font-size="10.5" font-weight="700" text-anchor="middle">REPEATABLE CLOSED AUDIT LOOP (pnpm audit:mobile)</text>
+
+          <!-- Stage 1 -->
+          <rect x="34" y="60" width="122" height="76" rx="8" fill="#171b24" stroke="#60a5fa" stroke-width="1.5" />
+          <text x="95" y="83" fill="#60a5fa" font-size="9.5" font-weight="700" text-anchor="middle">1. APP + MOCK</text>
+          <text x="95" y="102" fill="#e6ebf5" font-size="10.5" font-weight="700" text-anchor="middle">localhost:3000</text>
+          <text x="95" y="119" fill="#98a2b8" font-size="9" text-anchor="middle">page.route /api/search</text>
+
+          <!-- Stage 2 -->
+          <rect x="174" y="60" width="122" height="76" rx="8" fill="#171b24" stroke="#a78bfa" stroke-width="1.5" />
+          <text x="235" y="83" fill="#a78bfa" font-size="9.5" font-weight="700" text-anchor="middle">2. PLAYWRIGHT</text>
+          <text x="235" y="102" fill="#e6ebf5" font-size="10.5" font-weight="700" text-anchor="middle">360×800 / 390×844</text>
+          <text x="235" y="119" fill="#98a2b8" font-size="9" text-anchor="middle">5 states · es-ES + en</text>
+
+          <!-- Stage 3 -->
+          <rect x="314" y="60" width="122" height="76" rx="8" fill="#171b24" stroke="#34d399" stroke-width="1.5" />
+          <text x="375" y="83" fill="#34d399" font-size="9.5" font-weight="700" text-anchor="middle">3. DOM METRICS</text>
+          <text x="375" y="102" fill="#e6ebf5" font-size="10.5" font-weight="700" text-anchor="middle">Hard Assertions</text>
+          <text x="375" y="119" fill="#98a2b8" font-size="9" text-anchor="middle">overflow · trunc · ≥44px</text>
+
+          <!-- Stage 4 -->
+          <rect x="454" y="60" width="122" height="76" rx="8" fill="#171b24" stroke="#fbbf24" stroke-width="1.5" />
+          <text x="515" y="83" fill="#fbbf24" font-size="9.5" font-weight="700" text-anchor="middle">4. ARTIFACTS</text>
+          <text x="515" y="102" fill="#e6ebf5" font-size="10.5" font-weight="700" text-anchor="middle">10 Full-Page PNGs</text>
+          <text x="515" y="119" fill="#98a2b8" font-size="9" text-anchor="middle">+ report.json</text>
+
+          <!-- Stage 5 -->
+          <rect x="594" y="60" width="122" height="76" rx="8" fill="#171b24" stroke="#fb7185" stroke-width="1.5" />
+          <text x="655" y="83" fill="#fb7185" font-size="9.5" font-weight="700" text-anchor="middle">5. VISUAL CHECK</text>
+          <text x="655" y="102" fill="#e6ebf5" font-size="10.5" font-weight="700" text-anchor="middle">AI Reads PNGs</text>
+          <text x="655" y="119" fill="#98a2b8" font-size="9" text-anchor="middle">spacing · wrap · hover</text>
+
+          <!-- Stage 6 -->
+          <rect x="734" y="60" width="112" height="76" rx="8" fill="#171b24" stroke="#60a5fa" stroke-width="1.5" />
+          <text x="790" y="83" fill="#60a5fa" font-size="9.5" font-weight="700" text-anchor="middle">6. FIX CSS</text>
+          <text x="790" y="102" fill="#e6ebf5" font-size="10.5" font-weight="700" text-anchor="middle">Tailwind Edits</text>
+          <text x="790" y="119" fill="#98a2b8" font-size="9" text-anchor="middle">smallest safe diff</text>
+
+          <!-- Forward arrows -->
+          <line x1="156" y1="98" x2="174" y2="98" stroke="#60a5fa" stroke-width="1.5" marker-end="url(#ma-arrow)" />
+          <line x1="296" y1="98" x2="314" y2="98" stroke="#60a5fa" stroke-width="1.5" marker-end="url(#ma-arrow)" />
+          <line x1="436" y1="98" x2="454" y2="98" stroke="#60a5fa" stroke-width="1.5" marker-end="url(#ma-arrow)" />
+          <line x1="576" y1="98" x2="594" y2="98" stroke="#60a5fa" stroke-width="1.5" marker-end="url(#ma-arrow)" />
+          <line x1="716" y1="98" x2="734" y2="98" stroke="#60a5fa" stroke-width="1.5" marker-end="url(#ma-arrow)" />
+
+          <!-- Re-audit feedback arrow -->
+          <path d="M 790 136 L 790 168 L 235 168 L 235 138" fill="none" stroke="#fbbf24" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#ma-loop)" />
+          <text x="515" y="162" fill="#fbbf24" font-size="9.5" text-anchor="middle">If any DOM failure or visual issue → fix &amp; re-run from Stage 2</text>
+
+          <!-- Exit gate -->
+          <path d="M 655 136 L 655 216" fill="none" stroke="#34d399" stroke-width="1.5" marker-end="url(#ma-ok)" />
+          <rect x="210" y="218" width="490" height="44" rx="8" fill="#171b24" stroke="#34d399" stroke-width="1.6" />
+          <text x="455" y="237" fill="#34d399" font-size="10.5" font-weight="700" text-anchor="middle">PASS → FULL REPO QUALITY GATES</text>
+          <text x="455" y="253" fill="#e6ebf5" font-size="9.5" text-anchor="middle">pnpm lint · pnpm typecheck · pnpm deps:check · pnpm test:coverage · pnpm build · SonarQube</text>
+        </svg>
+      </div>
+
+      <h2>1. Why Static Code Review Fails on Mobile UI</h2>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>What Reading JSX Misses</h3>
+          <ul>
+            <li><strong>Flexbox axis collapse:</strong> Putting <code>flex-1</code> on buttons inside a mobile <code>flex-col</code> sets <code>flex-basis: 0%</code>, silently crushing an <code>h-10</code> button down to <code>19–21px</code>.</li>
+            <li><strong>CSS Grid <code>min-width: auto</code>:</strong> A single non-wrapping row inside a centered dialog forces <code>DialogContent</code> past <code>360px</code> even when outer width says <code>max-w-[calc(100%-2rem)]</code>.</li>
+            <li><strong>Library specificity wars:</strong> Base UI's <code>group-data-horizontal/tabs:h-8</code> overrides a plain Tailwind <code>h-11</code> class until you inspect computed box heights.</li>
+            <li><strong>Invisible regressions:</strong> Widening a header button from <code>w-8</code> to <code>w-9</code> looks harmless in a diff, yet pushes a <code>360px</code> header to <code>364px</code>.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>What the Closed Loop Guarantees</h3>
+          <ul>
+            <li><strong>Real computed geometry:</strong> Chromium measures <code>scrollWidth</code>, <code>getBoundingClientRect()</code>, <code>fontSize</code>, and inner dialog scroll height on actual rendered pixels.</li>
+            <li><strong>Worst-case copy length:</strong> Context headers force <code>Accept-Language: es-ES</code> first because Iberian Spanish strings run longer than English equivalents (<em>"83% coincidencia · falta 1"</em>).</li>
+            <li><strong>Visual judgment:</strong> DOM numbers cannot spot awkward two-line badge wraps or sticky <code>:hover</code> flashes—opening the saved PNGs catches both immediately.</li>
+            <li><strong>Zero API spend:</strong> Intercepting <code>**/api/search</code> lets an agent iterate 5–10 times in seconds without touching Postgres or burning Tavily/OpenAI credits.</li>
+          </ul>
+        </div>
+      </div>
+
+      <h2><span>2. The Committed Audit Runner (<code>scripts/mobile-audit.mjs</code>)</span></h2>
+
+      <p>
+        The script lives directly in the repo so every future session runs the exact same checks instead of recreating throwaway browser scripts. It depends on <code>playwright-core</code> (a lightweight devDependency that does <em>not</em> force browser downloads during Vercel or CI installs) and discovers an existing local Chromium binary automatically.
+      </p>
+
+      <div class="code-block">
+        <div class="code-header"><span>Run the audit against a running dev server</span><button class="copy-btn" type="button">Copy</button></div>
+<pre><span class="cm"># 1. Start the app locally (in another terminal)</span>
+pnpm dev
+
+<span class="cm"># 2. Run the mobile audit (default: http://localhost:3000 → /tmp/mobile-audit)</span>
+pnpm audit:mobile
+
+<span class="cm"># Optional flags</span>
+pnpm audit:mobile --url=http://localhost:3000 --out=/tmp/mobile-audit
+pnpm audit:mobile --fail-on-compact   <span class="cm"># also fail on advisory &lt;44px compact chips/toggles</span></pre>
+      </div>
+
+      <p>
+        Every viewport (<code>360×800</code> and <code>390×844</code>, <code>isMobile: true</code>, <code>hasTouch: true</code>, <code>deviceScaleFactor: 2</code>) steps through 5 deterministic states:
+      </p>
+
+      <ol>
+        <li><code>01-intro-modal-es</code> — First-time visitor onboarding modal in Iberian Spanish after clearing <code>localStorage</code>.</li>
+        <li><code>02-home-pantry-es</code> — Pantry screen after entering a comma-separated list (<code>tomates, ajo, aceite de oliva, patatas</code>).</li>
+        <li><code>03-auth-modal-es</code> — Sign-in dialog with Google/GitHub buttons and Email / Magic Link tabs.</li>
+        <li><code>04-results-and-sticky-es</code> — Mocked search results plus tapping the missing <code>comino</code> chip to trigger the sticky update bar.</li>
+        <li><code>05-intro-modal-en</code> — Switching locale to English via the header <code>EN</code> toggle and replaying the intro modal from <code>?</code>.</li>
+      </ol>
+
+      <div class="code-block">
+        <div class="code-header"><span>scripts/mobile-audit.mjs — Core DOM Assertions (excerpt)</span><button class="copy-btn" type="button">Copy</button></div>
+<pre><span class="cm">// Exclude visually-hidden sr-only nodes (e.g. Base UI dialog close "Close" span)</span>
+<span class="kw">const</span> isSrOnly =
+  el.classList.<span class="fn">contains</span>(<span class="str">"sr-only"</span>) || (rect.width &lt;= <span class="num">1</span> &amp;&amp; rect.height &lt;= <span class="num">1</span>);
+<span class="kw">const</span> isLeafText =
+  el.children.length === <span class="num">0</span> &amp;&amp; (el.textContent || <span class="str">""</span>).<span class="fn">trim</span>().length &gt; <span class="num">0</span>;
+<span class="kw">const</span> clipsText =
+  cs.overflowX === <span class="str">"hidden"</span> || cs.overflowX === <span class="str">"clip"</span> || cs.textOverflow === <span class="str">"ellipsis"</span>;
+
+<span class="kw">if</span> (!isSrOnly &amp;&amp; isLeafText &amp;&amp; clipsText &amp;&amp; el.scrollWidth &gt; el.clientWidth + <span class="num">2</span>) {
+  truncated.<span class="fn">push</span>({ el: <span class="fn">describe</span>(el), scrollW: el.scrollWidth, clientW: el.clientWidth });
+}
+
+<span class="cm">// Flag inputs &lt; 16px (triggers automatic zoom on iOS Safari focus)</span>
+<span class="kw">const</span> fontSize = Number.<span class="fn">parseFloat</span>(<span class="fn">getComputedStyle</span>(el).fontSize);
+<span class="kw">if</span> (fontSize &lt; minMobileInputFont) smallInputs.<span class="fn">push</span>({ el: <span class="fn">describe</span>(el), fontSize });</pre>
+      </div>
+
+      <div class="callout ok">
+        <div class="callout-title">First-time Browser Setup</div>
+        If Chromium isn't cached yet on a machine, install it once with <code>pnpm exec playwright-core install chromium</code> or set <code>PLAYWRIGHT_EXECUTABLE_PATH</code> to an existing Chrome/Chromium binary.
+      </div>
+
+      <h2><span>3. Real Bugs Caught Across 3 Iterations (Commit <code>f1934b3</code>)</span></h2>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Component / View</th>
+              <th>Audit Signal</th>
+              <th>Root Cause</th>
+              <th>Applied Fix</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>IntroModal</code> CTAs</td>
+              <td><span class="badge rose">DOM</span> <code>324×19px</code> &amp; <code>324×21px</code> buttons</td>
+              <td><code>flex-1</code> inside mobile <code>flex-col</code> collapsed <code>h-10</code></td>
+              <td><code>w-full min-h-11 py-2.5 sm:flex-1</code> with <code>gap-3</code> (now <code>44px</code>)</td>
+            </tr>
+            <tr>
+              <td><code>IntroModal</code> container</td>
+              <td><span class="badge rose">DOM</span> <code>right: 365 &gt; 360</code> overflow</td>
+              <td>CSS Grid item <code>min-width: auto</code> + non-wrapping preview pills</td>
+              <td><code>max-h-[calc(100dvh-2rem)] overflow-y-auto overflow-x-hidden</code>, <code>min-w-0</code>, <code>flex-wrap</code></td>
+            </tr>
+            <tr>
+              <td>Mobile header (iter #2)</td>
+              <td><span class="badge amber">Regression</span> <code>scrollW = 364 / 360</code></td>
+              <td>Widening <code>?</code> button to <code>w-9</code> overflowed single-row header by 4px</td>
+              <td>Tightened mobile padding/gaps (<code>px-3 gap-1.5</code>, <code>h-8 w-8</code>) → <code>360/360</code></td>
+            </tr>
+            <tr>
+              <td><code>AuthModal</code> tabs</td>
+              <td><span class="badge rose">DOM</span> Triggers stuck at <code>24px</code></td>
+              <td>Base UI default <code>group-data-horizontal/tabs:h-8</code> beat plain <code>h-11</code></td>
+              <td>Overrode with <code>group-data-horizontal/tabs:h-11</code> (<code>36px</code> triggers)</td>
+            </tr>
+            <tr>
+              <td><code>RecipeCard</code> badge</td>
+              <td><span class="badge violet">Visual</span> <em>"faltan / 4"</em> wrapped awkwardly</td>
+              <td><code>Save</code> button shared horizontal row with badge and narrow title</td>
+              <td>Dedicated top row for badge + <code>Save</code>; full-width title underneath</td>
+            </tr>
+            <tr>
+              <td>Missing ingredient chip</td>
+              <td><span class="badge violet">Visual</span> Tapped <code>✓ comino</code> flashed red</td>
+              <td>Unconditional <code>hover:bg-terracotta-soft</code> stuck on touch screens</td>
+              <td>Switched active chip hover to <code>hover:opacity-80</code> in matcha green</td>
+            </tr>
+            <tr>
+              <td>Pantry pills &amp; input</td>
+              <td><span class="badge blue">DOM + Visual</span> <code>12×12px</code> × button, clipped placeholder</td>
+              <td>Tiny inner icon hit target, <code>14px</code> mobile font (iOS zoom), long Spanish copy</td>
+              <td>Full-pill <code>min-h-9</code> button, <code>text-base sm:text-sm</code>, shorter <em>"Ej: tomates, ajo, pollo…"</em></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>4. Pragmatic Touch-Target Policy at 360px</h2>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>Hard Floors (Fail Exit Code 1)</h3>
+          <ul>
+            <li><strong>Zero horizontal overflow:</strong> <code>scrollWidth === viewportW</code> and zero unclipped elements past <code>viewportW + 1</code> or <code>-1</code>.</li>
+            <li><strong>Zero visible text truncation:</strong> Excluding <code>sr-only</code> accessibility spans.</li>
+            <li><strong>Primary CTAs &amp; modal close ≥ 44px:</strong> Search/Update submit, dialog CTAs, Google/GitHub buttons, and <code>data-slot="dialog-close"</code>.</li>
+            <li><strong>Inputs ≥ 16px on mobile:</strong> Prevents iOS Safari from auto-zooming on focus.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Compact Controls (Advisory Only)</h3>
+          <ul>
+            <li><strong>Inline ingredient chips (36–40px):</strong> Dense tag lists stay scannable without doubling page height on small phones.</li>
+            <li><strong>Header utilities (30–32px):</strong> Keeping <code>EN|ES</code>, <code>?</code>, and Sign in on one balanced row at <code>360px</code> avoids wrapping or pushing content below the fold.</li>
+            <li><strong>Optional strict mode:</strong> Pass <code>--fail-on-compact</code> when auditing a brand-new standalone screen with generous room.</li>
+          </ul>
+        </div>
+      </div>
+
+      <h2>5. Reusable AI Agent Prompt &amp; Exit Criteria</h2>
+
+      <p>
+        Paste this prompt whenever you add a new page, modal, or translation string to trigger the full repeatable audit cycle:
+      </p>
+
+      <div class="code-block">
+        <div class="code-header"><span>Copy-paste prompt for mobile-first UI audits</span><button class="copy-btn" type="button">Copy</button></div>
+<pre>Run `pnpm audit:mobile` against http://localhost:3000 (start `pnpm dev` first if needed).
+Read `/tmp/mobile-audit/report.json` and visually inspect every PNG saved under
+`/tmp/mobile-audit/360x800/` and `/tmp/mobile-audit/390x844/`.
+
+Fix any horizontal overflow, clipped/truncated text, awkwardly wrapped badges,
+&lt;16px mobile inputs, &lt;44px primary CTAs/modal close buttons, or sticky :hover glitches
+with the smallest safe Tailwind/CSS change.
+
+Re-run `pnpm audit:mobile` after every edit until all 10 states report PASS, then re-inspect
+the updated PNGs visually. Finish by running:
+`pnpm lint &amp;&amp; pnpm typecheck &amp;&amp; pnpm deps:check &amp;&amp; pnpm test:coverage &amp;&amp; pnpm build`</pre>
+      </div>
+
+      <div class="callout warn">
+        <div class="callout-title">When to Extend the Script</div>
+        Add a new numbered state inside <code>runViewportAudit()</code> whenever FridgeMatch introduces a new primary flow (for example, the signed-in <code>Saved recipes</code> view or the Stripe <code>UpgradeModal</code>) so the audit loop keeps covering every screen users tap on mobile.
+      </div>
+
+      <div class="page-nav">
+        <a href="security-hardening.html">← Security &amp; Hardening</a>
+        <a href="index.html">Back to Overview ↑</a>
+      </div>
+    </main>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
