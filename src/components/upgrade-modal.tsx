@@ -223,12 +223,16 @@ export function UpgradeModal({
     >
       <DialogContent className="rounded-2xl border border-border bg-card p-5 sm:max-w-md sm:p-6">
         <DialogHeader className="min-w-0 pr-8">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-full bg-matcha-soft px-2.5 py-0.5 text-xs font-medium text-matcha">
               {upgradeMsg.badge}
             </span>
             {isTestOrMock && (
-              <span className="rounded-full border border-border px-2.5 py-0.5 font-mono text-[11px] text-muted-foreground">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-ochre/35 bg-ochre-soft px-2.5 py-0.5 font-mono text-[11px] font-semibold text-ochre">
+                <span
+                  aria-hidden="true"
+                  className="h-1.5 w-1.5 shrink-0 rounded-full bg-ochre"
+                />
                 {stripeMode === "stripe"
                   ? upgradeMsg.modeTest
                   : upgradeMsg.modeLocalMock}
