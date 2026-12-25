@@ -1,11 +1,12 @@
 import crypto from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { env } from "@/env";
 import { getLatestMockMagicLink } from "@/lib/auth";
 import {
   GET as getAuthHandler,
   POST as postAuthHandler,
 } from "@/app/api/auth/[...all]/route";
+import { GET as getMockMagicLink } from "@/app/api/auth/mock-magic-link/route";
+import { extractCookieHeader, withEnvOverrides } from "./test-helpers";
 
 const originalFetch = globalThis.fetch;
 
@@ -23,8 +24,8 @@ describe("Auth catch-all route and email delivery", () => {
     expect(await res.json()).toBeNull();
   });
 
-  it("POST /api/auth/sign-in/magic-link stores mock preview link and expires it after 10 minutes", async () => {
-    const email = `magic-${crypto.randomUUID().slice(0, 8)}@example.com`;
+  it("POST /api/auth/sign-in/magic-link stores mock preview link (case-insensitive), verifies into a session, and expires after 10 minutes", async () => {
+    const email = `Magic-${crypto.randomUUID().slice(0, 8)}@Example.com`;
     const baseNow = Date.now();
     vi.spyOn(Date, "now").mockReturnValue(baseNow);
 
@@ -40,99 +41,180 @@ describe("Auth catch-all route and email delivery", () => {
     );
     expect(res.status).toBe(200);
 
-    const storedUrl = getLatestMockMagicLink(email);
+    const storedUrl = getLatestMockMagicLink(email.toLowerCase());
     expect(storedUrl).toContain("/api/auth/magic-link/verify");
+
+    const previewRes = await getMockMagicLink(
+      new Request(
+        `http://localhost:3000/api/auth/mock-magic-link?email=${encodeURIComponent(email.toUpperCase())}`
+      )
+    );
+    expect(previewRes.status).toBe(200);
+    expect(await previewRes.json()).toEqual({ url: storedUrl });
+
+    // Following the magic-link verification URL sets an authenticated session cookie
+    const verifyRes = await getAuthHandler(new Request(String(storedUrl)));
+    expect(verifyRes.status).toBeGreaterThanOrEqual(300);
+    expect(verifyRes.status).toBeLessThan(400);
+    const cookieHeader = extractCookieHeader(verifyRes);
+    expect(cookieHeader).toBeTruthy();
+
+    const sessionRes = await getAuthHandler(
+      new Request("http://localhost:3000/api/auth/get-session", {
+        headers: { cookie: cookieHeader },
+      })
+    );
+    expect(sessionRes.status).toBe(200);
+    const sessionBody = (await sessionRes.json()) as {
+      user: { email: string };
+    } | null;
+    expect(sessionBody?.user.email).toBe(email.toLowerCase());
 
     // Advance clock past 10-minute preview TTL -> link purged and returns null
     vi.spyOn(Date, "now").mockReturnValue(baseNow + 10 * 60 * 1000 + 1);
     expect(getLatestMockMagicLink(email)).toBeNull();
   });
 
-  it("sends localized magic-link emails via Resend and fails cleanly on Resend errors", async () => {
-    const originalResendKey = env.RESEND_API_KEY;
-    const originalMockMode = env.MOCK_MODE;
-    (env as { RESEND_API_KEY?: string }).RESEND_API_KEY = "re_test_key";
-    (env as { MOCK_MODE: boolean }).MOCK_MODE = false;
+  it("sends localized verification emails via Resend and stores preview links in mock mode on sign-up", async () => {
+    const mockEmail = `verify-mock-${crypto.randomUUID().slice(0, 8)}@example.com`;
+    const mockSignUpRes = await postAuthHandler(
+      new Request("http://localhost:3000/api/auth/sign-up/email", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          origin: "http://localhost:3000",
+        },
+        body: JSON.stringify({
+          email: mockEmail,
+          password: "TestPassword123!",
+          name: "Mock Verify",
+        }),
+      })
+    );
+    expect(mockSignUpRes.status).toBe(200);
+    expect(getLatestMockMagicLink(mockEmail)).toContain(
+      "/api/auth/verify-email"
+    );
 
+    const resendEmail = `verify-es-${crypto.randomUUID().slice(0, 8)}@example.com`;
+    await withEnvOverrides(
+      { RESEND_API_KEY: "re_test_key", MOCK_MODE: false },
+      async () => {
+        const fetchMock = vi.fn().mockResolvedValueOnce(
+          new Response(JSON.stringify({ id: "email_verify_1" }), {
+            status: 200,
+          })
+        );
+        globalThis.fetch = fetchMock;
+
+        const signUpRes = await postAuthHandler(
+          new Request("http://localhost:3000/api/auth/sign-up/email", {
+            method: "POST",
+            headers: {
+              "content-type": "application/json",
+              "accept-language": "es-ES,es;q=0.9",
+              origin: "http://localhost:3000",
+            },
+            body: JSON.stringify({
+              email: resendEmail,
+              password: "TestPassword123!",
+              name: "Resend Verify",
+            }),
+          })
+        );
+        expect(signUpRes.status).toBe(200);
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+        const [calledUrl, calledInit] = fetchMock.mock.calls[0] ?? [];
+        expect(calledUrl).toBe("https://api.resend.com/emails");
+        const sentBody = JSON.parse(String(calledInit?.body)) as {
+          subject: string;
+          text: string;
+          to: string[];
+        };
+        expect(sentBody.to).toEqual([resendEmail]);
+        expect(sentBody.subject).toContain("Verifica");
+        expect(sentBody.text).toContain("/api/auth/verify-email");
+      }
+    );
+  });
+
+  it("sends localized magic-link emails via Resend and fails cleanly on Resend errors", async () => {
     const emailOk = `resend-ok-${crypto.randomUUID().slice(0, 8)}@example.com`;
     const emailFail = `resend-fail-${crypto.randomUUID().slice(0, 8)}@example.com`;
 
-    try {
-      const fetchMock = vi
-        .fn()
-        .mockResolvedValueOnce(
-          new Response(JSON.stringify({ id: "email_1" }), { status: 200 })
+    await withEnvOverrides(
+      { RESEND_API_KEY: "re_test_key", MOCK_MODE: false },
+      async () => {
+        const fetchMock = vi
+          .fn()
+          .mockResolvedValueOnce(
+            new Response(JSON.stringify({ id: "email_1" }), { status: 200 })
+          );
+        globalThis.fetch = fetchMock;
+
+        const okRes = await postAuthHandler(
+          new Request("http://localhost:3000/api/auth/sign-in/magic-link", {
+            method: "POST",
+            headers: {
+              "content-type": "application/json",
+              "accept-language": "es-ES,es;q=0.9",
+              origin: "http://localhost:3000",
+            },
+            body: JSON.stringify({ email: emailOk, callbackURL: "/" }),
+          })
         );
-      globalThis.fetch = fetchMock;
+        expect(okRes.status).toBe(200);
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+        const [calledUrl, calledInit] = fetchMock.mock.calls[0] ?? [];
+        expect(calledUrl).toBe("https://api.resend.com/emails");
+        const reqHeaders = calledInit?.headers as Record<string, string>;
+        expect(reqHeaders.Authorization).toBe("Bearer re_test_key");
+        const sentBody = JSON.parse(String(calledInit?.body)) as {
+          subject: string;
+          to: string[];
+        };
+        expect(sentBody.to).toEqual([emailOk]);
+        expect(sentBody.subject).toContain("Inicia sesión");
 
-      const okRes = await postAuthHandler(
-        new Request("http://localhost:3000/api/auth/sign-in/magic-link", {
-          method: "POST",
-          headers: {
-            "content-type": "application/json",
-            "accept-language": "es-ES,es;q=0.9",
-            origin: "http://localhost:3000",
-          },
-          body: JSON.stringify({ email: emailOk, callbackURL: "/" }),
-        })
-      );
-      expect(okRes.status).toBe(200);
-      expect(fetchMock).toHaveBeenCalledTimes(1);
-      const [calledUrl, calledInit] = fetchMock.mock.calls[0] ?? [];
-      expect(calledUrl).toBe("https://api.resend.com/emails");
-      const reqHeaders = calledInit?.headers as Record<string, string>;
-      expect(reqHeaders.Authorization).toBe("Bearer re_test_key");
-      const sentBody = JSON.parse(String(calledInit?.body)) as {
-        subject: string;
-        to: string[];
-      };
-      expect(sentBody.to).toEqual([emailOk]);
-      expect(sentBody.subject).toContain("Inicia sesión");
+        globalThis.fetch = vi
+          .fn()
+          .mockResolvedValueOnce(
+            new Response("Resend outage", { status: 500 })
+          );
 
-      globalThis.fetch = vi
-        .fn()
-        .mockResolvedValueOnce(new Response("Resend outage", { status: 500 }));
-
-      const failRes = await postAuthHandler(
-        new Request("http://localhost:3000/api/auth/sign-in/magic-link", {
-          method: "POST",
-          headers: {
-            "content-type": "application/json",
-            origin: "http://localhost:3000",
-          },
-          body: JSON.stringify({ email: emailFail, callbackURL: "/" }),
-        })
-      );
-      expect(failRes.status).toBeGreaterThanOrEqual(500);
-    } finally {
-      (env as { RESEND_API_KEY?: string }).RESEND_API_KEY = originalResendKey;
-      (env as { MOCK_MODE: boolean }).MOCK_MODE = originalMockMode;
-    }
+        const failRes = await postAuthHandler(
+          new Request("http://localhost:3000/api/auth/sign-in/magic-link", {
+            method: "POST",
+            headers: {
+              "content-type": "application/json",
+              origin: "http://localhost:3000",
+            },
+            body: JSON.stringify({ email: emailFail, callbackURL: "/" }),
+          })
+        );
+        expect(failRes.status).toBeGreaterThanOrEqual(500);
+      }
+    );
   });
 
   it("fails closed when neither RESEND_API_KEY nor MOCK_MODE is enabled", async () => {
-    const originalResendKey = env.RESEND_API_KEY;
-    const originalMockMode = env.MOCK_MODE;
-    (env as { RESEND_API_KEY?: string }).RESEND_API_KEY = undefined;
-    (env as { MOCK_MODE: boolean }).MOCK_MODE = false;
-
     const email = `no-email-${crypto.randomUUID().slice(0, 8)}@example.com`;
-    try {
-      const res = await postAuthHandler(
-        new Request("http://localhost:3000/api/auth/sign-in/magic-link", {
-          method: "POST",
-          headers: {
-            "content-type": "application/json",
-            origin: "http://localhost:3000",
-          },
-          body: JSON.stringify({ email, callbackURL: "/" }),
-        })
-      );
-      expect(res.status).toBeGreaterThanOrEqual(500);
-      expect(getLatestMockMagicLink(email)).toBeNull();
-    } finally {
-      (env as { RESEND_API_KEY?: string }).RESEND_API_KEY = originalResendKey;
-      (env as { MOCK_MODE: boolean }).MOCK_MODE = originalMockMode;
-    }
+    await withEnvOverrides(
+      { RESEND_API_KEY: undefined, MOCK_MODE: false },
+      async () => {
+        const res = await postAuthHandler(
+          new Request("http://localhost:3000/api/auth/sign-in/magic-link", {
+            method: "POST",
+            headers: {
+              "content-type": "application/json",
+              origin: "http://localhost:3000",
+            },
+            body: JSON.stringify({ email, callbackURL: "/" }),
+          })
+        );
+        expect(res.status).toBeGreaterThanOrEqual(500);
+        expect(getLatestMockMagicLink(email)).toBeNull();
+      }
+    );
   });
 });

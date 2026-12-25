@@ -1,5 +1,4 @@
-import { describe, expect, it, vi, afterEach } from "vitest";
-import type { RecipeResult } from "@/lib/types";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { WebSearchSnippet } from "@/lib/search/web-search";
 import { UpstreamServiceError } from "@/lib/errors";
 
@@ -11,78 +10,12 @@ vi.mock("ai", () => ({
 }));
 
 import { generateText } from "ai";
-import { serviceModes } from "@/env";
-import {
-  extractAndRankRecipes,
-  rankRecipes,
-} from "@/lib/search/extract-recipes";
+import { extractAndRankRecipes } from "@/lib/search/extract-recipes";
+import { searchWebRecipes } from "@/lib/search/web-search";
+import { withServiceModes } from "@/app/api/__tests__/test-helpers";
 
 afterEach(() => {
   vi.clearAllMocks();
-});
-
-describe("rankRecipes", () => {
-  it("sorts by fewest missing, then highest match ratio, then highest rating without mutating input", () => {
-    const input: RecipeResult[] = [
-      {
-        title: "Zero Missing Low Ratio",
-        url: "https://example.com/b",
-        sourceDomain: "example.com",
-        rating: 4.2,
-        cookTime: "15 mins",
-        matchedIngredients: ["eggs"],
-        missingIngredients: [],
-      },
-      {
-        title: "One Missing Low Ratio",
-        url: "https://example.com/c",
-        sourceDomain: "example.com",
-        rating: 5.0,
-        cookTime: "20 mins",
-        matchedIngredients: ["eggs"],
-        missingIngredients: ["butter"],
-      },
-      {
-        title: "One Missing High Ratio",
-        url: "https://example.com/d",
-        sourceDomain: "example.com",
-        rating: 4.0,
-        cookTime: "20 mins",
-        matchedIngredients: ["eggs", "spinach", "cheese"],
-        missingIngredients: ["butter"],
-      },
-      {
-        title: "Zero Missing Higher Rating",
-        url: "https://example.com/a",
-        sourceDomain: "example.com",
-        rating: 4.9,
-        cookTime: "10 mins",
-        matchedIngredients: ["eggs"],
-        missingIngredients: [],
-      },
-      {
-        title: "Zero Missing Null Rating",
-        url: "https://example.com/e",
-        sourceDomain: "example.com",
-        rating: null,
-        cookTime: null,
-        matchedIngredients: ["eggs"],
-        missingIngredients: [],
-      },
-    ];
-
-    const originalOrder = input.map((r) => r.title);
-    const ranked = rankRecipes(input);
-
-    expect(input.map((r) => r.title)).toEqual(originalOrder);
-    expect(ranked.map((r) => r.title)).toEqual([
-      "Zero Missing Higher Rating",
-      "Zero Missing Low Ratio",
-      "Zero Missing Null Rating",
-      "One Missing High Ratio",
-      "One Missing Low Ratio",
-    ]);
-  });
 });
 
 describe("extractAndRankRecipes", () => {
@@ -134,12 +67,22 @@ describe("extractAndRankRecipes", () => {
     expect(output.recipes[1]?.matchedIngredients).toEqual(["rosemary"]);
     expect(output.recipes[1]?.missingIngredients).toEqual(["tofu", "miso"]);
     expect(output.recipes[1]?.missingHerbsAndSpices).toEqual(["cumin"]);
+
+    const esCatalog = await searchWebRecipes(
+      ["garbanzos", "espinacas"],
+      [],
+      "es"
+    );
+    const esExtracted = await extractAndRankRecipes(
+      ["garbanzos", "espinacas"],
+      [],
+      esCatalog.results,
+      "es"
+    );
+    expect(esExtracted.recipes[0]?.cookTime).toMatch(/min$/);
   });
 
-  it("filters hallucinated URLs in OpenAI mode and throws UpstreamServiceError on failure", async () => {
-    const originalMode = serviceModes.ai;
-    (serviceModes as { ai: "openai" | "mock" }).ai = "openai";
-
+  it("filters hallucinated and non-HTTP(S) URLs in OpenAI mode and throws UpstreamServiceError on failure", async () => {
     const snippets: WebSearchSnippet[] = [
       {
         title: "Real Recipe",
@@ -147,9 +90,21 @@ describe("extractAndRankRecipes", () => {
         sourceDomain: "seriouseats.com",
         snippet: "Real recipe snippet",
       },
+      {
+        title: "Unsafe Scheme",
+        url: "javascript:alert(1)",
+        sourceDomain: "evil.example",
+        snippet: "Should never be sent or accepted",
+      },
+      {
+        title: "Data Scheme",
+        url: "data:text/html,<script>alert(1)</script>",
+        sourceDomain: "evil.example",
+        snippet: "Should never be accepted",
+      },
     ];
 
-    try {
+    await withServiceModes({ ai: "openai" }, async () => {
       vi.mocked(generateText).mockResolvedValueOnce({
         output: {
           recipes: [
@@ -177,6 +132,30 @@ describe("extractAndRankRecipes", () => {
               missingHerbsAndSpices: [],
               summary: null,
             },
+            {
+              title: "XSS Recipe",
+              url: "javascript:alert(1)",
+              sourceDomain: "evil.example",
+              rating: 5.0,
+              reviewCount: null,
+              cookTime: "1 min",
+              matchedIngredients: ["eggs"],
+              missingIngredients: [],
+              missingHerbsAndSpices: [],
+              summary: null,
+            },
+            {
+              title: "Data Recipe",
+              url: "data:text/html,<script>alert(1)</script>",
+              sourceDomain: "evil.example",
+              rating: 5.0,
+              reviewCount: null,
+              cookTime: "1 min",
+              matchedIngredients: ["eggs"],
+              missingIngredients: [],
+              missingHerbsAndSpices: [],
+              summary: null,
+            },
           ],
         },
       } as unknown as Awaited<ReturnType<typeof generateText>>);
@@ -189,19 +168,18 @@ describe("extractAndRankRecipes", () => {
       );
       expect(result.recipes[0]?.sourceDomain).toBe("seriouseats.com");
 
+      const promptArg = vi.mocked(generateText).mock.calls[0]?.[0];
+      expect(promptArg?.prompt).toContain("<untrusted_web_snippets>");
+      expect(promptArg?.prompt).not.toContain("javascript:alert(1)");
+
       vi.mocked(generateText).mockRejectedValueOnce(new Error("API timeout"));
       await expect(
         extractAndRankRecipes(["eggs"], [], snippets)
       ).rejects.toBeInstanceOf(UpstreamServiceError);
-    } finally {
-      (serviceModes as { ai: "openai" | "mock" }).ai = originalMode;
-    }
+    });
   });
 
   it("prefers verified JSON-LD structuredMeta rating, reviewCount, and cookTime over null LLM fields", async () => {
-    const originalMode = serviceModes.ai;
-    (serviceModes as { ai: "openai" | "mock" }).ai = "openai";
-
     const snippets: WebSearchSnippet[] = [
       {
         title: "Greek Braised Potatoes",
@@ -217,7 +195,7 @@ describe("extractAndRankRecipes", () => {
       },
     ];
 
-    try {
+    await withServiceModes({ ai: "openai" }, async () => {
       vi.mocked(generateText).mockResolvedValueOnce({
         output: {
           recipes: [
@@ -252,34 +230,27 @@ describe("extractAndRankRecipes", () => {
       expect(result.recipes[0]?.reviewCount).toBe(210);
       expect(result.recipes[0]?.cookTime).toBe("55 mins");
       expect(result.recipes[0]?.missingHerbsAndSpices).toEqual(["oregano"]);
-    } finally {
-      (serviceModes as { ai: "openai" | "mock" }).ai = originalMode;
-    }
+    });
   });
 
-  it("reconciles unentered staples mistakenly placed in matchedIngredients by the LLM", async () => {
-    const originalMode = serviceModes.ai;
-    (serviceModes as { ai: "openai" | "mock" }).ai = "openai";
+  it("reconciles unentered staples, drops zero-match recipes, clamps metrics, caps at 10, and sends Spanish instructions", async () => {
+    const snippets: WebSearchSnippet[] = Array.from({ length: 12 }, (_, i) => ({
+      title: `Receta ${i}`,
+      url: `https://www.directoalpaladar.com/receta-${i}`,
+      sourceDomain: "directoalpaladar.com",
+      snippet: "Garbanzos, espinacas, tomate, aceite de oliva y comino.",
+    }));
 
-    const snippets: WebSearchSnippet[] = [
-      {
-        title: "Salteado de garbanzos con espinacas y tomate",
-        url: "https://www.directoalpaladar.com/garbanzos-espinacas-tomate",
-        sourceDomain: "directoalpaladar.com",
-        snippet: "Garbanzos, espinacas, tomate, aceite de oliva y comino.",
-      },
-    ];
-
-    try {
+    await withServiceModes({ ai: "openai" }, async () => {
       vi.mocked(generateText).mockResolvedValueOnce({
         output: {
           recipes: [
             {
-              title: "Salteado de garbanzos con espinacas y tomate",
-              url: "https://www.directoalpaladar.com/garbanzos-espinacas-tomate",
+              title: "Salteado de garbanzos",
+              url: "https://www.directoalpaladar.com/receta-0",
               sourceDomain: "directoalpaladar.com",
-              rating: 4.8,
-              reviewCount: 40,
+              rating: 7.5,
+              reviewCount: -3,
               cookTime: "20 min",
               matchedIngredients: [
                 "garbanzos",
@@ -288,10 +259,34 @@ describe("extractAndRankRecipes", () => {
                 "aceite de oliva",
                 "comino",
               ],
-              missingIngredients: ["ajo"],
+              missingIngredients: ["ajo", "Garbanzos"],
               missingHerbsAndSpices: ["pimentón"],
               summary: "Salteado rápido.",
             },
+            {
+              title: "Solo básicos no indicados",
+              url: "https://www.directoalpaladar.com/receta-1",
+              sourceDomain: "directoalpaladar.com",
+              rating: -1,
+              reviewCount: 10,
+              cookTime: "10 min",
+              matchedIngredients: ["aceite de oliva", "comino"],
+              missingIngredients: ["patatas"],
+              missingHerbsAndSpices: [],
+              summary: "Debe descartarse.",
+            },
+            ...Array.from({ length: 10 }, (_, idx) => ({
+              title: `Extra ${idx + 2}`,
+              url: `https://www.directoalpaladar.com/receta-${idx + 2}`,
+              sourceDomain: "directoalpaladar.com",
+              rating: 4.0,
+              reviewCount: 5,
+              cookTime: "15 min",
+              matchedIngredients: ["garbanzos"],
+              missingIngredients: [],
+              missingHerbsAndSpices: [],
+              summary: null,
+            })),
           ],
         },
       } as unknown as Awaited<ReturnType<typeof generateText>>);
@@ -302,22 +297,27 @@ describe("extractAndRankRecipes", () => {
         snippets,
         "es"
       );
-      expect(result.recipes).toHaveLength(1);
-      expect(result.recipes[0]?.matchedIngredients).toEqual([
-        "garbanzos",
-        "espinacas",
-        "tomate",
-      ]);
-      expect(result.recipes[0]?.missingIngredients).toEqual([
-        "ajo",
-        "aceite de oliva",
-      ]);
-      expect(result.recipes[0]?.missingHerbsAndSpices).toEqual([
-        "pimentón",
-        "comino",
-      ]);
-    } finally {
-      (serviceModes as { ai: "openai" | "mock" }).ai = originalMode;
-    }
+
+      const callArgs = vi.mocked(generateText).mock.calls[0]?.[0];
+      expect(callArgs?.instructions).toContain("es-ES");
+      expect(callArgs?.prompt).toContain("Target Locale: es-ES");
+
+      // Capped at 10 verified recipes from LLM output, and zero-match recipe-1 dropped
+      expect(result.recipes.length).toBeLessThanOrEqual(10);
+      expect(
+        result.recipes.find((r) => r.title === "Solo básicos no indicados")
+      ).toBeUndefined();
+
+      const reconciled = result.recipes.find(
+        (r) => r.title === "Salteado de garbanzos"
+      );
+      expect(reconciled).toMatchObject({
+        rating: null,
+        reviewCount: null,
+        matchedIngredients: ["garbanzos", "espinacas", "tomate"],
+        missingIngredients: ["ajo", "aceite de oliva"],
+        missingHerbsAndSpices: ["pimentón", "comino"],
+      });
+    });
   });
 });

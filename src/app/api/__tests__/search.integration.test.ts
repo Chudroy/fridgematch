@@ -1,14 +1,32 @@
 import crypto from "node:crypto";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { users } from "@/db/schema";
-import { env, serviceModes } from "@/env";
+import { env } from "@/env";
 import { POST as postSearch } from "@/app/api/search/route";
+import { getAnonymousRateLimitStatus } from "@/lib/rate-limit";
 import * as cacheModule from "@/lib/search/cache";
+import * as extractRecipesModule from "@/lib/search/extract-recipes";
 import * as webSearchModule from "@/lib/search/web-search";
 import { UpstreamServiceError } from "@/lib/errors";
-import { createAuthenticatedTestUser } from "./test-helpers";
+import {
+  createAuthenticatedTestUser,
+  createUniqueTestIp,
+  withServiceModes,
+} from "./test-helpers";
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+async function getDbCredits(userId: string): Promise<number | undefined> {
+  const [row] = await db
+    .select({ credits: users.credits })
+    .from(users)
+    .where(eq(users.id, userId));
+  return row?.credits;
+}
 
 describe("POST /api/search integration", () => {
   it("rejects malformed JSON and invalid ingredient payloads with 400", async () => {
@@ -33,13 +51,14 @@ describe("POST /api/search integration", () => {
     expect((await emptyIngredients.json()).error.code).toBe("VALIDATION_ERROR");
   });
 
-  it("blocks anonymous users from using dietary filters with 401", async () => {
+  it("blocks anonymous users from using dietary filters with 401 without consuming rate-limit quota", async () => {
+    const uniqueIp = createUniqueTestIp();
     const res = await postSearch(
       new Request("http://localhost:3000/api/search", {
         method: "POST",
         headers: {
           "content-type": "application/json",
-          "x-forwarded-for": "198.51.100.120",
+          "x-forwarded-for": uniqueIp,
         },
         body: JSON.stringify({
           ingredients: ["spinach", "tomatoes"],
@@ -49,10 +68,14 @@ describe("POST /api/search integration", () => {
     );
     expect(res.status).toBe(401);
     expect((await res.json()).error.code).toBe("UNAUTHORIZED");
+
+    const status = await getAnonymousRateLimitStatus(uniqueIp);
+    expect(status.used).toBe(0);
+    expect(status.remaining).toBe(3);
   });
 
   it("caches repeat anonymous searches and enforces the 3-search rate limit", async () => {
-    const uniqueIp = `203.0.113.${Math.floor(Math.random() * 100) + 101}`;
+    const uniqueIp = createUniqueTestIp();
     const uniqueIngredient = `zucchini${crypto.randomUUID().slice(0, 6)}`;
 
     const first = await postSearch(
@@ -120,8 +143,8 @@ describe("POST /api/search integration", () => {
     expect(fourth.headers.get("Retry-After")).toBeTruthy();
   });
 
-  it("deducts 1 credit on cache miss, charges 0 on cache hit, refunds on upstream failure, and returns 402 at 0 credits", async () => {
-    const user = await createAuthenticatedTestUser("search");
+  it("deducts 1 credit on cache miss, charges 0 on cache hit, and allows 0-credit users to read cache hits while returning 402 on cache miss", async () => {
+    const user = await createAuthenticatedTestUser("search-credits");
     const uniqueIng = `fennel${crypto.randomUUID().slice(0, 6)}`;
 
     // 1. Live search (cache miss) -> deducts 1 credit
@@ -164,12 +187,10 @@ describe("POST /api/search integration", () => {
     expect(cachedBody.creditDeducted).toBe(false);
     expect(cachedBody.creditsRemaining).toBe(user.credits - 1);
 
-    // 3. Upstream failure -> refunds deducted credit
-    const spy = vi
-      .spyOn(webSearchModule, "searchWebRecipes")
-      .mockRejectedValueOnce(new UpstreamServiceError("Tavily"));
+    // 3. Zero credits -> cached hit still succeeds for free, cache miss returns 402
+    await db.update(users).set({ credits: 0 }).where(eq(users.id, user.userId));
 
-    const failedRes = await postSearch(
+    const freeHitRes = await postSearch(
       new Request("http://localhost:3000/api/search", {
         method: "POST",
         headers: {
@@ -177,21 +198,17 @@ describe("POST /api/search integration", () => {
           cookie: user.cookieHeader,
         },
         body: JSON.stringify({
-          ingredients: [`artichoke${crypto.randomUUID().slice(0, 6)}`],
+          ingredients: [uniqueIng, "lemon"],
+          dietaryFilters: ["Vegan"],
         }),
       })
     );
-    spy.mockRestore();
+    const freeHitBody = await freeHitRes.json();
+    expect(freeHitRes.status).toBe(200);
+    expect(freeHitBody.cacheHit).toBe(true);
+    expect(freeHitBody.creditDeducted).toBe(false);
+    expect(freeHitBody.creditsRemaining).toBe(0);
 
-    expect(failedRes.status).toBe(502);
-    const [afterRefund] = await db
-      .select({ credits: users.credits })
-      .from(users)
-      .where(eq(users.id, user.userId));
-    expect(afterRefund?.credits).toBe(user.credits - 1);
-
-    // 4. Zero credits -> 402 Payment Required on cache miss
-    await db.update(users).set({ credits: 0 }).where(eq(users.id, user.userId));
     const emptyCreditRes = await postSearch(
       new Request("http://localhost:3000/api/search", {
         method: "POST",
@@ -210,17 +227,126 @@ describe("POST /api/search integration", () => {
     );
   });
 
-  it("enforces the global daily live-search circuit breaker without deducting user credits", async () => {
-    const user = await createAuthenticatedTestUser("breaker");
-    const originalMode = serviceModes.search;
-    (
-      serviceModes as { search: "tavily" | "serper" | "brave" | "mock" }
-    ).search = "tavily";
-    const countSpy = vi
-      .spyOn(cacheModule, "countRecentLiveSearches")
-      .mockResolvedValueOnce(env.DAILY_LIVE_SEARCH_LIMIT);
+  it("refunds deducted credit on both web-search failure and AI-extraction failure", async () => {
+    const user = await createAuthenticatedTestUser("search-refund");
 
-    try {
+    vi.spyOn(webSearchModule, "searchWebRecipes").mockRejectedValueOnce(
+      new UpstreamServiceError("Tavily")
+    );
+    const webFailRes = await postSearch(
+      new Request("http://localhost:3000/api/search", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          cookie: user.cookieHeader,
+        },
+        body: JSON.stringify({
+          ingredients: [`artichoke${crypto.randomUUID().slice(0, 6)}`],
+        }),
+      })
+    );
+    expect(webFailRes.status).toBe(502);
+    expect(await getDbCredits(user.userId)).toBe(user.credits);
+
+    vi.spyOn(
+      extractRecipesModule,
+      "extractAndRankRecipes"
+    ).mockRejectedValueOnce(new UpstreamServiceError("AI Extraction"));
+    const aiFailRes = await postSearch(
+      new Request("http://localhost:3000/api/search", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          cookie: user.cookieHeader,
+        },
+        body: JSON.stringify({
+          ingredients: [`endive${crypto.randomUUID().slice(0, 6)}`],
+        }),
+      })
+    );
+    expect(aiFailRes.status).toBe(502);
+    expect(await getDbCredits(user.userId)).toBe(user.credits);
+  });
+
+  it("does not cache empty search results", async () => {
+    const uniqueIp = createUniqueTestIp();
+    const uniqueIng = `sunchoke${crypto.randomUUID().slice(0, 6)}`;
+
+    vi.spyOn(
+      extractRecipesModule,
+      "extractAndRankRecipes"
+    ).mockResolvedValueOnce({ aiProvider: "mock", recipes: [] });
+
+    const first = await postSearch(
+      new Request("http://localhost:3000/api/search", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-forwarded-for": uniqueIp,
+        },
+        body: JSON.stringify({ ingredients: [uniqueIng] }),
+      })
+    );
+    const firstBody = await first.json();
+    expect(first.status).toBe(200);
+    expect(firstBody.cacheHit).toBe(false);
+    expect(firstBody.recipes).toEqual([]);
+    expect(await cacheModule.getCachedSearch(firstBody.cacheKey)).toBeNull();
+
+    const second = await postSearch(
+      new Request("http://localhost:3000/api/search", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-forwarded-for": uniqueIp,
+        },
+        body: JSON.stringify({ ingredients: [uniqueIng] }),
+      })
+    );
+    const secondBody = await second.json();
+    expect(second.status).toBe(200);
+    expect(secondBody.cacheHit).toBe(false);
+    expect(secondBody.recipes.length).toBeGreaterThan(0);
+  });
+
+  it("enforces the global daily live-search circuit breaker (503) without deducting credits while still serving cached hits", async () => {
+    const user = await createAuthenticatedTestUser("breaker");
+    const cachedIng = `celeriac${crypto.randomUUID().slice(0, 6)}`;
+
+    // Prime cache while in mock mode
+    const primeRes = await postSearch(
+      new Request("http://localhost:3000/api/search", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          cookie: user.cookieHeader,
+        },
+        body: JSON.stringify({ ingredients: [cachedIng] }),
+      })
+    );
+    expect(primeRes.status).toBe(200);
+    const creditsAfterPrime = await getDbCredits(user.userId);
+
+    vi.spyOn(cacheModule, "countRecentLiveSearches").mockResolvedValue(
+      env.DAILY_LIVE_SEARCH_LIMIT
+    );
+
+    await withServiceModes({ search: "tavily" }, async () => {
+      // Cached hit remains available even when circuit breaker is open
+      const cachedHit = await postSearch(
+        new Request("http://localhost:3000/api/search", {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            cookie: user.cookieHeader,
+          },
+          body: JSON.stringify({ ingredients: [cachedIng] }),
+        })
+      );
+      expect(cachedHit.status).toBe(200);
+      expect((await cachedHit.json()).cacheHit).toBe(true);
+
+      // Uncached live search is blocked without deducting credits
       const blocked = await postSearch(
         new Request("http://localhost:3000/api/search", {
           method: "POST",
@@ -235,16 +361,8 @@ describe("POST /api/search integration", () => {
       );
       expect(blocked.status).toBe(503);
       expect((await blocked.json()).error.code).toBe("DAILY_CAPACITY_REACHED");
-
-      const [stillFull] = await db
-        .select({ credits: users.credits })
-        .from(users)
-        .where(eq(users.id, user.userId));
-      expect(stillFull?.credits).toBe(user.credits);
-    } finally {
-      countSpy.mockRestore();
-      (serviceModes as { search: typeof originalMode }).search = originalMode;
-    }
+      expect(await getDbCredits(user.userId)).toBe(creditsAfterPrime);
+    });
   });
 
   it("supports Spanish search requests with accented ingredients and localized errors", async () => {
@@ -254,7 +372,7 @@ describe("POST /api/search integration", () => {
         headers: {
           "content-type": "application/json",
           "accept-language": "es-ES,es;q=0.9",
-          "x-forwarded-for": "198.51.100.188",
+          "x-forwarded-for": createUniqueTestIp(),
         },
         body: JSON.stringify({
           ingredients: ["patatas", "calabacín"],
@@ -271,7 +389,7 @@ describe("POST /api/search integration", () => {
         method: "POST",
         headers: {
           "content-type": "application/json",
-          "x-forwarded-for": "198.51.100.189",
+          "x-forwarded-for": createUniqueTestIp(),
         },
         body: JSON.stringify({
           ingredients: ["garbanzos", "espinacas", "tomates", "ajo"],

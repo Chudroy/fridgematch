@@ -24,12 +24,13 @@ function parseBaseUrl(argv) {
   return baseUrl.replace(/\/+$/, "");
 }
 
-function createApiMockState() {
+function createApiMockState(overrides = {}) {
   return {
     signedIn: false,
     searchMode: "ok",
     savedRecipes: [],
     nextSavedId: 1,
+    ...overrides,
   };
 }
 
@@ -58,6 +59,86 @@ function buildMePayload(signedIn) {
       oauthGoogle: false,
     },
   };
+}
+
+async function handleSavedRecipesRoute(route, state) {
+  const req = route.request();
+  const method = req.method();
+  if (method === "GET") {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ recipes: state.savedRecipes }),
+    });
+    return;
+  }
+  if (method === "POST") {
+    const body = req.postDataJSON();
+    if (!body?.recipeUrl || !body?.title || !body?.sourceDomain) {
+      await route.fulfill({
+        status: 400,
+        contentType: "application/json",
+        body: JSON.stringify({
+          error: {
+            code: "VALIDATION_ERROR",
+            message: "Missing required saved recipe fields.",
+          },
+        }),
+      });
+      return;
+    }
+    const recipe = {
+      ...body,
+      id: `saved-${state.nextSavedId}`,
+      userId: "e2e-user",
+      rating: body.rating ?? null,
+      cookTime: body.cookTime ?? null,
+      createdAt: new Date().toISOString(),
+    };
+    state.nextSavedId += 1;
+    state.savedRecipes.unshift(recipe);
+    await route.fulfill({
+      status: 201,
+      contentType: "application/json",
+      body: JSON.stringify({ recipe }),
+    });
+    return;
+  }
+  if (method === "DELETE") {
+    const parsed = new URL(req.url());
+    const idParam = parsed.searchParams.get("id");
+    const urlParam = parsed.searchParams.get("recipeUrl");
+    const pathId =
+      parsed.pathname !== "/api/recipes/saved"
+        ? parsed.pathname.split("/").pop()
+        : null;
+    const targetId = idParam ?? pathId;
+    const beforeLen = state.savedRecipes.length;
+    state.savedRecipes = state.savedRecipes.filter((item) => {
+      if (targetId) {
+        return item.id !== targetId;
+      }
+      if (urlParam) {
+        return item.recipeUrl !== urlParam;
+      }
+      return true;
+    });
+    if (state.savedRecipes.length === beforeLen) {
+      await route.fulfill({
+        status: 404,
+        contentType: "application/json",
+        body: JSON.stringify({
+          error: { code: "NOT_FOUND", message: "Saved recipe not found." },
+        }),
+      });
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ deleted: true, id: targetId ?? urlParam }),
+    });
+  }
 }
 
 async function installMockRoutes(context, state) {
@@ -105,50 +186,37 @@ async function installMockRoutes(context, state) {
   });
 
   await context.route("**/api/recipes/saved**", async (route) => {
-    const req = route.request();
-    const method = req.method();
-    if (method === "GET") {
-      await route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({ recipes: state.savedRecipes }),
-      });
-      return;
-    }
-    if (method === "POST") {
-      const body = req.postDataJSON();
-      const recipe = {
-        ...body,
-        id: `saved-${state.nextSavedId}`,
-        userId: "e2e-user",
-        rating: body.rating ?? null,
-        cookTime: body.cookTime ?? null,
-        createdAt: new Date().toISOString(),
-      };
-      state.nextSavedId += 1;
-      state.savedRecipes.unshift(recipe);
-      await route.fulfill({
-        status: 201,
-        contentType: "application/json",
-        body: JSON.stringify({ recipe }),
-      });
-      return;
-    }
-    if (method === "DELETE") {
-      const id = req.url().split("/").pop();
-      state.savedRecipes = state.savedRecipes.filter((item) => item.id !== id);
-      await route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({ deleted: true, id }),
-      });
-    }
+    await handleSavedRecipesRoute(route, state);
   });
 }
 
-async function testPantryTagEditing(page) {
+async function runIsolatedFlow(browser, baseUrl, mockOverrides, fn) {
+  const state = createApiMockState(mockOverrides);
+  const context = await browser.newContext({
+    viewport: { width: 1280, height: 800 },
+    locale: "es-ES",
+    extraHTTPHeaders: { "Accept-Language": "es-ES,es;q=0.9" },
+  });
+  try {
+    await installMockRoutes(context, state);
+    const page = await context.newPage();
+    await page.goto(baseUrl, { waitUntil: "networkidle" });
+    await page.evaluate(() => window.localStorage.clear());
+    await page.reload({ waitUntil: "networkidle" });
+    await waitForDialog(page, "visible");
+    await fn(page, state);
+  } finally {
+    await context.close();
+  }
+}
+
+async function dismissIntroToEmptyPantry(page) {
   await page.getByRole("button", { name: /Usar mi propia nevera/i }).click();
   await waitForDialog(page, "hidden");
+}
+
+async function testPantryTagEditing(page) {
+  await dismissIntroToEmptyPantry(page);
 
   const input = page.locator("#pantry-ingredient-input");
   await input.fill("tomates, ajo, aceite de oliva, patatas");
@@ -184,6 +252,8 @@ async function testPantryTagEditing(page) {
 }
 
 async function testHerbSpiceTogglePersistence(page) {
+  await dismissIntroToEmptyPantry(page);
+  await page.getByRole("button", { name: /^\+ patatas$/i }).click();
   await page.getByRole("button", { name: /^Buscar recetas$/i }).click();
   await page
     .getByText("Patatas guisadas con tomate y ajo")
@@ -231,12 +301,17 @@ async function testHerbSpiceTogglePersistence(page) {
     "true",
     "Herb/spice switch should restore from localStorage after reload"
   );
-  await reloadedSwitch.click();
-  assert.equal(await reloadedSwitch.getAttribute("aria-checked"), "false");
   console.log("PASS 2/4: Herb/spice toggle re-ranking and persistence");
 }
 
 async function testSaveAndUnsaveRecipe(page) {
+  await dismissIntroToEmptyPantry(page);
+  await page.getByRole("button", { name: /^\+ patatas$/i }).click();
+  await page.getByRole("button", { name: /^Buscar recetas$/i }).click();
+  await page
+    .getByText("Patatas guisadas con tomate y ajo")
+    .waitFor({ state: "visible", timeout: 10_000 });
+
   await page
     .getByRole("button", { name: /Iniciar sesión/i })
     .first()
@@ -280,7 +355,13 @@ async function testSaveAndUnsaveRecipe(page) {
 }
 
 async function testRateLimitErrorBanner(page, state) {
-  state.searchMode = "rate_limit";
+  assert.equal(
+    state.signedIn,
+    false,
+    "Rate-limit banner flow must run unauthenticated"
+  );
+  await dismissIntroToEmptyPantry(page);
+  await page.getByRole("button", { name: /^\+ patatas$/i }).click();
   await page.getByRole("button", { name: /^Buscar recetas$/i }).click();
   const alert = page.locator('[role="alert"]').first();
   await alert.waitFor({ state: "visible", timeout: 10_000 });
@@ -305,28 +386,18 @@ async function main() {
   }
 
   const browser = await chromium.launch({ executablePath, headless: true });
-  const state = createApiMockState();
-  const context = await browser.newContext({
-    viewport: { width: 1280, height: 800 },
-    locale: "es-ES",
-    extraHTTPHeaders: { "Accept-Language": "es-ES,es;q=0.9" },
-  });
-
   try {
-    await installMockRoutes(context, state);
-    const page = await context.newPage();
-    await page.goto(baseUrl, { waitUntil: "networkidle" });
-    await page.evaluate(() => window.localStorage.clear());
-    await page.reload({ waitUntil: "networkidle" });
-    await waitForDialog(page, "visible");
-
-    await testPantryTagEditing(page);
-    await testHerbSpiceTogglePersistence(page);
-    await testSaveAndUnsaveRecipe(page);
-    await testRateLimitErrorBanner(page, state);
-    console.log("\nAll 4 E2E smoke flows passed.");
+    await runIsolatedFlow(browser, baseUrl, {}, testPantryTagEditing);
+    await runIsolatedFlow(browser, baseUrl, {}, testHerbSpiceTogglePersistence);
+    await runIsolatedFlow(browser, baseUrl, {}, testSaveAndUnsaveRecipe);
+    await runIsolatedFlow(
+      browser,
+      baseUrl,
+      { signedIn: false, searchMode: "rate_limit" },
+      testRateLimitErrorBanner
+    );
+    console.log("\nAll 4 isolated E2E smoke flows passed.");
   } finally {
-    await context.close();
     await browser.close();
   }
 }

@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { z } from "zod";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { ZodError, z } from "zod";
 import {
   AppError,
   BadRequestError,
@@ -11,6 +11,10 @@ import {
   UpstreamServiceError,
   handleApiError,
 } from "@/lib/errors";
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe("AppError hierarchy", () => {
   it("constructs default and custom error types with expected HTTP status codes", () => {
@@ -77,16 +81,24 @@ describe("handleApiError", () => {
     expect(body.error.requestId).toBeTruthy();
   });
 
-  it("formats RateLimitError as 429 with Retry-After and X-RateLimit-Reset headers", async () => {
-    const future = new Date(Date.now() + 60_000);
+  it("formats RateLimitError as 429 with exact Retry-After seconds and clamps past timestamps to 1", async () => {
+    const frozenNow = Date.parse("2026-12-25T12:00:00.000Z");
+    vi.spyOn(Date, "now").mockReturnValue(frozenNow);
+
+    const future = new Date(frozenNow + 60_000);
     const res = handleApiError(new RateLimitError(future, 3));
     const body = await res.json();
 
     expect(res.status).toBe(429);
     expect(res.headers.get("X-RateLimit-Reset")).toBe(future.toISOString());
-    expect(Number(res.headers.get("Retry-After"))).toBeGreaterThanOrEqual(1);
+    expect(res.headers.get("Retry-After")).toBe("60");
     expect(body.error.code).toBe("RATE_LIMIT_EXCEEDED");
     expect(body.error.resetAt).toBe(future.toISOString());
+
+    const past = new Date(frozenNow - 10_000);
+    const pastRes = handleApiError(new RateLimitError(past, 3));
+    expect(pastRes.status).toBe(429);
+    expect(pastRes.headers.get("Retry-After")).toBe("1");
   });
 
   it("formats AppError subclasses with optional details", async () => {
@@ -104,13 +116,65 @@ describe("handleApiError", () => {
     expect(bodyWithoutDetails.error.details).toBeUndefined();
   });
 
-  it("formats unknown errors as sanitized 500 INTERNAL_ERROR", async () => {
-    const res = handleApiError(new Error("sensitive db stack"));
-    const body = await res.json();
+  it("localizes API errors in Spanish including unmapped Zod messages while preserving error codes", async () => {
+    const mappedZodErr = new ZodError([
+      {
+        code: "custom",
+        path: ["ingredients"],
+        message: "Enter at least 1 ingredient from your fridge.",
+      },
+    ]);
+    const zodRes = handleApiError(mappedZodErr, {}, "es");
+    const zodBody = await zodRes.json();
+    expect(zodRes.status).toBe(400);
+    expect(zodBody.error.code).toBe("VALIDATION_ERROR");
+    expect(zodBody.error.message).toContain("nevera");
 
-    expect(res.status).toBe(500);
-    expect(body.error.code).toBe("INTERNAL_ERROR");
-    expect(body.error.message).not.toContain("sensitive db stack");
-    expect(body.error.requestId).toBeTruthy();
+    const unmappedZodErr = new ZodError([
+      {
+        code: "custom",
+        path: ["foo"],
+        message: "Some raw English Zod message",
+      },
+    ]);
+    const unmappedRes = handleApiError(unmappedZodErr, {}, "es");
+    const unmappedBody = await unmappedRes.json();
+    expect(unmappedRes.status).toBe(400);
+    expect(unmappedBody.error.message).not.toContain("raw English");
+
+    const payRes = handleApiError(new PaymentRequiredError(), {}, "es");
+    expect(payRes.status).toBe(402);
+    expect((await payRes.json()).error.message).toContain("créditos");
+
+    const upRes = handleApiError(new UpstreamServiceError("Tavily"), {}, "es");
+    expect(upRes.status).toBe(502);
+    expect((await upRes.json()).error.message).toContain("Tavily");
+
+    const rateRes = handleApiError(
+      new RateLimitError(new Date(Date.now() + 60_000), 3, "es"),
+      {},
+      "es"
+    );
+    expect(rateRes.status).toBe(429);
+    expect((await rateRes.json()).error.message).toContain("búsquedas");
+
+    const unknownRes = handleApiError(new Error("boom"), {}, "es");
+    expect(unknownRes.status).toBe(500);
+    expect((await unknownRes.json()).error.message).toContain("inesperado");
+  });
+
+  it("formats unknown Errors and non-Error throws as sanitized 500 INTERNAL_ERROR", async () => {
+    const errRes = handleApiError(new Error("sensitive db stack"));
+    const errBody = await errRes.json();
+    expect(errRes.status).toBe(500);
+    expect(errBody.error.code).toBe("INTERNAL_ERROR");
+    expect(errBody.error.message).not.toContain("sensitive db stack");
+    expect(errBody.error.requestId).toBeTruthy();
+
+    const strRes = handleApiError("raw string throw");
+    const strBody = await strRes.json();
+    expect(strRes.status).toBe(500);
+    expect(strBody.error.code).toBe("INTERNAL_ERROR");
+    expect(strBody.error.message).not.toContain("raw string throw");
   });
 });

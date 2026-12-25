@@ -1,15 +1,21 @@
 import crypto from "node:crypto";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import * as dbModule from "@/db";
-import { env } from "@/env";
 import { auth, getLatestMockMagicLink } from "@/lib/auth";
 import { GET as getHealth } from "@/app/api/health/route";
 import { GET as getMe } from "@/app/api/me/route";
 import { GET as getMockMagicLink } from "@/app/api/auth/mock-magic-link/route";
+import { POST as postAuthHandler } from "@/app/api/auth/[...all]/route";
 import {
   createAuthenticatedTestUser,
+  createUniqueTestIp,
   extractCookieHeader,
+  withEnvOverrides,
 } from "./test-helpers";
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe("Health, Me, and Auth utility API integration", () => {
   it("GET /api/health returns 200 with connected database metadata and trims internals in production", async () => {
@@ -22,15 +28,14 @@ describe("Health, Me, and Auth utility API integration", () => {
     expect(body.database.driver).toBe("pglite-test");
     expect(typeof body.database.latencyMs).toBe("number");
 
-    const originalNodeEnv = env.NODE_ENV;
-    (env as { NODE_ENV: "development" | "test" | "production" }).NODE_ENV =
-      "production";
-    vi.spyOn(dbModule, "checkDbHealth").mockResolvedValueOnce({
-      ok: true,
-      driver: "postgres",
-      latencyMs: 4,
-    });
-    try {
+    // ensureDbReady() refuses PGlite when NODE_ENV === "production" without DATABASE_URL,
+    // so stub checkDbHealth strictly to verify production response redaction.
+    await withEnvOverrides({ NODE_ENV: "production" }, async () => {
+      vi.spyOn(dbModule, "checkDbHealth").mockResolvedValueOnce({
+        ok: true,
+        driver: "postgres",
+        latencyMs: 4,
+      });
       const prodRes = await getHealth();
       const prodBody = await prodRes.json();
       expect(prodRes.status).toBe(200);
@@ -41,14 +46,11 @@ describe("Health, Me, and Auth utility API integration", () => {
       expect(prodBody.services).toBeUndefined();
       expect(prodBody.mockMode).toBeUndefined();
       expect(prodBody.database.driver).toBeUndefined();
-    } finally {
-      vi.restoreAllMocks();
-      (env as { NODE_ENV: "development" | "test" | "production" }).NODE_ENV =
-        originalNodeEnv;
-    }
+    });
   });
 
   it("blocks email+password sign-in until the user verifies their email address", async () => {
+    await dbModule.ensureDbReady();
     const email = `unverified-${crypto.randomUUID().slice(0, 8)}@example.com`;
     const password = "TestPassword123!";
 
@@ -69,7 +71,7 @@ describe("Health, Me, and Auth utility API integration", () => {
   it("GET /api/me returns anonymous rate limit when unauthenticated and user profile when signed in", async () => {
     const anonRes = await getMe(
       new Request("http://localhost:3000/api/me", {
-        headers: { "x-forwarded-for": "198.51.100.77" },
+        headers: { "x-forwarded-for": createUniqueTestIp() },
       })
     );
     const anonBody = await anonRes.json();
@@ -100,7 +102,7 @@ describe("Health, Me, and Auth utility API integration", () => {
     expect(authBody.rateLimit).toBeNull();
   });
 
-  it("GET /api/auth/mock-magic-link returns null when email is missing or unknown", async () => {
+  it("GET /api/auth/mock-magic-link returns null when missing/unknown, returns stored link in mock mode, and returns 404 when MOCK_MODE=false", async () => {
     const noEmail = await getMockMagicLink(
       new Request("http://localhost:3000/api/auth/mock-magic-link")
     );
@@ -115,19 +117,36 @@ describe("Health, Me, and Auth utility API integration", () => {
     expect(unknown.status).toBe(200);
     expect(await unknown.json()).toEqual({ url: null });
 
-    const originalMockMode = env.MOCK_MODE;
-    (env as { MOCK_MODE: boolean }).MOCK_MODE = false;
-    try {
-      expect(getLatestMockMagicLink("nobody@example.com")).toBeNull();
+    const email = `preview-${crypto.randomUUID().slice(0, 8)}@example.com`;
+    await postAuthHandler(
+      new Request("http://localhost:3000/api/auth/sign-in/magic-link", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          origin: "http://localhost:3000",
+        },
+        body: JSON.stringify({ email, callbackURL: "/" }),
+      })
+    );
+    const storedRes = await getMockMagicLink(
+      new Request(
+        `http://localhost:3000/api/auth/mock-magic-link?email=${encodeURIComponent(email)}`
+      )
+    );
+    expect(storedRes.status).toBe(200);
+    expect(((await storedRes.json()) as { url: string | null }).url).toContain(
+      "/api/auth/magic-link/verify"
+    );
+
+    await withEnvOverrides({ MOCK_MODE: false }, async () => {
+      expect(getLatestMockMagicLink(email)).toBeNull();
       const prodRes = await getMockMagicLink(
         new Request(
-          "http://localhost:3000/api/auth/mock-magic-link?email=nobody@example.com"
+          `http://localhost:3000/api/auth/mock-magic-link?email=${encodeURIComponent(email)}`
         )
       );
       expect(prodRes.status).toBe(404);
-    } finally {
-      (env as { MOCK_MODE: boolean }).MOCK_MODE = originalMockMode;
-    }
+    });
   });
 
   it("GET /api/health returns 503 degraded in dev and production when DB check fails", async () => {
@@ -140,13 +159,10 @@ describe("Health, Me, and Auth utility API integration", () => {
     expect(devBody.status).toBe("degraded");
     expect(devBody.database.connected).toBe(false);
 
-    const originalNodeEnv = env.NODE_ENV;
-    (env as { NODE_ENV: "development" | "test" | "production" }).NODE_ENV =
-      "production";
-    vi.spyOn(dbModule, "checkDbHealth").mockRejectedValueOnce(
-      new Error("DB offline")
-    );
-    try {
+    await withEnvOverrides({ NODE_ENV: "production" }, async () => {
+      vi.spyOn(dbModule, "checkDbHealth").mockRejectedValueOnce(
+        new Error("DB offline")
+      );
       const prodRes = await getHealth();
       expect(prodRes.status).toBe(503);
       const prodBody = await prodRes.json();
@@ -155,10 +171,6 @@ describe("Health, Me, and Auth utility API integration", () => {
         database: { connected: false },
       });
       expect(prodBody.services).toBeUndefined();
-    } finally {
-      vi.restoreAllMocks();
-      (env as { NODE_ENV: "development" | "test" | "production" }).NODE_ENV =
-        originalNodeEnv;
-    }
+    });
   });
 });

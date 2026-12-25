@@ -22,42 +22,63 @@ afterEach(() => {
 });
 
 describe("SSRF URL & IP guards", () => {
-  it("blocks private, loopback, link-local, metadata, and invalid IPs", () => {
-    expect(isPrivateOrReservedIp("127.0.0.1")).toBe(true);
-    expect(isPrivateOrReservedIp("10.0.0.5")).toBe(true);
-    expect(isPrivateOrReservedIp("172.16.0.1")).toBe(true);
-    expect(isPrivateOrReservedIp("192.168.1.10")).toBe(true);
-    expect(isPrivateOrReservedIp("169.254.169.254")).toBe(true);
-    expect(isPrivateOrReservedIp("100.64.0.1")).toBe(true);
-    expect(isPrivateOrReservedIp("224.0.0.1")).toBe(true);
-    expect(isPrivateOrReservedIp("::1")).toBe(true);
-    expect(isPrivateOrReservedIp("::ffff:127.0.0.1")).toBe(true);
-    expect(isPrivateOrReservedIp("fc00::1")).toBe(true);
-    expect(isPrivateOrReservedIp("fe80::1")).toBe(true);
-    expect(isPrivateOrReservedIp("not-an-ip")).toBe(true);
+  it("blocks private, loopback, link-local, metadata, CIDR boundaries, and invalid IPs", () => {
+    const blocked = [
+      "0.0.0.0",
+      "127.0.0.1",
+      "10.0.0.5",
+      "172.16.0.1",
+      "172.31.255.255",
+      "192.168.1.10",
+      "169.254.169.254",
+      "100.64.0.1",
+      "100.127.255.255",
+      "224.0.0.1",
+      "::",
+      "::1",
+      "::ffff:127.0.0.1",
+      "::ffff:10.0.0.1",
+      "fc00::1",
+      "fe80::1",
+      "not-an-ip",
+    ];
+    for (const ip of blocked) {
+      expect(isPrivateOrReservedIp(ip), `expected ${ip} blocked`).toBe(true);
+    }
 
-    expect(isPrivateOrReservedIp("93.184.216.34")).toBe(false);
-    expect(isPrivateOrReservedIp("2606:2800:220:1:248:1893:25c8:1946")).toBe(
-      false
-    );
+    const allowed = [
+      "93.184.216.34",
+      "172.32.0.1",
+      "100.128.0.1",
+      "2606:2800:220:1:248:1893:25c8:1946",
+    ];
+    for (const ip of allowed) {
+      expect(isPrivateOrReservedIp(ip), `expected ${ip} allowed`).toBe(false);
+    }
   });
 
-  it("rejects non-HTTPS, credentialed, non-443, and private-DNS URLs", async () => {
-    expect(await assertSafePublicRecipeUrl("http://example.com/r")).toBeNull();
-    expect(
-      await assertSafePublicRecipeUrl("https://user:pass@example.com/r")
-    ).toBeNull();
-    expect(
-      await assertSafePublicRecipeUrl("https://example.com:8443/r")
-    ).toBeNull();
-    expect(
-      await assertSafePublicRecipeUrl("https://localhost/recipe")
-    ).toBeNull();
-    expect(
-      await assertSafePublicRecipeUrl("https://metadata.google.internal/v1")
-    ).toBeNull();
-    expect(await assertSafePublicRecipeUrl("not-a-url")).toBeNull();
+  it("rejects non-HTTPS, credentialed, non-443, reserved hostnames, and unsafe/empty/failing DNS URLs", async () => {
+    const rejectedUrls = [
+      "http://example.com/r",
+      "https://user:pass@example.com/r",
+      "https://example.com:8443/r",
+      "https://localhost/recipe",
+      "https://localhost./recipe",
+      "https://intranet/recipe",
+      "https://app.local/recipe",
+      "https://service.internal/recipe",
+      "https://sub.localhost/recipe",
+      "https://metadata.google.internal/v1",
+      "not-a-url",
+    ];
+    for (const rawUrl of rejectedUrls) {
+      expect(
+        await assertSafePublicRecipeUrl(rawUrl),
+        `expected ${rawUrl} rejected`
+      ).toBeNull();
+    }
 
+    // Single private record
     vi.mocked(lookup).mockResolvedValueOnce([
       { address: "169.254.169.254", family: 4 },
     ] as never);
@@ -65,6 +86,28 @@ describe("SSRF URL & IP guards", () => {
       await assertSafePublicRecipeUrl("https://sneaky.example.com/recipe")
     ).toBeNull();
 
+    // Mixed public + private records must reject
+    vi.mocked(lookup).mockResolvedValueOnce([
+      { address: "93.184.216.34", family: 4 },
+      { address: "10.0.0.1", family: 4 },
+    ] as never);
+    expect(
+      await assertSafePublicRecipeUrl("https://dual.example.com/recipe")
+    ).toBeNull();
+
+    // Empty DNS result
+    vi.mocked(lookup).mockResolvedValueOnce([] as never);
+    expect(
+      await assertSafePublicRecipeUrl("https://empty.example.com/recipe")
+    ).toBeNull();
+
+    // DNS lookup error
+    vi.mocked(lookup).mockRejectedValueOnce(new Error("ENOTFOUND"));
+    expect(
+      await assertSafePublicRecipeUrl("https://missing.example.com/recipe")
+    ).toBeNull();
+
+    // Public DNS record succeeds
     vi.mocked(lookup).mockResolvedValueOnce([
       { address: "93.184.216.34", family: 4 },
     ] as never);
@@ -73,8 +116,8 @@ describe("SSRF URL & IP guards", () => {
   });
 });
 
-describe("formatIsoDuration", () => {
-  it("formats ISO-8601 recipe durations cleanly", () => {
+describe("formatIsoDuration and formatStructuredRecipeSnippet", () => {
+  it("formats ISO-8601 recipe durations in English and Spanish", () => {
     expect(formatIsoDuration("PT25M")).toBe("25 mins");
     expect(formatIsoDuration("PT1M")).toBe("1 min");
     expect(formatIsoDuration("PT1H")).toBe("1 hr");
@@ -83,6 +126,34 @@ describe("formatIsoDuration", () => {
     expect(formatIsoDuration("30 mins")).toBe("30 mins");
     expect(formatIsoDuration("PT0M")).toBeNull();
     expect(formatIsoDuration(null)).toBeNull();
+
+    expect(formatIsoDuration("PT1H15M", "es")).toBe("1 h 15 min");
+    expect(formatIsoDuration("PT2H", "es")).toBe("2 h");
+    expect(formatIsoDuration("PT25M", "es")).toBe("25 min");
+    expect(formatIsoDuration("PT0M", "es")).toBeNull();
+  });
+
+  it("formats structured recipe snippets in English and Spanish", () => {
+    expect(
+      formatStructuredRecipeSnippet(
+        { ingredients: [], rating: 4.5, reviewCount: null, cookTime: null },
+        "Existing text"
+      )
+    ).toBe("Rating: 4.5/5\n\nExisting text");
+
+    const esSnippet = formatStructuredRecipeSnippet(
+      {
+        ingredients: ["2 patatas", "1 calabacín"],
+        rating: 4.8,
+        reviewCount: 95,
+        cookTime: "25 min",
+      },
+      "Fallback",
+      "es"
+    );
+    expect(esSnippet).toContain("Valoración: 4.8/5 (95 reseñas)");
+    expect(esSnippet).toContain("Tiempo de cocción: 25 min");
+    expect(esSnippet).toContain("Ingredientes:");
   });
 });
 
@@ -130,13 +201,59 @@ describe("parseRecipeJsonLd", () => {
     });
   });
 
+  it("falls back totalTime -> cookTime -> prepTime and drops invalid ratings", () => {
+    const makeHtml = (node: Record<string, unknown>) =>
+      `<html><head><script type="application/ld+json">${JSON.stringify({
+        "@type": "Recipe",
+        ...node,
+      })}</script></head></html>`;
+
+    expect(
+      parseRecipeJsonLd(
+        makeHtml({
+          cookTime: "PT35M",
+          prepTime: "PT10M",
+          aggregateRating: { ratingValue: 0, reviewCount: 5 },
+        })
+      )
+    ).toEqual({
+      ingredients: [],
+      rating: null,
+      reviewCount: 5,
+      cookTime: "35 mins",
+    });
+
+    expect(
+      parseRecipeJsonLd(
+        makeHtml({
+          prepTime: "PT12M",
+          aggregateRating: { ratingValue: 6, reviewCount: -2 },
+        })
+      )
+    ).toEqual({
+      ingredients: [],
+      rating: null,
+      reviewCount: null,
+      cookTime: "12 mins",
+    });
+
+    expect(
+      parseRecipeJsonLd(
+        makeHtml({
+          prepTime: "PT15M",
+          aggregateRating: { ratingValue: "not-a-number" },
+        })
+      )?.rating
+    ).toBeNull();
+  });
+
   it("returns null when no Recipe JSON-LD node exists", () => {
     expect(parseRecipeJsonLd("<html><body>Hello</body></html>")).toBeNull();
   });
 });
 
 describe("enrichSnippetsWithJsonLd", () => {
-  it("enriches snippets from verified JSON-LD and falls back cleanly on errors", async () => {
+  it("enriches snippets from verified JSON-LD and falls back cleanly on HTTP or network errors", async () => {
     vi.mocked(lookup).mockResolvedValue([
       { address: "93.184.216.34", family: 4 },
     ] as never);
@@ -162,7 +279,8 @@ describe("enrichSnippetsWithJsonLd", () => {
           headers: { "content-type": "text/html; charset=utf-8" },
         })
       )
-      .mockResolvedValueOnce(new Response("Forbidden", { status: 403 }));
+      .mockResolvedValueOnce(new Response("Forbidden", { status: 403 }))
+      .mockRejectedValueOnce(new DOMException("Timed out", "AbortError"));
 
     const enriched = await enrichSnippetsWithJsonLd([
       {
@@ -172,6 +290,10 @@ describe("enrichSnippetsWithJsonLd", () => {
       {
         url: "https://blocked.example.com/recipe",
         snippet: "Tavily fallback excerpt",
+      },
+      {
+        url: "https://timeout.example.com/recipe",
+        snippet: "Timeout fallback",
       },
     ]);
 
@@ -187,15 +309,11 @@ describe("enrichSnippetsWithJsonLd", () => {
     expect(enriched[1]?.structuredMeta).toBeUndefined();
     expect(enriched[1]?.snippet).toBe("Tavily fallback excerpt");
 
-    expect(
-      formatStructuredRecipeSnippet(
-        { ingredients: [], rating: 4.5, reviewCount: null, cookTime: null },
-        "Existing text"
-      )
-    ).toBe("Rating: 4.5/5\n\nExisting text");
+    expect(enriched[2]?.structuredMeta).toBeUndefined();
+    expect(enriched[2]?.snippet).toBe("Timeout fallback");
   });
 
-  it("follows a single safe HTTPS redirect, blocks redirects to private targets, and skips non-HTML responses", async () => {
+  it("handles relative/single redirects, rejects 2-hop chains, missing Location, private redirects, and non-HTML", async () => {
     vi.mocked(lookup).mockResolvedValue([
       { address: "93.184.216.34", family: 4 },
     ] as never);
@@ -211,12 +329,14 @@ describe("enrichSnippetsWithJsonLd", () => {
       ]
     )}</script></head></html>`;
 
+    const fetchedUrls: string[] = [];
     globalThis.fetch = vi.fn().mockImplementation(async (input) => {
       const url = String(input);
+      fetchedUrls.push(url);
       if (url === "https://recipes.example.com/old") {
         return new Response(null, {
           status: 301,
-          headers: { location: "https://recipes.example.com/final" },
+          headers: { location: "/final" },
         });
       }
       if (url === "https://recipes.example.com/final") {
@@ -224,6 +344,21 @@ describe("enrichSnippetsWithJsonLd", () => {
           status: 200,
           headers: { "content-type": "text/html" },
         });
+      }
+      if (url === "https://recipes.example.com/hop1") {
+        return new Response(null, {
+          status: 302,
+          headers: { location: "https://recipes.example.com/hop2" },
+        });
+      }
+      if (url === "https://recipes.example.com/hop2") {
+        return new Response(null, {
+          status: 302,
+          headers: { location: "https://recipes.example.com/final" },
+        });
+      }
+      if (url === "https://recipes.example.com/no-loc") {
+        return new Response(null, { status: 302 });
       }
       if (url === "https://recipes.example.com/evil") {
         return new Response(null, {
@@ -242,13 +377,78 @@ describe("enrichSnippetsWithJsonLd", () => {
 
     const enriched = await enrichSnippetsWithJsonLd([
       { url: "https://recipes.example.com/old", snippet: "Fallback 1" },
-      { url: "https://recipes.example.com/evil", snippet: "Fallback 2" },
-      { url: "https://recipes.example.com/doc.pdf", snippet: "Fallback 3" },
+      { url: "https://recipes.example.com/hop1", snippet: "Fallback 2-hop" },
+      { url: "https://recipes.example.com/no-loc", snippet: "Fallback noloc" },
+      { url: "https://recipes.example.com/evil", snippet: "Fallback evil" },
+      { url: "https://recipes.example.com/doc.pdf", snippet: "Fallback pdf" },
     ]);
 
     expect(enriched[0]?.structuredMeta?.rating).toBe(4.6);
     expect(enriched[0]?.structuredMeta?.cookTime).toBe("20 mins");
     expect(enriched[1]?.structuredMeta).toBeUndefined();
     expect(enriched[2]?.structuredMeta).toBeUndefined();
+    expect(enriched[3]?.structuredMeta).toBeUndefined();
+    expect(enriched[4]?.structuredMeta).toBeUndefined();
+    expect(
+      fetchedUrls.filter((u) => u === "https://recipes.example.com/final")
+    ).toHaveLength(1);
+  });
+
+  it("enforces the 512KB HTML byte cap and the 8-URL enrichment cap", async () => {
+    vi.mocked(lookup).mockResolvedValue([
+      { address: "93.184.216.34", family: 4 },
+    ] as never);
+
+    // Stream >512KB in 64KB chunks followed by valid JSON-LD -> stops at byte cap before script block
+    const encoder = new TextEncoder();
+    const chunk = encoder.encode("a".repeat(64 * 1024));
+    const scriptChunk = encoder.encode(
+      `<script type="application/ld+json">{"@type":"Recipe","cookTime":"PT10M"}</script></body></html>`
+    );
+    let sentChunks = 0;
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        if (sentChunks === 0) {
+          controller.enqueue(encoder.encode("<html><body>"));
+        }
+        if (sentChunks < 9) {
+          sentChunks += 1;
+          controller.enqueue(chunk);
+          return;
+        }
+        controller.enqueue(scriptChunk);
+        controller.close();
+      },
+    });
+
+    globalThis.fetch = vi.fn().mockImplementation(async (input) => {
+      const url = String(input);
+      if (url === "https://recipes.example.com/huge") {
+        return new Response(stream, {
+          status: 200,
+          headers: { "content-type": "text/html" },
+        });
+      }
+      return new Response(
+        `<html><head><script type="application/ld+json">{"@type":"Recipe","cookTime":"PT15M"}</script></head></html>`,
+        { status: 200, headers: { "content-type": "text/html" } }
+      );
+    });
+
+    const hugeResult = await enrichSnippetsWithJsonLd([
+      { url: "https://recipes.example.com/huge", snippet: "Fallback" },
+    ]);
+    expect(hugeResult[0]?.structuredMeta).toBeUndefined();
+
+    vi.mocked(globalThis.fetch).mockClear();
+    const tenSnippets = Array.from({ length: 10 }, (_, idx) => ({
+      url: `https://recipes.example.com/r-${idx}`,
+      snippet: `Snippet ${idx}`,
+    }));
+    const capped = await enrichSnippetsWithJsonLd(tenSnippets);
+    expect(globalThis.fetch).toHaveBeenCalledTimes(8);
+    expect(capped[7]?.structuredMeta?.cookTime).toBe("15 mins");
+    expect(capped[8]?.structuredMeta).toBeUndefined();
+    expect(capped[9]?.structuredMeta).toBeUndefined();
   });
 });

@@ -26,13 +26,16 @@ describe("normalizeSearchInput", () => {
     expect(first.cacheKey).toBe(second.cacheKey);
   });
 
-  it("produces distinct cache keys when dietary filters or ingredients differ", () => {
+  it("produces distinct cache keys when dietary filters, ingredients, or locale differ", () => {
     const base = normalizeSearchInput(["spinach", "eggs"], []);
     const withFilter = normalizeSearchInput(["spinach", "eggs"], ["Keto"]);
     const differentIngredient = normalizeSearchInput(["spinach", "tofu"], []);
+    const enKey = normalizeSearchInput(["tomates", "ajo"], [], "en").cacheKey;
+    const esKey = normalizeSearchInput(["tomates", "ajo"], [], "es").cacheKey;
 
     expect(base.cacheKey).not.toBe(withFilter.cacheKey);
     expect(base.cacheKey).not.toBe(differentIngredient.cacheKey);
+    expect(enKey).not.toBe(esKey);
   });
 
   it("handles empty inputs safely", () => {
@@ -45,10 +48,11 @@ describe("normalizeSearchInput", () => {
 });
 
 describe("extractDomain", () => {
-  it("strips leading www. from valid URLs", () => {
+  it("strips leading www., lowercases hostnames, and strips default ports", () => {
     expect(extractDomain("https://www.seriouseats.com/recipe/123")).toBe(
       "seriouseats.com"
     );
+    expect(extractDomain("https://WWW.Example.COM:443/r")).toBe("example.com");
   });
 
   it("preserves non-www subdomains", () => {

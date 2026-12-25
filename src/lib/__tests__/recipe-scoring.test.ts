@@ -8,10 +8,11 @@ import {
 } from "@/lib/recipe-scoring";
 
 describe("isHerbOrSpice", () => {
-  it("matches English and Spanish culinary herbs and spices including modifiers", () => {
+  it("matches English and Spanish culinary herbs and spices including modifiers and messy casing/whitespace", () => {
     const positives = [
       "oregano",
       "dried oregano",
+      "  DRIED   OREGANO  ",
       "smoked paprika",
       "ground cumin",
       "fresh cilantro",
@@ -28,7 +29,7 @@ describe("isHerbOrSpice", () => {
       "tomillo",
       "romero fresco",
       "pimentón",
-      "pimentón de la Vera",
+      "PIMENTÓN DE LA VERA",
       "comino molido",
       "hoja de laurel",
       "hojas de laurel",
@@ -132,7 +133,7 @@ describe("computeRecipeMatch", () => {
     });
   });
 
-  it("handles legacy recipes where missingHerbsAndSpices is undefined", () => {
+  it("handles legacy undefined herbs and zero total ingredients safely", () => {
     expect(
       computeRecipeMatch(
         { matchedIngredients: ["eggs"], missingIngredients: [] },
@@ -145,10 +146,82 @@ describe("computeRecipeMatch", () => {
       matchPercent: 100,
       matchRatio: 1,
     });
+
+    expect(
+      computeRecipeMatch({ matchedIngredients: [], missingIngredients: [] })
+    ).toEqual({
+      matchedCount: 0,
+      countedMissingCount: 0,
+      herbsAndSpicesCount: 0,
+      matchPercent: 100,
+      matchRatio: 1,
+    });
   });
 });
 
-describe("rankRecipes with herbs & spices option", () => {
+describe("rankRecipes", () => {
+  it("sorts by fewest missing, then highest match ratio, then highest rating without mutating input", () => {
+    const input: RecipeResult[] = [
+      {
+        title: "Zero Missing Low Ratio",
+        url: "https://example.com/b",
+        sourceDomain: "example.com",
+        rating: 4.2,
+        cookTime: "15 mins",
+        matchedIngredients: ["eggs"],
+        missingIngredients: [],
+      },
+      {
+        title: "One Missing Low Ratio",
+        url: "https://example.com/c",
+        sourceDomain: "example.com",
+        rating: 5.0,
+        cookTime: "20 mins",
+        matchedIngredients: ["eggs"],
+        missingIngredients: ["butter"],
+      },
+      {
+        title: "One Missing High Ratio",
+        url: "https://example.com/d",
+        sourceDomain: "example.com",
+        rating: 4.0,
+        cookTime: "20 mins",
+        matchedIngredients: ["eggs", "spinach", "cheese"],
+        missingIngredients: ["butter"],
+      },
+      {
+        title: "Zero Missing Higher Rating",
+        url: "https://example.com/a",
+        sourceDomain: "example.com",
+        rating: 4.9,
+        cookTime: "10 mins",
+        matchedIngredients: ["eggs"],
+        missingIngredients: [],
+      },
+      {
+        title: "Zero Missing Null Rating",
+        url: "https://example.com/e",
+        sourceDomain: "example.com",
+        rating: null,
+        cookTime: null,
+        matchedIngredients: ["eggs"],
+        missingIngredients: [],
+      },
+    ];
+
+    const originalOrder = input.map((r) => r.title);
+    const ranked = rankRecipes(input);
+
+    expect(input.map((r) => r.title)).toEqual(originalOrder);
+    expect(ranked.map((r) => r.title)).toEqual([
+      "Zero Missing Higher Rating",
+      "Zero Missing Low Ratio",
+      "Zero Missing Null Rating",
+      "One Missing High Ratio",
+      "One Missing Low Ratio",
+    ]);
+  });
+
   it("excludes herbs from primary ranking by default, breaks ties by fewer herbs, and re-ranks when included", () => {
     const recipes: RecipeResult[] = [
       {

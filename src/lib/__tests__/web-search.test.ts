@@ -1,11 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { env, serviceModes } from "@/env";
 import { UpstreamServiceError } from "@/lib/errors";
 import * as recipeJsonLdModule from "@/lib/search/recipe-jsonld";
 import {
   extractRecipeExcerpt,
   searchWebRecipes,
 } from "@/lib/search/web-search";
+import {
+  withEnvOverrides,
+  withServiceModes,
+} from "@/app/api/__tests__/test-helpers";
 
 const originalFetch = globalThis.fetch;
 
@@ -29,18 +32,41 @@ describe("searchWebRecipes (mock catalog)", () => {
     }
   });
 
-  it("synthesizes realistic fallback snippets for uncommon ingredients", async () => {
-    const result = await searchWebRecipes(["dragonfruit", "kohlrabi"], []);
+  it("ranks non-index-0 catalog matches first without prepending synthetic fallback recipes (EN & ES)", async () => {
+    const enSalmon = await searchWebRecipes(["salmon", "lemon"], []);
+    expect(enSalmon.provider).toBe("mock");
+    expect(enSalmon.results[0]?.title).toMatch(/salmon/i);
+    expect(enSalmon.results[0]?.title).not.toMatch(/quick 20-minute/i);
 
-    expect(result.provider).toBe("mock");
-    expect(result.results[0]?.title).toContain("Dragonfruit");
-    expect(result.results[0]?.title).toContain("Kohlrabi");
-    expect(result.results[1]?.title).toContain("Sheet-Pan Roasted");
+    const esSalmon = await searchWebRecipes(["salmón", "limón"], [], "es");
+    expect(esSalmon.provider).toBe("mock");
+    expect(esSalmon.results[0]?.title).toMatch(/salmón/i);
+    expect(esSalmon.results[0]?.title).not.toMatch(/salteado rápido/i);
+  });
+
+  it("synthesizes realistic fallback snippets for uncommon ingredients (EN & ES)", async () => {
+    const enResult = await searchWebRecipes(["dragonfruit", "kohlrabi"], []);
+    expect(enResult.provider).toBe("mock");
+    expect(enResult.results[0]?.title).toContain("Dragonfruit");
+    expect(enResult.results[0]?.title).toContain("Kohlrabi");
+    expect(enResult.results[1]?.title).toContain("Sheet-Pan Roasted");
+
+    const esCatalog = await searchWebRecipes(
+      ["garbanzos", "espinacas", "tomates"],
+      ["Vegan"],
+      "es"
+    );
+    expect(esCatalog.provider).toBe("mock");
+    expect(esCatalog.results[0]?.title).toMatch(/garbanzos/i);
+
+    const esFallback = await searchWebRecipes(["chirimoya", "caqui"], [], "es");
+    expect(esFallback.results[0]?.title).toContain("Salteado rápido");
+    expect(esFallback.results[1]?.title).toContain("Bandeja al horno");
   });
 });
 
 describe("extractRecipeExcerpt", () => {
-  it("locates the actual Ingredients recipe card section instead of returning blog intro prose", () => {
+  it("locates the actual Ingredients recipe card section in EN and ES instead of returning blog intro prose", () => {
     const longIntro =
       "My grandmother made these potatoes every summer. ".repeat(40);
     const rawPage = [
@@ -70,12 +96,31 @@ describe("extractRecipeExcerpt", () => {
     expect(excerpt).toContain("black olives");
     expect(excerpt).toContain("flat-leaf parsley");
     expect(excerpt.length).toBeLessThanOrEqual(2_200);
+
+    const spanishPage = [
+      "Introducción larga del blog culinario. ".repeat(30),
+      "## Ingredientes",
+      "- 2 cucharadas de aceite de oliva",
+      "- 500 gramos de patatas nuevas",
+      "- 3 dientes de ajo",
+    ].join("\n");
+    const esExcerpt = extractRecipeExcerpt(spanishPage, "Resumen breve");
+    expect(esExcerpt).toContain("patatas nuevas");
+    expect(esExcerpt).toContain("dientes de ajo");
   });
 
-  it("falls back to the search snippet when raw_content is missing", () => {
+  it("falls back safely when raw_content lacks an Ingredients heading or is missing, and truncates long fallbacks", () => {
     expect(extractRecipeExcerpt(null, "Sauté spinach with garlic.")).toBe(
       "Sauté spinach with garlic."
     );
+    expect(extractRecipeExcerpt(null, "x".repeat(2_000))).toHaveLength(1_200);
+    expect(
+      extractRecipeExcerpt(
+        "Just a story with no recipe heading.",
+        "Fallback snippet text"
+      )
+    ).toBe("Fallback snippet text");
+    expect(extractRecipeExcerpt("a".repeat(2_000), "")).toHaveLength(1_400);
   });
 });
 
@@ -86,21 +131,22 @@ describe("searchWebRecipes (live providers)", () => {
     );
   });
 
-  it("parses Tavily responses and throws UpstreamServiceError on HTTP errors", async () => {
-    const originalMode = serviceModes.search;
-    (
-      serviceModes as { search: "tavily" | "serper" | "brave" | "mock" }
-    ).search = "tavily";
-
-    try {
-      globalThis.fetch = vi.fn().mockResolvedValueOnce(
+  it("sends the expected Tavily payload, extracts raw_content excerpts, enriches with locale, and maps errors", async () => {
+    await withServiceModes({ search: "tavily" }, async () => {
+      const fetchMock = vi.fn().mockResolvedValueOnce(
         new Response(
           JSON.stringify({
             results: [
               {
                 title: "Garlic Spinach",
                 url: "https://www.example.com/spinach",
-                content: "Sauté spinach with garlic.",
+                content: "Short blurb",
+                raw_content: [
+                  "Blog story. ".repeat(30),
+                  "## Ingredientes",
+                  "- 200 gramos de espinacas",
+                  "- 2 dientes de ajo",
+                ].join("\n"),
               },
               { title: "Incomplete Entry" },
             ],
@@ -108,17 +154,31 @@ describe("searchWebRecipes (live providers)", () => {
           { status: 200 }
         )
       );
+      globalThis.fetch = fetchMock;
 
-      const ok = await searchWebRecipes(["spinach", "garlic"], ["Vegan"]);
+      const ok = await searchWebRecipes(["espinacas", "ajo"], ["Vegan"], "es");
       expect(ok.provider).toBe("tavily");
-      expect(ok.results).toEqual([
-        {
-          title: "Garlic Spinach",
-          url: "https://www.example.com/spinach",
-          sourceDomain: "example.com",
-          snippet: "Sauté spinach with garlic.",
-        },
-      ]);
+      expect(ok.results).toHaveLength(1);
+      expect(ok.results[0]?.sourceDomain).toBe("example.com");
+      expect(ok.results[0]?.snippet).toContain("200 gramos de espinacas");
+
+      const [calledUrl, calledInit] = fetchMock.mock.calls[0] ?? [];
+      expect(calledUrl).toBe("https://api.tavily.com/search");
+      expect(calledInit?.method).toBe("POST");
+      const sentBody = JSON.parse(String(calledInit?.body)) as {
+        query: string;
+        include_raw_content: boolean;
+        exclude_domains: string[];
+      };
+      expect(sentBody.include_raw_content).toBe(true);
+      expect(sentBody.exclude_domains).toContain("pinterest.com");
+      expect(sentBody.query).toContain("receta");
+      expect(sentBody.query).toContain("espinacas, ajo");
+
+      expect(recipeJsonLdModule.enrichSnippetsWithJsonLd).toHaveBeenCalledWith(
+        ok.results,
+        "es"
+      );
 
       globalThis.fetch = vi
         .fn()
@@ -126,100 +186,127 @@ describe("searchWebRecipes (live providers)", () => {
       await expect(searchWebRecipes(["spinach"], [])).rejects.toBeInstanceOf(
         UpstreamServiceError
       );
-    } finally {
-      (serviceModes as { search: typeof originalMode }).search = originalMode;
-    }
+    });
   });
 
-  it("parses Serper responses including ratings and handles failure", async () => {
-    const originalMode = serviceModes.search;
-    const originalKey = env.SERPER_API_KEY;
-    (
-      serviceModes as { search: "tavily" | "serper" | "brave" | "mock" }
-    ).search = "serper";
-    (env as { SERPER_API_KEY?: string }).SERPER_API_KEY = "test-serper-key";
-
-    try {
-      globalThis.fetch = vi.fn().mockResolvedValueOnce(
-        new Response(
-          JSON.stringify({
-            organic: [
-              {
-                title: "Tomato Soup",
-                link: "https://www.cooking.org/soup",
-                snippet: "Creamy tomato soup",
-                rating: 4.8,
-                ratingCount: 120,
-              },
-            ],
-          }),
-          { status: 200 }
-        )
-      );
-
-      const ok = await searchWebRecipes(["tomatoes"], []);
-      expect(ok.provider).toBe("serper");
-      expect(ok.results[0]?.sourceDomain).toBe("cooking.org");
-      expect(ok.results[0]?.snippet).toContain("Rating: 4.8/5 (120 reviews)");
-
-      globalThis.fetch = vi
-        .fn()
-        .mockResolvedValueOnce(new Response("error", { status: 500 }));
-      await expect(searchWebRecipes(["tomatoes"], [])).rejects.toBeInstanceOf(
-        UpstreamServiceError
-      );
-    } finally {
-      (serviceModes as { search: typeof originalMode }).search = originalMode;
-      (env as { SERPER_API_KEY?: string }).SERPER_API_KEY = originalKey;
-    }
-  });
-
-  it("parses Brave responses and handles failure", async () => {
-    const originalMode = serviceModes.search;
-    const originalKey = env.BRAVE_SEARCH_API_KEY;
-    (
-      serviceModes as { search: "tavily" | "serper" | "brave" | "mock" }
-    ).search = "brave";
-    (env as { BRAVE_SEARCH_API_KEY?: string }).BRAVE_SEARCH_API_KEY =
-      "test-brave-key";
-
-    try {
-      globalThis.fetch = vi.fn().mockResolvedValueOnce(
-        new Response(
-          JSON.stringify({
-            web: {
-              results: [
-                {
-                  title: "Egg Scramble",
-                  url: "https://recipes.test/eggs",
-                  description: "Quick 5-minute eggs",
-                },
-              ],
-            },
-          }),
-          { status: 200 }
-        )
-      );
-
-      const ok = await searchWebRecipes(["eggs"], []);
-      expect(ok.provider).toBe("brave");
-      expect(ok.results[0]).toEqual({
-        title: "Egg Scramble",
-        url: "https://recipes.test/eggs",
-        sourceDomain: "recipes.test",
-        snippet: "Quick 5-minute eggs",
+  it("sends Serper auth/locale params, parses ratings, and handles missing key or HTTP failures", async () => {
+    await withServiceModes({ search: "serper" }, async () => {
+      await withEnvOverrides({ SERPER_API_KEY: undefined }, async () => {
+        await expect(searchWebRecipes(["tomatoes"], [])).rejects.toBeInstanceOf(
+          UpstreamServiceError
+        );
       });
 
-      globalThis.fetch = vi
-        .fn()
-        .mockResolvedValueOnce(new Response("error", { status: 503 }));
-      await expect(searchWebRecipes(["eggs"], [])).rejects.toBeInstanceOf(
-        UpstreamServiceError
+      await withEnvOverrides(
+        { SERPER_API_KEY: "test-serper-key" },
+        async () => {
+          const fetchMock = vi.fn().mockResolvedValueOnce(
+            new Response(
+              JSON.stringify({
+                organic: [
+                  {
+                    title: "Tomato Soup",
+                    link: "https://www.cooking.org/soup",
+                    snippet: "Creamy tomato soup",
+                    rating: 4.8,
+                    ratingCount: 120,
+                  },
+                ],
+              }),
+              { status: 200 }
+            )
+          );
+          globalThis.fetch = fetchMock;
+
+          const ok = await searchWebRecipes(["tomates"], [], "es");
+          expect(ok.provider).toBe("serper");
+          expect(ok.results[0]?.sourceDomain).toBe("cooking.org");
+          expect(ok.results[0]?.snippet).toContain(
+            "Rating: 4.8/5 (120 reviews)"
+          );
+
+          const [calledUrl, calledInit] = fetchMock.mock.calls[0] ?? [];
+          expect(calledUrl).toBe("https://google.serper.dev/search");
+          expect(
+            (calledInit?.headers as Record<string, string>)["X-API-KEY"]
+          ).toBe("test-serper-key");
+          expect(JSON.parse(String(calledInit?.body))).toMatchObject({
+            hl: "es",
+            gl: "es",
+            num: 10,
+          });
+
+          globalThis.fetch = vi
+            .fn()
+            .mockResolvedValueOnce(new Response("error", { status: 500 }));
+          await expect(
+            searchWebRecipes(["tomatoes"], [])
+          ).rejects.toBeInstanceOf(UpstreamServiceError);
+        }
       );
-    } finally {
-      (serviceModes as { search: typeof originalMode }).search = originalMode;
-      (env as { BRAVE_SEARCH_API_KEY?: string }).BRAVE_SEARCH_API_KEY =
-        originalKey;
-    }
+    });
+  });
+
+  it("sends Brave auth/locale query params, parses results, and handles missing key or HTTP failures", async () => {
+    await withServiceModes({ search: "brave" }, async () => {
+      await withEnvOverrides({ BRAVE_SEARCH_API_KEY: undefined }, async () => {
+        await expect(searchWebRecipes(["eggs"], [])).rejects.toBeInstanceOf(
+          UpstreamServiceError
+        );
+      });
+
+      await withEnvOverrides(
+        { BRAVE_SEARCH_API_KEY: "test-brave-key" },
+        async () => {
+          const fetchMock = vi.fn().mockResolvedValueOnce(
+            new Response(
+              JSON.stringify({
+                web: {
+                  results: [
+                    {
+                      title: "Egg Scramble",
+                      url: "https://recipes.test/eggs",
+                      description: "Quick 5-minute eggs",
+                    },
+                  ],
+                },
+              }),
+              { status: 200 }
+            )
+          );
+          globalThis.fetch = fetchMock;
+
+          const ok = await searchWebRecipes(["huevos"], [], "es");
+          expect(ok.provider).toBe("brave");
+          expect(ok.results[0]).toEqual({
+            title: "Egg Scramble",
+            url: "https://recipes.test/eggs",
+            sourceDomain: "recipes.test",
+            snippet: "Quick 5-minute eggs",
+          });
+
+          const [calledUrl, calledInit] = fetchMock.mock.calls[0] ?? [];
+          const parsedUrl = new URL(String(calledUrl));
+          expect(parsedUrl.origin + parsedUrl.pathname).toBe(
+            "https://api.search.brave.com/res/v1/web/search"
+          );
+          expect(parsedUrl.searchParams.get("count")).toBe("10");
+          expect(parsedUrl.searchParams.get("search_lang")).toBe("es");
+          expect(parsedUrl.searchParams.get("country")).toBe("ES");
+          expect(
+            (calledInit?.headers as Record<string, string>)[
+              "X-Subscription-Token"
+            ]
+          ).toBe("test-brave-key");
+
+          globalThis.fetch = vi
+            .fn()
+            .mockResolvedValueOnce(new Response("error", { status: 503 }));
+          await expect(searchWebRecipes(["eggs"], [])).rejects.toBeInstanceOf(
+            UpstreamServiceError
+          );
+        }
+      );
+    });
   });
 });

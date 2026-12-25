@@ -1,5 +1,7 @@
 import crypto from "node:crypto";
 import { describe, expect, it } from "vitest";
+import { db, ensureDbReady } from "@/db";
+import { savedRecipes } from "@/db/schema";
 import {
   DELETE as deleteSavedByQuery,
   GET as getSaved,
@@ -9,7 +11,7 @@ import { DELETE as deleteSavedById } from "@/app/api/recipes/saved/[id]/route";
 import { createAuthenticatedTestUser } from "./test-helpers";
 
 describe("Saved Recipes API integration", () => {
-  it("requires authentication for GET, POST, and DELETE", async () => {
+  it("requires authentication for GET, POST, and DELETE endpoints", async () => {
     const getRes = await getSaved(
       new Request("http://localhost:3000/api/recipes/saved")
     );
@@ -40,11 +42,9 @@ describe("Saved Recipes API integration", () => {
     expect(delIdRes.status).toBe(401);
   });
 
-  it("supports creating, listing, preventing duplicates, and deleting saved recipes", async () => {
-    const { cookieHeader } = await createAuthenticatedTestUser("saved");
-    const recipeUrl = `https://example.com/recipes/${crypto.randomUUID()}`;
+  it("rejects malformed JSON and non-http(s) recipe URLs with 400 without persisting rows", async () => {
+    const { cookieHeader } = await createAuthenticatedTestUser("saved-invalid");
 
-    // Invalid JSON -> 400
     const badJson = await postSaved(
       new Request("http://localhost:3000/api/recipes/saved", {
         method: "POST",
@@ -53,8 +53,8 @@ describe("Saved Recipes API integration", () => {
       })
     );
     expect(badJson.status).toBe(400);
+    expect((await badJson.json()).error.code).toBe("BAD_REQUEST");
 
-    // Reject non-http(s) URL schemes (XSS / open-redirect guard) -> 400
     const badScheme = await postSaved(
       new Request("http://localhost:3000/api/recipes/saved", {
         method: "POST",
@@ -67,8 +67,21 @@ describe("Saved Recipes API integration", () => {
       })
     );
     expect(badScheme.status).toBe(400);
+    expect((await badScheme.json()).error.code).toBe("VALIDATION_ERROR");
 
-    // Create -> 201
+    const listRes = await getSaved(
+      new Request("http://localhost:3000/api/recipes/saved", {
+        headers: { cookie: cookieHeader },
+      })
+    );
+    expect(listRes.status).toBe(200);
+    expect((await listRes.json()).recipes).toEqual([]);
+  });
+
+  it("creates, lists, prevents per-user duplicates (409), and deletes via [id], ?id=, and ?recipeUrl=", async () => {
+    const { cookieHeader } = await createAuthenticatedTestUser("saved-crud");
+    const recipeUrl = `https://example.com/recipes/${crypto.randomUUID()}`;
+
     const createRes = await postSaved(
       new Request("http://localhost:3000/api/recipes/saved", {
         method: "POST",
@@ -84,12 +97,14 @@ describe("Saved Recipes API integration", () => {
         }),
       })
     );
-    const createdBody = await createRes.json();
+    const createdBody = (await createRes.json()) as {
+      recipe: { id: string; recipeUrl: string };
+    };
     expect(createRes.status).toBe(201);
     expect(createdBody.recipe.recipeUrl).toBe(recipeUrl);
-    const savedId: string = createdBody.recipe.id;
+    const savedId = createdBody.recipe.id;
 
-    // Duplicate -> 409
+    // Duplicate -> 409 Conflict
     const dupRes = await postSaved(
       new Request("http://localhost:3000/api/recipes/saved", {
         method: "POST",
@@ -109,11 +124,11 @@ describe("Saved Recipes API integration", () => {
         headers: { cookie: cookieHeader },
       })
     );
-    const listBody = await listRes.json();
+    const listBody = (await listRes.json()) as {
+      recipes: Array<{ id: string }>;
+    };
     expect(listRes.status).toBe(200);
-    expect(listBody.recipes.some((r: { id: string }) => r.id === savedId)).toBe(
-      true
-    );
+    expect(listBody.recipes.map((r) => r.id)).toContain(savedId);
 
     // Delete via [id] route -> 200, then 404 on repeat
     const delById = await deleteSavedById(
@@ -144,7 +159,46 @@ describe("Saved Recipes API integration", () => {
     );
     expect(missingParam.status).toBe(400);
 
-    // Create another recipe and delete via recipeUrl query parameter
+    // Create and delete via ?id= query parameter -> 200, then 404
+    const urlByQueryId = `https://example.com/recipes/${crypto.randomUUID()}`;
+    const createByIdRes = await postSaved(
+      new Request("http://localhost:3000/api/recipes/saved", {
+        method: "POST",
+        headers: { "content-type": "application/json", cookie: cookieHeader },
+        body: JSON.stringify({
+          recipeUrl: urlByQueryId,
+          title: "Lemon Lentil Soup",
+          sourceDomain: "example.com",
+        }),
+      })
+    );
+    const id2 = ((await createByIdRes.json()) as { recipe: { id: string } })
+      .recipe.id;
+
+    const delByQueryId = await deleteSavedByQuery(
+      new Request(
+        `http://localhost:3000/api/recipes/saved?id=${encodeURIComponent(id2)}`,
+        {
+          method: "DELETE",
+          headers: { cookie: cookieHeader },
+        }
+      )
+    );
+    expect(delByQueryId.status).toBe(200);
+    expect(await delByQueryId.json()).toEqual({ deleted: true, id: id2 });
+
+    const delMissingId = await deleteSavedByQuery(
+      new Request(
+        `http://localhost:3000/api/recipes/saved?id=${encodeURIComponent(id2)}`,
+        {
+          method: "DELETE",
+          headers: { cookie: cookieHeader },
+        }
+      )
+    );
+    expect(delMissingId.status).toBe(404);
+
+    // Create and delete via ?recipeUrl= query parameter -> 200, then 404
     const url2 = `https://example.com/recipes/${crypto.randomUUID()}`;
     await postSaved(
       new Request("http://localhost:3000/api/recipes/saved", {
@@ -179,5 +233,140 @@ describe("Saved Recipes API integration", () => {
       )
     );
     expect(delMissingUrl.status).toBe(404);
+  });
+
+  it("isolates saved recipes strictly per user and allows two users to save the same URL", async () => {
+    const userA = await createAuthenticatedTestUser("owner-a");
+    const userB = await createAuthenticatedTestUser("owner-b");
+    const sharedUrl = `https://example.com/recipes/${crypto.randomUUID()}`;
+
+    const createARes = await postSaved(
+      new Request("http://localhost:3000/api/recipes/saved", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          cookie: userA.cookieHeader,
+        },
+        body: JSON.stringify({
+          recipeUrl: sharedUrl,
+          title: "User A Recipe",
+          sourceDomain: "example.com",
+        }),
+      })
+    );
+    expect(createARes.status).toBe(201);
+    const userARecipeId = (
+      (await createARes.json()) as { recipe: { id: string } }
+    ).recipe.id;
+
+    // User B cannot see User A's saved recipe
+    const listB = await getSaved(
+      new Request("http://localhost:3000/api/recipes/saved", {
+        headers: { cookie: userB.cookieHeader },
+      })
+    );
+    expect(listB.status).toBe(200);
+    expect((await listB.json()).recipes).toEqual([]);
+
+    // User B cannot delete User A's recipe through any delete endpoint
+    const delByIdAttempt = await deleteSavedById(
+      new Request(`http://localhost:3000/api/recipes/saved/${userARecipeId}`, {
+        method: "DELETE",
+        headers: { cookie: userB.cookieHeader },
+      }),
+      { params: Promise.resolve({ id: userARecipeId }) }
+    );
+    expect(delByIdAttempt.status).toBe(404);
+
+    const delByQueryIdAttempt = await deleteSavedByQuery(
+      new Request(
+        `http://localhost:3000/api/recipes/saved?id=${encodeURIComponent(userARecipeId)}`,
+        {
+          method: "DELETE",
+          headers: { cookie: userB.cookieHeader },
+        }
+      )
+    );
+    expect(delByQueryIdAttempt.status).toBe(404);
+
+    const delByUrlAttempt = await deleteSavedByQuery(
+      new Request(
+        `http://localhost:3000/api/recipes/saved?recipeUrl=${encodeURIComponent(sharedUrl)}`,
+        {
+          method: "DELETE",
+          headers: { cookie: userB.cookieHeader },
+        }
+      )
+    );
+    expect(delByUrlAttempt.status).toBe(404);
+
+    // User A's recipe remains intact
+    const listA = await getSaved(
+      new Request("http://localhost:3000/api/recipes/saved", {
+        headers: { cookie: userA.cookieHeader },
+      })
+    );
+    const listABody = (await listA.json()) as {
+      recipes: Array<{ id: string }>;
+    };
+    expect(listABody.recipes.map((r) => r.id)).toEqual([userARecipeId]);
+
+    // User B can independently save the exact same URL
+    const createBRes = await postSaved(
+      new Request("http://localhost:3000/api/recipes/saved", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          cookie: userB.cookieHeader,
+        },
+        body: JSON.stringify({
+          recipeUrl: sharedUrl,
+          title: "User B Recipe",
+          sourceDomain: "example.com",
+        }),
+      })
+    );
+    expect(createBRes.status).toBe(201);
+  });
+
+  it("enforces the 200-recipe cap per user with 400", async () => {
+    await ensureDbReady();
+    const user = await createAuthenticatedTestUser("saved-cap");
+    const prefix = crypto.randomUUID().slice(0, 8);
+
+    const rows = Array.from({ length: 200 }, (_, i) => ({
+      id: crypto.randomUUID(),
+      userId: user.userId,
+      recipeUrl: `https://example.com/cap/${prefix}/${i}`,
+      title: `Recipe ${i}`,
+      sourceDomain: "example.com",
+      rating: null,
+      cookTime: null,
+      matchedIngredients: ["eggs"],
+      missingIngredients: [],
+    }));
+    await db.insert(savedRecipes).values(rows);
+
+    const res = await postSaved(
+      new Request("http://localhost:3000/api/recipes/saved", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "accept-language": "es-ES,es;q=0.9",
+          cookie: user.cookieHeader,
+        },
+        body: JSON.stringify({
+          recipeUrl: `https://example.com/cap/${prefix}/overflow`,
+          title: "Overflow Recipe",
+          sourceDomain: "example.com",
+        }),
+      })
+    );
+    const body = (await res.json()) as {
+      error: { code: string; message: string };
+    };
+    expect(res.status).toBe(400);
+    expect(body.error.code).toBe("BAD_REQUEST");
+    expect(body.error.message).toContain("200");
   });
 });

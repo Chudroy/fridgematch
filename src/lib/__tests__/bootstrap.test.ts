@@ -8,7 +8,11 @@ import {
   loadServerInitialData,
 } from "@/lib/bootstrap";
 import * as sessionModule from "@/lib/session";
-import { createAuthenticatedTestUser } from "@/app/api/__tests__/test-helpers";
+import { fulfillCreditPack } from "@/lib/stripe";
+import {
+  createAuthenticatedTestUser,
+  createUniqueTestIp,
+} from "@/app/api/__tests__/test-helpers";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -16,7 +20,7 @@ afterEach(() => {
 
 describe("bootstrap helpers", () => {
   it("loads anonymous initial data with rate limit and empty saved recipes", async () => {
-    const hdrs = new Headers({ "x-forwarded-for": "198.51.100.201" });
+    const hdrs = new Headers({ "x-forwarded-for": createUniqueTestIp() });
     const data = await loadServerInitialData(hdrs);
 
     expect(data.user).toBeNull();
@@ -29,31 +33,80 @@ describe("bootstrap helpers", () => {
     expect(me.rateLimit).toMatchObject({ limit: 3, remaining: 3 });
   });
 
-  it("loads authenticated initial data including saved recipes sorted newest first", async () => {
+  it("loads authenticated initial data with saved recipes sorted newest first, isolated per user, and reflects testTopUpClaimed", async () => {
     await ensureDbReady();
-    const user = await createAuthenticatedTestUser("bootstrap");
-    const recipeId = crypto.randomUUID();
-    await db.insert(savedRecipes).values({
-      id: recipeId,
-      userId: user.userId,
-      recipeUrl: `https://example.com/bootstrap-${recipeId}`,
-      title: "Bootstrap Pasta",
-      sourceDomain: "example.com",
-      rating: 4.9,
-      cookTime: "20 mins",
-      matchedIngredients: ["pasta"],
-      missingIngredients: ["basil"],
-    });
+    const user = await createAuthenticatedTestUser("bootstrap-owner");
+    const otherUser = await createAuthenticatedTestUser("bootstrap-other");
+
+    const olderId = crypto.randomUUID();
+    const newerId = crypto.randomUUID();
+    const otherId = crypto.randomUUID();
+
+    await db.insert(savedRecipes).values([
+      {
+        id: olderId,
+        userId: user.userId,
+        recipeUrl: `https://example.com/bootstrap-older-${olderId}`,
+        title: "Older Pasta",
+        sourceDomain: "example.com",
+        rating: 4.5,
+        cookTime: "20 mins",
+        matchedIngredients: ["pasta"],
+        missingIngredients: ["basil"],
+        createdAt: new Date("2026-01-01T10:00:00.000Z"),
+      },
+      {
+        id: newerId,
+        userId: user.userId,
+        recipeUrl: `https://example.com/bootstrap-newer-${newerId}`,
+        title: "Newer Soup",
+        sourceDomain: "example.com",
+        rating: 4.9,
+        cookTime: "15 mins",
+        matchedIngredients: ["tomatoes"],
+        missingIngredients: [],
+        createdAt: new Date("2026-01-02T10:00:00.000Z"),
+      },
+      {
+        id: otherId,
+        userId: otherUser.userId,
+        recipeUrl: `https://example.com/bootstrap-other-${otherId}`,
+        title: "Other User Recipe",
+        sourceDomain: "example.com",
+        rating: 5.0,
+        cookTime: "10 mins",
+        matchedIngredients: ["eggs"],
+        missingIngredients: [],
+        createdAt: new Date("2026-01-03T10:00:00.000Z"),
+      },
+    ]);
 
     const hdrs = new Headers({ cookie: user.cookieHeader });
     const listed = await listSavedRecipesForUser(user.userId);
-    expect(listed.some((r) => r.id === recipeId)).toBe(true);
+    expect(listed.map((r) => r.id)).toEqual([newerId, olderId]);
 
-    const data = await loadServerInitialData(hdrs);
-    expect(data.user?.id).toBe(user.userId);
-    expect(data.rateLimit).toBeNull();
-    expect(data.savedRecipes.some((r) => r.id === recipeId)).toBe(true);
-    expect(data.testTopUpClaimed).toBe(false);
+    const initialBeforeTopUp = await loadServerInitialData(hdrs);
+    expect(initialBeforeTopUp.user?.id).toBe(user.userId);
+    expect(initialBeforeTopUp.rateLimit).toBeNull();
+    expect(initialBeforeTopUp.savedRecipes.map((r) => r.id)).toEqual([
+      newerId,
+      olderId,
+    ]);
+    expect(initialBeforeTopUp.testTopUpClaimed).toBe(false);
+
+    await fulfillCreditPack({
+      eventId: `evt_bootstrap_${crypto.randomUUID()}`,
+      eventType: "checkout.session.completed",
+      userId: user.userId,
+      creditsToAdd: 10,
+      enforceSingleTestTopUp: true,
+    });
+
+    const initialAfterTopUp = await loadServerInitialData(hdrs);
+    expect(initialAfterTopUp.testTopUpClaimed).toBe(true);
+    const meAfterTopUp = await loadMePayload(hdrs);
+    expect(meAfterTopUp.testTopUpClaimed).toBe(true);
+    expect(meAfterTopUp.user?.credits).toBe(user.credits + 10);
   });
 
   it("falls back safely when session lookup throws during SSR bootstrap", async () => {

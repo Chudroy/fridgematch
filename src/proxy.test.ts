@@ -19,21 +19,40 @@ afterEach(() => {
 });
 
 describe("SITE_LOCK_PASSWORD proxy gate", () => {
-  it("allows all requests when SITE_LOCK_PASSWORD is unset", () => {
+  it("allows all requests when SITE_LOCK_PASSWORD is unset or whitespace-only", () => {
     delete process.env.SITE_LOCK_PASSWORD;
-    const res = proxy(
-      new NextRequest("https://fridgematch.ngaritagoitia.com/")
-    );
-    expect(res.status).toBe(200);
+    expect(
+      proxy(new NextRequest("https://fridgematch.ngaritagoitia.com/")).status
+    ).toBe(200);
+
+    process.env.SITE_LOCK_PASSWORD = "   ";
+    expect(
+      proxy(new NextRequest("https://fridgematch.ngaritagoitia.com/")).status
+    ).toBe(200);
   });
 
-  it("blocks unauthenticated or invalid requests with 401 Basic Auth challenge", () => {
+  it("blocks unauthenticated, non-Basic, malformed, or invalid credentials with 401 Basic Auth challenge", () => {
     process.env.SITE_LOCK_PASSWORD = "secret-preview-pass";
     const unauth = proxy(
       new NextRequest("https://fridgematch.ngaritagoitia.com/")
     );
     expect(unauth.status).toBe(401);
     expect(unauth.headers.get("www-authenticate")).toContain("Basic");
+
+    const bearer = proxy(
+      new NextRequest("https://fridgematch.ngaritagoitia.com/", {
+        headers: { authorization: "Bearer some-token" },
+      })
+    );
+    expect(bearer.status).toBe(401);
+
+    const noColon = Buffer.from("just-a-token").toString("base64");
+    const malformed = proxy(
+      new NextRequest("https://fridgematch.ngaritagoitia.com/", {
+        headers: { authorization: `Basic ${noColon}` },
+      })
+    );
+    expect(malformed.status).toBe(401);
 
     const badCreds = Buffer.from("admin:wrong-pass").toString("base64");
     const bad = proxy(
@@ -44,35 +63,70 @@ describe("SITE_LOCK_PASSWORD proxy gate", () => {
     expect(bad.status).toBe(401);
   });
 
-  it("allows valid Basic Auth credentials", () => {
-    process.env.SITE_LOCK_USER = "nico";
+  it("allows valid Basic Auth credentials including default admin user and colons in password", () => {
+    delete process.env.SITE_LOCK_USER;
     process.env.SITE_LOCK_PASSWORD = "secret-preview-pass";
-    const creds = Buffer.from("nico:secret-preview-pass").toString("base64");
-
-    const res = proxy(
-      new NextRequest("https://fridgematch.ngaritagoitia.com/", {
-        headers: { authorization: `Basic ${creds}` },
-      })
+    const defaultCreds = Buffer.from("admin:secret-preview-pass").toString(
+      "base64"
     );
-    expect(res.status).toBe(200);
+    expect(
+      proxy(
+        new NextRequest("https://fridgematch.ngaritagoitia.com/", {
+          headers: { authorization: `Basic ${defaultCreds}` },
+        })
+      ).status
+    ).toBe(200);
+
+    process.env.SITE_LOCK_USER = "nico";
+    process.env.SITE_LOCK_PASSWORD = "my:secret:password";
+    const colonCreds = Buffer.from("nico:my:secret:password").toString(
+      "base64"
+    );
+    expect(
+      proxy(
+        new NextRequest("https://fridgematch.ngaritagoitia.com/", {
+          headers: { authorization: `Basic ${colonCreds}` },
+        })
+      ).status
+    ).toBe(200);
   });
 
-  it("bypasses /api/webhooks/stripe and /api/health even when locked", () => {
+  it("bypasses /api/webhooks/stripe (and subpaths) and /api/health, while blocking prefix-confusion paths", () => {
     process.env.SITE_LOCK_PASSWORD = "secret-preview-pass";
 
-    const webhook = proxy(
-      new NextRequest(
-        "https://fridgematch.ngaritagoitia.com/api/webhooks/stripe",
-        {
-          method: "POST",
-        }
-      )
-    );
-    expect(webhook.status).toBe(200);
+    expect(
+      proxy(
+        new NextRequest(
+          "https://fridgematch.ngaritagoitia.com/api/webhooks/stripe",
+          { method: "POST" }
+        )
+      ).status
+    ).toBe(200);
+    expect(
+      proxy(
+        new NextRequest(
+          "https://fridgematch.ngaritagoitia.com/api/webhooks/stripe/extra",
+          { method: "POST" }
+        )
+      ).status
+    ).toBe(200);
+    expect(
+      proxy(new NextRequest("https://fridgematch.ngaritagoitia.com/api/health"))
+        .status
+    ).toBe(200);
 
-    const health = proxy(
-      new NextRequest("https://fridgematch.ngaritagoitia.com/api/health")
-    );
-    expect(health.status).toBe(200);
+    expect(
+      proxy(
+        new NextRequest("https://fridgematch.ngaritagoitia.com/api/healthcheck")
+      ).status
+    ).toBe(401);
+    expect(
+      proxy(
+        new NextRequest(
+          "https://fridgematch.ngaritagoitia.com/api/webhooks/stripe-evil",
+          { method: "POST" }
+        )
+      ).status
+    ).toBe(401);
   });
 });

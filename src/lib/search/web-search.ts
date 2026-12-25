@@ -369,17 +369,16 @@ function searchMockCatalog(
   const dietFiltered = scored.filter((entry) => entry.matchesDiet);
   const pool = dietFiltered.length >= 3 ? dietFiltered : scored;
 
-  const ranked = pool
-    .toSorted((a, b) => {
-      if (b.overlap !== a.overlap) {
-        return b.overlap - a.overlap;
-      }
-      return (b.item.mockMeta?.rating ?? 0) - (a.item.mockMeta?.rating ?? 0);
-    })
-    .slice(0, 8)
-    .map((entry) => entry.item);
+  const sortedPool = pool.toSorted((a, b) => {
+    if (b.overlap !== a.overlap) {
+      return b.overlap - a.overlap;
+    }
+    return (b.item.mockMeta?.rating ?? 0) - (a.item.mockMeta?.rating ?? 0);
+  });
 
-  const topOverlap = pool[0]?.overlap ?? 0;
+  const ranked = sortedPool.slice(0, 8).map((entry) => entry.item);
+
+  const topOverlap = sortedPool[0]?.overlap ?? 0;
   if (topOverlap === 0 && ingredients.length > 0) {
     const primary = ingredients.slice(0, 4);
     const fallbacks =

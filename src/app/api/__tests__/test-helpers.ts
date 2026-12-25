@@ -3,6 +3,66 @@ import { eq } from "drizzle-orm";
 import { db, ensureDbReady } from "@/db";
 import { users } from "@/db/schema";
 import { auth } from "@/lib/auth";
+import { env, serviceModes } from "@/env";
+
+let nextTestIpCounter = 1;
+
+/**
+ * Generates a deterministic, unique TEST-NET-2 IPv4/IPv6 address for each call
+ * so rate-limit tests never collide or rely on Math.random().
+ */
+export function createUniqueTestIp(): string {
+  const index = nextTestIpCounter++;
+  const high = Math.floor(index / 250);
+  const low = (index % 250) + 1;
+  return `2001:db8::${high.toString(16)}:${low.toString(16)}`;
+}
+
+/**
+ * Temporarily overrides mutable properties on `env` and always restores them.
+ */
+export async function withEnvOverrides<T>(
+  overrides: Partial<{ -readonly [K in keyof typeof env]: (typeof env)[K] }>,
+  fn: () => Promise<T> | T
+): Promise<T> {
+  const mutableEnv = env as Record<string, unknown>;
+  const saved = new Map<string, unknown>();
+  for (const key of Object.keys(overrides)) {
+    saved.set(key, mutableEnv[key]);
+    mutableEnv[key] = overrides[key as keyof typeof overrides];
+  }
+  try {
+    return await fn();
+  } finally {
+    for (const [key, value] of saved) {
+      mutableEnv[key] = value;
+    }
+  }
+}
+
+/**
+ * Temporarily overrides mutable properties on `serviceModes` and always restores them.
+ */
+export async function withServiceModes<T>(
+  overrides: Partial<{
+    -readonly [K in keyof typeof serviceModes]: (typeof serviceModes)[K];
+  }>,
+  fn: () => Promise<T> | T
+): Promise<T> {
+  const mutableModes = serviceModes as Record<string, unknown>;
+  const saved = new Map<string, unknown>();
+  for (const key of Object.keys(overrides)) {
+    saved.set(key, mutableModes[key]);
+    mutableModes[key] = overrides[key as keyof typeof overrides];
+  }
+  try {
+    return await fn();
+  } finally {
+    for (const [key, value] of saved) {
+      mutableModes[key] = value;
+    }
+  }
+}
 
 export function extractCookieHeader(response: Response): string {
   const cookies =

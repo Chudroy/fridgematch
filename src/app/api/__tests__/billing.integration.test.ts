@@ -1,27 +1,74 @@
 import crypto from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
-import type Stripe from "stripe";
+import Stripe from "stripe";
 import { db, ensureDbReady } from "@/db";
 import { users } from "@/db/schema";
-import { env, serviceModes } from "@/env";
 import * as stripeLib from "@/lib/stripe";
 import { POST as postCheckout } from "@/app/api/checkout/route";
 import { POST as postWebhook } from "@/app/api/webhooks/stripe/route";
-import { createAuthenticatedTestUser } from "./test-helpers";
+import {
+  createAuthenticatedTestUser,
+  withEnvOverrides,
+  withServiceModes,
+} from "./test-helpers";
+
+const TEST_WEBHOOK_SECRET = "whsec_test_hmac_secret";
+
+function createTestStripeInstance(): Stripe {
+  return new Stripe("sk_test_fake_key_for_hmac");
+}
+
+function buildSignedWebhookRequest(
+  realStripe: Stripe,
+  payload: string,
+  secret = TEST_WEBHOOK_SECRET
+): Request {
+  const signature = realStripe.webhooks.generateTestHeaderString({
+    payload,
+    secret,
+  });
+  return new Request("http://localhost:3000/api/webhooks/stripe", {
+    method: "POST",
+    headers: { "stripe-signature": signature },
+    body: payload,
+  });
+}
+
+async function createWebhookUser(initialCredits = 3): Promise<string> {
+  await ensureDbReady();
+  const userId = `webhook-user-${crypto.randomUUID()}`;
+  await db.insert(users).values({
+    id: userId,
+    name: "Webhook Tester",
+    email: `${userId}@example.com`,
+    credits: initialCredits,
+  });
+  return userId;
+}
+
+async function getDbCredits(userId: string): Promise<number | undefined> {
+  const [row] = await db
+    .select({ credits: users.credits })
+    .from(users)
+    .where(eq(users.id, userId));
+  return row?.credits;
+}
 
 afterEach(() => {
   vi.restoreAllMocks();
 });
 
 describe("Billing, Checkout, and Stripe Webhook API integration", () => {
-  it("POST /api/checkout requires authentication and fulfills mock credits transactionally", async () => {
+  it("POST /api/checkout requires authentication (401)", async () => {
     const unauth = await postCheckout(
       new Request("http://localhost:3000/api/checkout", { method: "POST" })
     );
     expect(unauth.status).toBe(401);
+  });
 
-    const user = await createAuthenticatedTestUser("billing");
+  it("POST /api/checkout fulfills mock credits transactionally once and blocks repeat demo top-up (409)", async () => {
+    const user = await createAuthenticatedTestUser("billing-mock");
 
     const checkoutRes = await postCheckout(
       new Request("http://localhost:3000/api/checkout", {
@@ -30,14 +77,14 @@ describe("Billing, Checkout, and Stripe Webhook API integration", () => {
       })
     );
     const checkoutBody = await checkoutRes.json();
+    const expectedCredits = user.credits + stripeLib.TEST_CHEF_PACK.credits;
 
     expect(checkoutRes.status).toBe(200);
     expect(checkoutBody.mode).toBe("mock");
     expect(checkoutBody.fulfilled).toBe(true);
     expect(checkoutBody.creditsAdded).toBe(stripeLib.TEST_CHEF_PACK.credits);
-    expect(checkoutBody.creditsRemaining).toBe(
-      user.credits + stripeLib.TEST_CHEF_PACK.credits
-    );
+    expect(checkoutBody.creditsRemaining).toBe(expectedCredits);
+    expect(await getDbCredits(user.userId)).toBe(expectedCredits);
 
     // Second demo top-up on the same account is blocked (409 Conflict)
     const secondDemoRes = await postCheckout(
@@ -47,12 +94,13 @@ describe("Billing, Checkout, and Stripe Webhook API integration", () => {
       })
     );
     expect(secondDemoRes.status).toBe(409);
+    expect(await getDbCredits(user.userId)).toBe(expectedCredits);
+  });
 
-    // Defense-in-depth: never grant mock credits when MOCK_MODE is false
+  it("POST /api/checkout fails closed with 503 BILLING_UNAVAILABLE when MOCK_MODE=false and Stripe is unconfigured", async () => {
     const freshUser = await createAuthenticatedTestUser("billing-prod");
-    const originalMockMode = env.MOCK_MODE;
-    (env as { MOCK_MODE: boolean }).MOCK_MODE = false;
-    try {
+
+    await withEnvOverrides({ MOCK_MODE: false }, async () => {
       const blockedRes = await postCheckout(
         new Request("http://localhost:3000/api/checkout", {
           method: "POST",
@@ -61,9 +109,76 @@ describe("Billing, Checkout, and Stripe Webhook API integration", () => {
       );
       expect(blockedRes.status).toBe(503);
       expect((await blockedRes.json()).error.code).toBe("BILLING_UNAVAILABLE");
-    } finally {
-      (env as { MOCK_MODE: boolean }).MOCK_MODE = originalMockMode;
-    }
+    });
+
+    expect(await getDbCredits(freshUser.userId)).toBe(freshUser.credits);
+  });
+
+  it("POST /api/checkout creates a real Stripe session with user metadata and localized copy, and maps upstream failures to 502", async () => {
+    const user = await createAuthenticatedTestUser("checkout-stripe");
+    const createSession = vi.fn().mockResolvedValueOnce({
+      id: "cs_test_123",
+      url: "https://checkout.stripe.com/pay/cs_test_123",
+    });
+
+    vi.spyOn(stripeLib, "getStripeClient").mockReturnValue({
+      checkout: { sessions: { create: createSession } },
+    } as unknown as Stripe);
+
+    await withServiceModes({ stripe: "stripe" }, async () => {
+      await withEnvOverrides({ STRIPE_SECRET_KEY: "sk_test_123" }, async () => {
+        const okRes = await postCheckout(
+          new Request("http://localhost:3000/api/checkout", {
+            method: "POST",
+            headers: {
+              cookie: user.cookieHeader,
+              "accept-language": "es-ES,es;q=0.9",
+            },
+          })
+        );
+        expect(okRes.status).toBe(200);
+        expect(await okRes.json()).toEqual({
+          mode: "stripe",
+          sessionId: "cs_test_123",
+          url: "https://checkout.stripe.com/pay/cs_test_123",
+        });
+
+        expect(createSession).toHaveBeenCalledTimes(1);
+        const payload = createSession.mock.calls[0]?.[0] as Record<
+          string,
+          unknown
+        >;
+        expect(payload).toMatchObject({
+          mode: "payment",
+          locale: "es",
+          customer_email: user.email,
+          metadata: {
+            userId: user.userId,
+            packId: stripeLib.TEST_CHEF_PACK.id,
+            credits: String(stripeLib.TEST_CHEF_PACK.credits),
+          },
+          line_items: [
+            {
+              quantity: 1,
+              price_data: {
+                currency: "usd",
+                unit_amount: 500,
+              },
+            },
+          ],
+        });
+
+        createSession.mockRejectedValueOnce(new Error("Stripe unavailable"));
+        const errRes = await postCheckout(
+          new Request("http://localhost:3000/api/checkout", {
+            method: "POST",
+            headers: { cookie: user.cookieHeader },
+          })
+        );
+        expect(errRes.status).toBe(502);
+        expect((await errRes.json()).error.code).toBe("UPSTREAM_ERROR");
+      });
+    });
   });
 
   it("POST /api/webhooks/stripe returns 503 when Stripe is not configured", async () => {
@@ -77,199 +192,234 @@ describe("Billing, Checkout, and Stripe Webhook API integration", () => {
     expect((await res.json()).error.code).toBe("STRIPE_NOT_CONFIGURED");
   });
 
-  it("POST /api/webhooks/stripe verifies signatures, fulfills credits idempotently, and ignores unhandled events", async () => {
-    await ensureDbReady();
-    const userId = `webhook-user-${crypto.randomUUID()}`;
-    await db.insert(users).values({
-      id: userId,
-      name: "Webhook Tester",
-      email: `${userId}@example.com`,
-      credits: 3,
-    });
+  it("POST /api/webhooks/stripe verifies real raw-body HMAC signatures and rejects missing or tampered signatures with 400", async () => {
+    const realStripe = createTestStripeInstance();
+    vi.spyOn(stripeLib, "getStripeClient").mockReturnValue(realStripe);
 
-    const originalWebhookSecret = env.STRIPE_WEBHOOK_SECRET;
-    (env as { STRIPE_WEBHOOK_SECRET?: string }).STRIPE_WEBHOOK_SECRET =
-      "whsec_test_secret";
+    await withEnvOverrides(
+      { STRIPE_WEBHOOK_SECRET: TEST_WEBHOOK_SECRET },
+      async () => {
+        const noSig = await postWebhook(
+          new Request("http://localhost:3000/api/webhooks/stripe", {
+            method: "POST",
+            body: "{}",
+          })
+        );
+        expect(noSig.status).toBe(400);
 
-    const constructEvent = vi.fn();
-    vi.spyOn(stripeLib, "getStripeClient").mockReturnValue({
-      webhooks: { constructEvent },
-    } as unknown as Stripe);
-
-    try {
-      // Missing signature -> 400
-      const noSig = await postWebhook(
-        new Request("http://localhost:3000/api/webhooks/stripe", {
-          method: "POST",
-          body: "{}",
-        })
-      );
-      expect(noSig.status).toBe(400);
-
-      // Invalid signature -> 400
-      constructEvent.mockImplementationOnce(() => {
-        throw new Error("Bad signature");
-      });
-      const badSig = await postWebhook(
-        new Request("http://localhost:3000/api/webhooks/stripe", {
-          method: "POST",
-          headers: { "stripe-signature": "t=1,v1=invalid" },
-          body: "{}",
-        })
-      );
-      expect(badSig.status).toBe(400);
-
-      // Valid checkout.session.completed -> fulfills credits once
-      const eventId = `evt_int_${crypto.randomUUID()}`;
-      const completedEvent = {
-        id: eventId,
-        type: "checkout.session.completed",
-        data: {
-          object: {
-            id: "cs_test_1",
-            metadata: { userId, credits: "50" },
+        const rawPayload = JSON.stringify(
+          {
+            id: `evt_sig_${crypto.randomUUID()}`,
+            type: "payment_intent.created",
+            data: { object: {} },
           },
-        },
-      };
-      constructEvent.mockReturnValue(completedEvent);
+          null,
+          2
+        );
+        const badSigHeader = realStripe.webhooks.generateTestHeaderString({
+          payload: rawPayload,
+          secret: "whsec_wrong_secret",
+        });
+        const wrongSecretRes = await postWebhook(
+          new Request("http://localhost:3000/api/webhooks/stripe", {
+            method: "POST",
+            headers: { "stripe-signature": badSigHeader },
+            body: rawPayload,
+          })
+        );
+        expect(wrongSecretRes.status).toBe(400);
 
-      const okRes = await postWebhook(
-        new Request("http://localhost:3000/api/webhooks/stripe", {
-          method: "POST",
-          headers: { "stripe-signature": "t=1,v1=valid" },
-          body: JSON.stringify(completedEvent),
-        })
-      );
-      const okBody = await okRes.json();
-      expect(okRes.status).toBe(200);
-      expect(okBody).toMatchObject({
-        received: true,
-        eventId,
-        alreadyProcessed: false,
-        creditsAdded: stripeLib.TEST_CHEF_PACK.credits,
-      });
+        const tamperedSigHeader = realStripe.webhooks.generateTestHeaderString({
+          payload: JSON.stringify(JSON.parse(rawPayload)),
+          secret: TEST_WEBHOOK_SECRET,
+        });
+        const tamperedRes = await postWebhook(
+          new Request("http://localhost:3000/api/webhooks/stripe", {
+            method: "POST",
+            headers: { "stripe-signature": tamperedSigHeader },
+            body: rawPayload,
+          })
+        );
+        expect(tamperedRes.status).toBe(400);
 
-      // Replay same event -> idempotent 0 credits added
-      const replayRes = await postWebhook(
-        new Request("http://localhost:3000/api/webhooks/stripe", {
-          method: "POST",
-          headers: { "stripe-signature": "t=1,v1=valid" },
-          body: JSON.stringify(completedEvent),
-        })
-      );
-      const replayBody = await replayRes.json();
-      expect(replayRes.status).toBe(200);
-      expect(replayBody.alreadyProcessed).toBe(true);
-      expect(replayBody.creditsAdded).toBe(0);
-
-      const [updatedUser] = await db
-        .select({ credits: users.credits })
-        .from(users)
-        .where(eq(users.id, userId));
-      expect(updatedUser?.credits).toBe(3 + stripeLib.TEST_CHEF_PACK.credits);
-
-      // Unpaid async checkout session -> deferred without granting credits
-      const unpaidEventId = `evt_unpaid_${crypto.randomUUID()}`;
-      constructEvent.mockReturnValueOnce({
-        id: unpaidEventId,
-        type: "checkout.session.completed",
-        data: {
-          object: {
-            id: "cs_test_unpaid",
-            payment_status: "unpaid",
-            metadata: { userId, credits: "50" },
-          },
-        },
-      });
-      const unpaidRes = await postWebhook(
-        new Request("http://localhost:3000/api/webhooks/stripe", {
-          method: "POST",
-          headers: { "stripe-signature": "t=1,v1=valid" },
-          body: "{}",
-        })
-      );
-      expect(unpaidRes.status).toBe(200);
-      expect(await unpaidRes.json()).toMatchObject({
-        received: true,
-        eventId: unpaidEventId,
-        deferred: true,
-      });
-
-      // Missing userId metadata -> 400
-      constructEvent.mockReturnValueOnce({
-        id: `evt_missing_${crypto.randomUUID()}`,
-        type: "checkout.session.completed",
-        data: { object: { id: "cs_test_2", metadata: {} } },
-      });
-      const missingMeta = await postWebhook(
-        new Request("http://localhost:3000/api/webhooks/stripe", {
-          method: "POST",
-          headers: { "stripe-signature": "t=1,v1=valid" },
-          body: "{}",
-        })
-      );
-      expect(missingMeta.status).toBe(400);
-
-      // Unhandled event type -> ignored
-      constructEvent.mockReturnValueOnce({
-        id: `evt_other_${crypto.randomUUID()}`,
-        type: "payment_intent.created",
-        data: { object: {} },
-      });
-      const ignored = await postWebhook(
-        new Request("http://localhost:3000/api/webhooks/stripe", {
-          method: "POST",
-          headers: { "stripe-signature": "t=1,v1=valid" },
-          body: "{}",
-        })
-      );
-      expect(ignored.status).toBe(200);
-      expect(await ignored.json()).toEqual({ received: true, ignored: true });
-    } finally {
-      (env as { STRIPE_WEBHOOK_SECRET?: string }).STRIPE_WEBHOOK_SECRET =
-        originalWebhookSecret;
-    }
+        // Exact raw body with pretty-printed whitespace verifies cleanly
+        const okRes = await postWebhook(
+          buildSignedWebhookRequest(realStripe, rawPayload)
+        );
+        expect(okRes.status).toBe(200);
+        expect(await okRes.json()).toEqual({ received: true, ignored: true });
+      }
+    );
   });
 
-  it("POST /api/checkout creates a real Stripe session and maps upstream failures to 502", async () => {
-    const user = await createAuthenticatedTestUser("checkout-stripe");
-    const originalStripeMode = serviceModes.stripe;
-    const createSession = vi.fn().mockResolvedValueOnce({
-      id: "cs_test_123",
-      url: "https://checkout.stripe.com/pay/cs_test_123",
-    });
+  it("POST /api/webhooks/stripe fulfills server-catalog credits idempotently, ignores tampered metadata.credits, and enforces single test-mode top-up", async () => {
+    const userId = await createWebhookUser(3);
+    const realStripe = createTestStripeInstance();
+    vi.spyOn(stripeLib, "getStripeClient").mockReturnValue(realStripe);
 
-    (serviceModes as { stripe: "stripe" | "mock" }).stripe = "stripe";
-    vi.spyOn(stripeLib, "getStripeClient").mockReturnValue({
-      checkout: { sessions: { create: createSession } },
-    } as unknown as Stripe);
+    await withEnvOverrides(
+      { STRIPE_WEBHOOK_SECRET: TEST_WEBHOOK_SECRET },
+      async () => {
+        const eventId = `evt_int_${crypto.randomUUID()}`;
+        const completedPayload = JSON.stringify({
+          id: eventId,
+          type: "checkout.session.completed",
+          data: {
+            object: {
+              id: "cs_test_1",
+              payment_status: "paid",
+              metadata: { userId, credits: "9999" },
+            },
+          },
+        });
 
-    try {
-      const okRes = await postCheckout(
-        new Request("http://localhost:3000/api/checkout", {
-          method: "POST",
-          headers: { cookie: user.cookieHeader },
-        })
-      );
-      expect(okRes.status).toBe(200);
-      expect(await okRes.json()).toEqual({
-        mode: "stripe",
-        sessionId: "cs_test_123",
-        url: "https://checkout.stripe.com/pay/cs_test_123",
-      });
+        const okRes = await postWebhook(
+          buildSignedWebhookRequest(realStripe, completedPayload)
+        );
+        expect(okRes.status).toBe(200);
+        expect(await okRes.json()).toMatchObject({
+          received: true,
+          eventId,
+          alreadyProcessed: false,
+          creditsAdded: stripeLib.TEST_CHEF_PACK.credits,
+        });
+        expect(await getDbCredits(userId)).toBe(
+          3 + stripeLib.TEST_CHEF_PACK.credits
+        );
 
-      createSession.mockRejectedValueOnce(new Error("Stripe unavailable"));
-      const errRes = await postCheckout(
-        new Request("http://localhost:3000/api/checkout", {
-          method: "POST",
-          headers: { cookie: user.cookieHeader },
-        })
-      );
-      expect(errRes.status).toBe(502);
-      expect((await errRes.json()).error.code).toBe("UPSTREAM_ERROR");
-    } finally {
-      (serviceModes as { stripe: "stripe" | "mock" }).stripe =
-        originalStripeMode;
-    }
+        // Replay same eventId -> idempotent 0 credits added
+        const replayRes = await postWebhook(
+          buildSignedWebhookRequest(realStripe, completedPayload)
+        );
+        expect(replayRes.status).toBe(200);
+        expect(await replayRes.json()).toMatchObject({
+          alreadyProcessed: true,
+          creditsAdded: 0,
+        });
+        expect(await getDbCredits(userId)).toBe(
+          3 + stripeLib.TEST_CHEF_PACK.credits
+        );
+
+        // Distinct eventId for the same user in test/mock mode -> blocked by single test top-up guard
+        const secondEventPayload = JSON.stringify({
+          id: `evt_second_${crypto.randomUUID()}`,
+          type: "checkout.session.completed",
+          data: {
+            object: {
+              id: "cs_test_2",
+              payment_status: "paid",
+              metadata: { userId, credits: "10" },
+            },
+          },
+        });
+        const secondRes = await postWebhook(
+          buildSignedWebhookRequest(realStripe, secondEventPayload)
+        );
+        expect(secondRes.status).toBe(200);
+        expect(await secondRes.json()).toMatchObject({
+          alreadyProcessed: true,
+          creditsAdded: 0,
+        });
+        expect(await getDbCredits(userId)).toBe(
+          3 + stripeLib.TEST_CHEF_PACK.credits
+        );
+      }
+    );
+  });
+
+  it("POST /api/webhooks/stripe defers unpaid async checkout until checkout.session.async_payment_succeeded settles", async () => {
+    const userId = await createWebhookUser(3);
+    const realStripe = createTestStripeInstance();
+    vi.spyOn(stripeLib, "getStripeClient").mockReturnValue(realStripe);
+
+    await withEnvOverrides(
+      { STRIPE_WEBHOOK_SECRET: TEST_WEBHOOK_SECRET },
+      async () => {
+        const unpaidEventId = `evt_unpaid_${crypto.randomUUID()}`;
+        const unpaidPayload = JSON.stringify({
+          id: unpaidEventId,
+          type: "checkout.session.completed",
+          data: {
+            object: {
+              id: "cs_test_unpaid",
+              payment_status: "unpaid",
+              metadata: { userId, credits: "50" },
+            },
+          },
+        });
+
+        const unpaidRes = await postWebhook(
+          buildSignedWebhookRequest(realStripe, unpaidPayload)
+        );
+        expect(unpaidRes.status).toBe(200);
+        expect(await unpaidRes.json()).toMatchObject({
+          received: true,
+          eventId: unpaidEventId,
+          deferred: true,
+        });
+        expect(await getDbCredits(userId)).toBe(3);
+
+        const settledEventId = `evt_settled_${crypto.randomUUID()}`;
+        const settledPayload = JSON.stringify({
+          id: settledEventId,
+          type: "checkout.session.async_payment_succeeded",
+          data: {
+            object: {
+              id: "cs_test_unpaid",
+              payment_status: "paid",
+              metadata: { userId, credits: "50" },
+            },
+          },
+        });
+
+        const settledRes = await postWebhook(
+          buildSignedWebhookRequest(realStripe, settledPayload)
+        );
+        expect(settledRes.status).toBe(200);
+        expect(await settledRes.json()).toMatchObject({
+          received: true,
+          eventId: settledEventId,
+          alreadyProcessed: false,
+          creditsAdded: stripeLib.TEST_CHEF_PACK.credits,
+        });
+        expect(await getDbCredits(userId)).toBe(
+          3 + stripeLib.TEST_CHEF_PACK.credits
+        );
+      }
+    );
+  });
+
+  it("POST /api/webhooks/stripe rejects missing userId metadata (400) and ignores unhandled event types (200)", async () => {
+    const realStripe = createTestStripeInstance();
+    vi.spyOn(stripeLib, "getStripeClient").mockReturnValue(realStripe);
+
+    await withEnvOverrides(
+      { STRIPE_WEBHOOK_SECRET: TEST_WEBHOOK_SECRET },
+      async () => {
+        const missingMetaPayload = JSON.stringify({
+          id: `evt_missing_${crypto.randomUUID()}`,
+          type: "checkout.session.completed",
+          data: { object: { id: "cs_test_missing", metadata: {} } },
+        });
+        const missingMetaRes = await postWebhook(
+          buildSignedWebhookRequest(realStripe, missingMetaPayload)
+        );
+        expect(missingMetaRes.status).toBe(400);
+
+        const unhandledPayload = JSON.stringify({
+          id: `evt_other_${crypto.randomUUID()}`,
+          type: "payment_intent.created",
+          data: { object: {} },
+        });
+        const ignoredRes = await postWebhook(
+          buildSignedWebhookRequest(realStripe, unhandledPayload)
+        );
+        expect(ignoredRes.status).toBe(200);
+        expect(await ignoredRes.json()).toEqual({
+          received: true,
+          ignored: true,
+        });
+      }
+    );
   });
 });
