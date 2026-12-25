@@ -61,6 +61,7 @@ See [documentation/roadmaps/production-integration-roadmap.md](documentation/roa
 - `pnpm test` — Run all Vitest unit and integration tests
 - `pnpm test:unit` — Run unit tests only
 - `pnpm test:integration` — Run API integration tests only
+- `pnpm test:e2e` — Run Playwright interactive smoke suite against a running server (`$0`, mocked APIs)
 - `pnpm test:coverage` — Run tests and generate `coverage/lcov.info` for SonarQube
 - `pnpm sonar:up` — Start SonarQube + PostgreSQL via Docker Compose (`http://localhost:9000`)
 - `pnpm sonar:configure` — Provision strict Quality Gate (`FridgeMatch Strict`), strict TypeScript profile (`FridgeMatch Strict TS`), and print an analysis token

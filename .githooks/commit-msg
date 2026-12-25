@@ -1,0 +1,31 @@
+#!/usr/bin/env sh
+set -eu
+
+msg_file="${1:-}"
+if [ -z "$msg_file" ] || [ ! -f "$msg_file" ]; then
+  printf 'Blocked commit: commit message file not found.\n' >&2
+  exit 1
+fi
+
+subject=$(
+  grep -vE '^(#|[[:space:]]*$)' "$msg_file" | head -n 1 || true
+)
+
+if [ -z "$subject" ]; then
+  printf 'Blocked commit: empty commit message.\n' >&2
+  exit 1
+fi
+
+# Allow Git-generated merge, revert, fixup, squash, and amend commits
+if printf '%s\n' "$subject" | grep -qE '^(Merge |Revert |fixup! |squash! |amend! )'; then
+  exit 0
+fi
+
+if ! printf '%s\n' "$subject" | grep -qE '^(feat|fix|chore|refactor|test|docs|ci|build|perf|style|revert)(\([a-z0-9._/-]+\))?!?: .+'; then
+  printf 'Blocked commit: message does not follow Conventional Commits:\n' >&2
+  printf '  Got: %s\n' "$subject" >&2
+  printf '  Expected: <type>(<optional-scope>): <description>\n' >&2
+  printf '  Types: feat|fix|chore|refactor|test|docs|ci|build|perf|style|revert\n' >&2
+  printf '  Example: feat(search): add dietary filter caching\n' >&2
+  exit 1
+fi

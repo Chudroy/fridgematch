@@ -33,7 +33,7 @@
 
 ## Repo Hygiene
 
-- Never commit secrets or `.env.local` (generate local secrets via `node scripts/generate-secrets.mjs`). `.githooks/pre-commit` enforces staged secret scanning via `scripts/scan-secrets.mjs` (Gitleaks `v8.30.1`).
+- Never commit secrets or `.env.local` (generate local secrets via `node scripts/generate-secrets.mjs`). `.githooks/pre-commit` enforces foreign-lockfile blocking, staged Prettier formatting, and staged secret scanning via `scripts/scan-secrets.mjs` (Gitleaks `v8.30.1`); `.githooks/commit-msg` enforces Conventional Commits.
 - Keep commits as Conventional Commits under repo-local `Chudroy <nijotigajo@gmail.com>`; never push unless explicitly requested.
 
 ## Deep Documentation (read only when relevant)
