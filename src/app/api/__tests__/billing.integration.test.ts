@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import type Stripe from "stripe";
 import { db, ensureDbReady } from "@/db";
 import { users } from "@/db/schema";
-import { env } from "@/env";
+import { env, serviceModes } from "@/env";
 import * as stripeLib from "@/lib/stripe";
 import { POST as postCheckout } from "@/app/api/checkout/route";
 import { POST as postWebhook } from "@/app/api/webhooks/stripe/route";
@@ -228,6 +228,48 @@ describe("Billing, Checkout, and Stripe Webhook API integration", () => {
     } finally {
       (env as { STRIPE_WEBHOOK_SECRET?: string }).STRIPE_WEBHOOK_SECRET =
         originalWebhookSecret;
+    }
+  });
+
+  it("POST /api/checkout creates a real Stripe session and maps upstream failures to 502", async () => {
+    const user = await createAuthenticatedTestUser("checkout-stripe");
+    const originalStripeMode = serviceModes.stripe;
+    const createSession = vi.fn().mockResolvedValueOnce({
+      id: "cs_test_123",
+      url: "https://checkout.stripe.com/pay/cs_test_123",
+    });
+
+    (serviceModes as { stripe: "stripe" | "mock" }).stripe = "stripe";
+    vi.spyOn(stripeLib, "getStripeClient").mockReturnValue({
+      checkout: { sessions: { create: createSession } },
+    } as unknown as Stripe);
+
+    try {
+      const okRes = await postCheckout(
+        new Request("http://localhost:3000/api/checkout", {
+          method: "POST",
+          headers: { cookie: user.cookieHeader },
+        })
+      );
+      expect(okRes.status).toBe(200);
+      expect(await okRes.json()).toEqual({
+        mode: "stripe",
+        sessionId: "cs_test_123",
+        url: "https://checkout.stripe.com/pay/cs_test_123",
+      });
+
+      createSession.mockRejectedValueOnce(new Error("Stripe unavailable"));
+      const errRes = await postCheckout(
+        new Request("http://localhost:3000/api/checkout", {
+          method: "POST",
+          headers: { cookie: user.cookieHeader },
+        })
+      );
+      expect(errRes.status).toBe(502);
+      expect((await errRes.json()).error.code).toBe("UPSTREAM_ERROR");
+    } finally {
+      (serviceModes as { stripe: "stripe" | "mock" }).stripe =
+        originalStripeMode;
     }
   });
 });

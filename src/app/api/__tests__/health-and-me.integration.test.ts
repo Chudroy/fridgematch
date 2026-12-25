@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import * as dbModule from "@/db";
 import { env } from "@/env";
-import { auth } from "@/lib/auth";
+import { auth, getLatestMockMagicLink } from "@/lib/auth";
 import { GET as getHealth } from "@/app/api/health/route";
 import { GET as getMe } from "@/app/api/me/route";
 import { GET as getMockMagicLink } from "@/app/api/auth/mock-magic-link/route";
@@ -114,5 +114,51 @@ describe("Health, Me, and Auth utility API integration", () => {
     );
     expect(unknown.status).toBe(200);
     expect(await unknown.json()).toEqual({ url: null });
+
+    const originalMockMode = env.MOCK_MODE;
+    (env as { MOCK_MODE: boolean }).MOCK_MODE = false;
+    try {
+      expect(getLatestMockMagicLink("nobody@example.com")).toBeNull();
+      const prodRes = await getMockMagicLink(
+        new Request(
+          "http://localhost:3000/api/auth/mock-magic-link?email=nobody@example.com"
+        )
+      );
+      expect(prodRes.status).toBe(404);
+    } finally {
+      (env as { MOCK_MODE: boolean }).MOCK_MODE = originalMockMode;
+    }
+  });
+
+  it("GET /api/health returns 503 degraded in dev and production when DB check fails", async () => {
+    vi.spyOn(dbModule, "checkDbHealth").mockRejectedValueOnce(
+      new Error("DB offline")
+    );
+    const devRes = await getHealth();
+    expect(devRes.status).toBe(503);
+    const devBody = await devRes.json();
+    expect(devBody.status).toBe("degraded");
+    expect(devBody.database.connected).toBe(false);
+
+    const originalNodeEnv = env.NODE_ENV;
+    (env as { NODE_ENV: "development" | "test" | "production" }).NODE_ENV =
+      "production";
+    vi.spyOn(dbModule, "checkDbHealth").mockRejectedValueOnce(
+      new Error("DB offline")
+    );
+    try {
+      const prodRes = await getHealth();
+      expect(prodRes.status).toBe(503);
+      const prodBody = await prodRes.json();
+      expect(prodBody).toMatchObject({
+        status: "degraded",
+        database: { connected: false },
+      });
+      expect(prodBody.services).toBeUndefined();
+    } finally {
+      vi.restoreAllMocks();
+      (env as { NODE_ENV: "development" | "test" | "production" }).NODE_ENV =
+        originalNodeEnv;
+    }
   });
 });

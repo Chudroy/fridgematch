@@ -159,208 +159,228 @@ async function ensureServerReachable(baseUrl) {
   }
 }
 
-async function collectMetrics(page) {
-  return page.evaluate(
-    ({ minPrimaryHeight, minCompactSize, minMobileInputFont }) => {
-      const viewportW = window.innerWidth;
-      const scrollWidth = document.documentElement.scrollWidth;
-      const overflowX = scrollWidth > viewportW;
+function collectLayoutMetrics() {
+  const viewportW = window.innerWidth;
+  const scrollWidth = document.documentElement.scrollWidth;
+  const overflowX = scrollWidth > viewportW;
 
-      function isVisible(el) {
-        const cs = getComputedStyle(el);
-        if (
-          cs.display === "none" ||
-          cs.visibility === "hidden" ||
-          Number(cs.opacity) === 0
-        ) {
-          return false;
-        }
-        const rect = el.getBoundingClientRect();
-        return rect.width > 0 && rect.height > 0;
-      }
-
-      function isClippedByAncestor(el) {
-        let parent = el.parentElement;
-        while (
-          parent &&
-          parent !== document.body &&
-          parent !== document.documentElement
-        ) {
-          const ovx = getComputedStyle(parent).overflowX;
-          if (
-            ovx === "hidden" ||
-            ovx === "clip" ||
-            ovx === "auto" ||
-            ovx === "scroll"
-          ) {
-            return true;
-          }
-          parent = parent.parentElement;
-        }
-        return false;
-      }
-
-      function describe(el) {
-        const tag = el.tagName.toLowerCase();
-        const id = el.id ? `#${el.id}` : "";
-        const aria = el.getAttribute("aria-label");
-        const text = (aria || el.textContent || "")
-          .replace(/\s+/g, " ")
-          .trim()
-          .slice(0, 42);
-        return `${tag}${id}${text ? `("${text}")` : ""}`;
-      }
-
-      const overflowing = [];
-      const truncated = [];
-      const allElements = document.querySelectorAll("body *");
-
-      for (const el of allElements) {
-        if (!isVisible(el)) {
-          continue;
-        }
-        const rect = el.getBoundingClientRect();
-        const cs = getComputedStyle(el);
-
-        if (
-          (rect.right > viewportW + 1 || rect.left < -1) &&
-          !isClippedByAncestor(el) &&
-          el.tagName !== "HTML" &&
-          el.tagName !== "BODY"
-        ) {
-          overflowing.push({
-            el: describe(el),
-            left: Math.round(rect.left),
-            right: Math.round(rect.right),
-            viewportW,
-          });
-        }
-
-        const isSrOnly =
-          el.classList.contains("sr-only") ||
-          (rect.width <= 1 && rect.height <= 1);
-        const allowTruncate = el.getAttribute("data-allow-truncate") === "true";
-        const isLeafText =
-          el.children.length === 0 && (el.textContent || "").trim().length > 0;
-        const clipsText =
-          cs.overflowX === "hidden" ||
-          cs.overflowX === "clip" ||
-          cs.textOverflow === "ellipsis";
-
-        if (
-          !isSrOnly &&
-          !allowTruncate &&
-          isLeafText &&
-          clipsText &&
-          el.scrollWidth > el.clientWidth + 2
-        ) {
-          truncated.push({
-            el: describe(el),
-            scrollW: Math.round(el.scrollWidth),
-            clientW: Math.round(el.clientWidth),
-          });
-        }
-      }
-
-      const smallInputs = [];
-      for (const el of document.querySelectorAll("input, textarea, select")) {
-        if (!isVisible(el)) {
-          continue;
-        }
-        const fontSize = Number.parseFloat(getComputedStyle(el).fontSize);
-        if (fontSize < minMobileInputFont) {
-          smallInputs.push({
-            el: describe(el),
-            fontSize,
-          });
-        }
-      }
-
-      const primaryTargetViolations = [];
-      const compactTargets = [];
-      const primaryCtaRegex =
-        /^(buscar recetas|actualizar recetas|find recipes|update recipes)$/i;
-
-      const interactiveEls = document.querySelectorAll(
-        'button, a[href], input, select, textarea, [role="tab"]'
-      );
-
-      for (const el of interactiveEls) {
-        if (!isVisible(el)) {
-          continue;
-        }
-        const rect = el.getBoundingClientRect();
-        const w = Math.round(rect.width);
-        const h = Math.round(rect.height);
-        const label = (el.getAttribute("aria-label") || el.textContent || "")
-          .replace(/\s+/g, " ")
-          .trim();
-
-        const isDialogClose = el.getAttribute("data-slot") === "dialog-close";
-        const isInsideDialog = Boolean(el.closest('[role="dialog"]'));
-        const isTab = el.getAttribute("role") === "tab";
-        const cs = getComputedStyle(el);
-        const isInlineTextLink =
-          (cs.display === "inline" || cs.display === "inline-block") &&
-          cs.textDecorationLine.includes("underline");
-        const isPrimaryButton =
-          el.tagName === "BUTTON" &&
-          (el.getAttribute("type") === "submit" ||
-            isDialogClose ||
-            (isInsideDialog && !isTab && !isInlineTextLink) ||
-            primaryCtaRegex.test(label));
-
-        if (isPrimaryButton) {
-          if (h < minPrimaryHeight) {
-            primaryTargetViolations.push({
-              el: describe(el),
-              width: w,
-              height: h,
-            });
-          }
-          continue;
-        }
-
-        if (w < minCompactSize || h < minCompactSize) {
-          compactTargets.push({
-            el: describe(el),
-            width: w,
-            height: h,
-          });
-        }
-      }
-
-      const dialog = document.querySelector('[role="dialog"]');
-      const dialogInfo =
-        dialog && isVisible(dialog)
-          ? {
-              clientH: Math.round(dialog.clientHeight),
-              scrollH: Math.round(dialog.scrollHeight),
-              needsScroll: dialog.scrollHeight > dialog.clientHeight + 2,
-            }
-          : null;
-
-      return {
-        viewportW,
-        scrollWidth,
-        overflowX,
-        overflowing: overflowing.slice(0, 20),
-        overflowingCount: overflowing.length,
-        truncated: truncated.slice(0, 20),
-        truncatedCount: truncated.length,
-        smallInputs,
-        primaryTargetViolations,
-        compactTargetsCount: compactTargets.length,
-        compactTargets: compactTargets.slice(0, 20),
-        dialogInfo,
-      };
-    },
-    {
-      minPrimaryHeight: MIN_PRIMARY_HEIGHT,
-      minCompactSize: MIN_COMPACT_SIZE,
-      minMobileInputFont: MIN_MOBILE_INPUT_FONT,
+  const isVisible = (el) => {
+    const cs = getComputedStyle(el);
+    if (
+      cs.display === "none" ||
+      cs.visibility === "hidden" ||
+      Number(cs.opacity) === 0
+    ) {
+      return false;
     }
+    const rect = el.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0;
+  };
+
+  const isClippedByAncestor = (el) => {
+    let parent = el.parentElement;
+    while (
+      parent &&
+      parent !== document.body &&
+      parent !== document.documentElement
+    ) {
+      const ovx = getComputedStyle(parent).overflowX;
+      if (
+        ovx === "hidden" ||
+        ovx === "clip" ||
+        ovx === "auto" ||
+        ovx === "scroll"
+      ) {
+        return true;
+      }
+      parent = parent.parentElement;
+    }
+    return false;
+  };
+
+  const describe = (el) => {
+    const tag = el.tagName.toLowerCase();
+    const id = el.id ? `#${el.id}` : "";
+    const aria = el.getAttribute("aria-label");
+    const text = (aria || el.textContent || "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 42);
+    return `${tag}${id}${text ? `("${text}")` : ""}`;
+  };
+
+  const overflowing = [];
+  const truncated = [];
+
+  for (const el of document.querySelectorAll("body *")) {
+    if (!isVisible(el)) {
+      continue;
+    }
+    const rect = el.getBoundingClientRect();
+    const cs = getComputedStyle(el);
+
+    if (
+      (rect.right > viewportW + 1 || rect.left < -1) &&
+      !isClippedByAncestor(el) &&
+      el.tagName !== "HTML" &&
+      el.tagName !== "BODY"
+    ) {
+      overflowing.push({
+        el: describe(el),
+        left: Math.round(rect.left),
+        right: Math.round(rect.right),
+        viewportW,
+      });
+    }
+
+    const isSrOnly =
+      el.classList.contains("sr-only") || (rect.width <= 1 && rect.height <= 1);
+    const allowTruncate = el.getAttribute("data-allow-truncate") === "true";
+    const isLeafText =
+      el.children.length === 0 && (el.textContent || "").trim().length > 0;
+    const clipsText =
+      cs.overflowX === "hidden" ||
+      cs.overflowX === "clip" ||
+      cs.textOverflow === "ellipsis";
+
+    if (
+      !isSrOnly &&
+      !allowTruncate &&
+      isLeafText &&
+      clipsText &&
+      el.scrollWidth > el.clientWidth + 2
+    ) {
+      truncated.push({
+        el: describe(el),
+        scrollW: Math.round(el.scrollWidth),
+        clientW: Math.round(el.clientWidth),
+      });
+    }
+  }
+
+  return {
+    viewportW,
+    scrollWidth,
+    overflowX,
+    overflowing: overflowing.slice(0, 20),
+    overflowingCount: overflowing.length,
+    truncated: truncated.slice(0, 20),
+    truncatedCount: truncated.length,
+  };
+}
+
+function collectInputAndTargetMetrics({
+  minPrimaryHeight,
+  minCompactSize,
+  minMobileInputFont,
+}) {
+  const isVisible = (el) => {
+    const cs = getComputedStyle(el);
+    if (
+      cs.display === "none" ||
+      cs.visibility === "hidden" ||
+      Number(cs.opacity) === 0
+    ) {
+      return false;
+    }
+    const rect = el.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0;
+  };
+
+  const describe = (el) => {
+    const tag = el.tagName.toLowerCase();
+    const id = el.id ? `#${el.id}` : "";
+    const aria = el.getAttribute("aria-label");
+    const text = (aria || el.textContent || "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 42);
+    return `${tag}${id}${text ? `("${text}")` : ""}`;
+  };
+
+  const smallInputs = [];
+  for (const el of document.querySelectorAll("input, textarea, select")) {
+    if (!isVisible(el)) {
+      continue;
+    }
+    const fontSize = Number.parseFloat(getComputedStyle(el).fontSize);
+    if (fontSize < minMobileInputFont) {
+      smallInputs.push({ el: describe(el), fontSize });
+    }
+  }
+
+  const primaryTargetViolations = [];
+  const compactTargets = [];
+  const primaryCtaRegex =
+    /^(buscar recetas|actualizar recetas|find recipes|update recipes)$/i;
+  const interactiveEls = document.querySelectorAll(
+    'button, a[href], input, select, textarea, [role="tab"]'
   );
+
+  for (const el of interactiveEls) {
+    if (!isVisible(el)) {
+      continue;
+    }
+    const rect = el.getBoundingClientRect();
+    const w = Math.round(rect.width);
+    const h = Math.round(rect.height);
+    const label = (el.getAttribute("aria-label") || el.textContent || "")
+      .replace(/\s+/g, " ")
+      .trim();
+
+    const isDialogClose = el.getAttribute("data-slot") === "dialog-close";
+    const isInsideDialog = Boolean(el.closest('[role="dialog"]'));
+    const isTab = el.getAttribute("role") === "tab";
+    const cs = getComputedStyle(el);
+    const isInlineTextLink =
+      (cs.display === "inline" || cs.display === "inline-block") &&
+      cs.textDecorationLine.includes("underline");
+    const isPrimaryButton =
+      el.tagName === "BUTTON" &&
+      (el.getAttribute("type") === "submit" ||
+        isDialogClose ||
+        (isInsideDialog && !isTab && !isInlineTextLink) ||
+        primaryCtaRegex.test(label));
+
+    if (isPrimaryButton) {
+      if (h < minPrimaryHeight) {
+        primaryTargetViolations.push({ el: describe(el), width: w, height: h });
+      }
+      continue;
+    }
+
+    if (w < minCompactSize || h < minCompactSize) {
+      compactTargets.push({ el: describe(el), width: w, height: h });
+    }
+  }
+
+  const dialog = document.querySelector('[role="dialog"]');
+  const dialogInfo =
+    dialog && isVisible(dialog)
+      ? {
+          clientH: Math.round(dialog.clientHeight),
+          scrollH: Math.round(dialog.scrollHeight),
+          needsScroll: dialog.scrollHeight > dialog.clientHeight + 2,
+        }
+      : null;
+
+  return {
+    smallInputs,
+    primaryTargetViolations,
+    compactTargetsCount: compactTargets.length,
+    compactTargets: compactTargets.slice(0, 20),
+    dialogInfo,
+  };
+}
+
+async function collectMetrics(page) {
+  const layout = await page.evaluate(collectLayoutMetrics);
+  const targets = await page.evaluate(collectInputAndTargetMetrics, {
+    minPrimaryHeight: MIN_PRIMARY_HEIGHT,
+    minCompactSize: MIN_COMPACT_SIZE,
+    minMobileInputFont: MIN_MOBILE_INPUT_FONT,
+  });
+  return { ...layout, ...targets };
 }
 
 async function waitForDialog(page, state) {
@@ -422,6 +442,94 @@ async function captureState(
   };
 }
 
+async function setupSignedInMocks(context) {
+  await context.route("**/api/auth/sign-in/email", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        token: "audit-token",
+        user: {
+          id: "audit-user",
+          name: "Nicolás Garitagoitia",
+          email: "nico@example.com",
+          image: null,
+        },
+      }),
+    });
+  });
+  await context.route("**/api/me", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        user: {
+          id: "audit-user",
+          name: "Nicolás Garitagoitia",
+          email: "nico@example.com",
+          image: null,
+          credits: 1,
+        },
+        rateLimit: null,
+        mockMode: true,
+        stripeTestMode: false,
+        testTopUpClaimed: false,
+        packCredits: 10,
+        services: {
+          database: "postgres",
+          search: "mock",
+          ai: "mock",
+          stripe: "mock",
+          oauthGithub: true,
+          oauthGoogle: true,
+        },
+      }),
+    });
+  });
+  await context.route("**/api/recipes/saved", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ recipes: [] }),
+    });
+  });
+}
+
+async function auditSignedInMenu(context, page, outDir, vpName, failOnCompact) {
+  await page.keyboard.press("Escape");
+  await waitForDialog(page, "hidden");
+  await page.getByRole("button", { name: /^es$/i }).click();
+  await setupSignedInMocks(context);
+
+  await page
+    .getByRole("button", { name: /Iniciar sesión/i })
+    .first()
+    .click();
+  await waitForDialog(page, "visible");
+  const authDialog = page.locator('[role="dialog"]').first();
+  await authDialog.getByRole("button", { name: /^Iniciar sesión$/i }).click();
+  await authDialog.locator('input[type="email"]').fill("cocinero@ejemplo.es");
+  await authDialog.locator('input[type="password"]').fill("password123");
+  await authDialog.locator('button[type="submit"]').click();
+  await waitForDialog(page, "hidden");
+  await page.getByRole("button", { name: /1 crédito/i }).waitFor({
+    state: "visible",
+    timeout: 10_000,
+  });
+  await page.getByRole("button", { name: /Nicolás Garitagoitia/i }).click();
+  await page.getByRole("button", { name: /Cerrar sesión/i }).waitFor({
+    state: "visible",
+    timeout: 5_000,
+  });
+  return captureState(
+    page,
+    outDir,
+    vpName,
+    "06-signed-in-account-menu-es",
+    failOnCompact
+  );
+}
+
 async function runViewportAudit(
   browser,
   baseUrl,
@@ -450,7 +558,6 @@ async function runViewportAudit(
   const stateResults = [];
 
   try {
-    // 1. Intro modal in Spanish (first-time visitor)
     await page.goto(baseUrl, { waitUntil: "networkidle" });
     await page.evaluate(() => {
       window.localStorage.clear();
@@ -467,17 +574,13 @@ async function runViewportAudit(
       )
     );
 
-    // 2. Pantry home in Spanish + comma-separated entry (auto-commits on delimiter)
     await page.getByRole("button", { name: /Usar mi propia nevera/i }).click();
     await waitForDialog(page, "hidden");
     const pantryInput = page.locator("#pantry-ingredient-input");
     await pantryInput.fill("tomates, ajo, aceite de oliva, patatas");
     await page
       .getByRole("button", { name: "Quitar tomates", exact: true })
-      .waitFor({
-        state: "visible",
-        timeout: 5_000,
-      });
+      .waitFor({ state: "visible", timeout: 5_000 });
     stateResults.push(
       await captureState(
         page,
@@ -488,7 +591,6 @@ async function runViewportAudit(
       )
     );
 
-    // 2b. Fridge photo AI prompt modal in Spanish
     await page.getByRole("button", { name: /Foto de tu nevera/i }).click();
     await waitForDialog(page, "visible");
     stateResults.push(
@@ -503,7 +605,6 @@ async function runViewportAudit(
     await page.keyboard.press("Escape");
     await waitForDialog(page, "hidden");
 
-    // 3. Auth modal in Spanish
     await page
       .getByRole("button", { name: /Cuenta gratis|Iniciar sesión/i })
       .first()
@@ -523,7 +624,6 @@ async function runViewportAudit(
       )
     );
 
-    // 4. Mocked search results + tapped missing ingredient chip + sticky update bar
     await page.keyboard.press("Escape");
     await waitForDialog(page, "hidden");
     await page.getByRole("button", { name: /^Buscar recetas$/i }).click();
@@ -538,10 +638,7 @@ async function runViewportAudit(
     await page
       .getByRole("button", { name: /^Actualizar recetas$/i })
       .first()
-      .waitFor({
-        state: "visible",
-        timeout: 5_000,
-      });
+      .waitFor({ state: "visible", timeout: 5_000 });
     stateResults.push(
       await captureState(
         page,
@@ -552,15 +649,11 @@ async function runViewportAudit(
       )
     );
 
-    // 5. Switch to English & replay intro modal via help button
     await page.getByRole("button", { name: /^en$/i }).click();
     await page
       .getByRole("button", { name: /Update recipes|Find recipes/i })
       .first()
-      .waitFor({
-        state: "visible",
-        timeout: 10_000,
-      });
+      .waitFor({ state: "visible", timeout: 10_000 });
     await page.getByRole("button", { name: /How FridgeMatch works/i }).click();
     await waitForDialog(page, "visible");
     stateResults.push(
@@ -573,86 +666,12 @@ async function runViewportAudit(
       )
     );
 
-    // 6. Signed-in collapsed header & account dropdown menu in Spanish
-    await page.keyboard.press("Escape");
-    await waitForDialog(page, "hidden");
-    await page.getByRole("button", { name: /^es$/i }).click();
-    await context.route("**/api/auth/sign-in/email", async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({
-          token: "audit-token",
-          user: {
-            id: "audit-user",
-            name: "Nicolás Garitagoitia",
-            email: "nico@example.com",
-            image: null,
-          },
-        }),
-      });
-    });
-    await context.route("**/api/me", async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({
-          user: {
-            id: "audit-user",
-            name: "Nicolás Garitagoitia",
-            email: "nico@example.com",
-            image: null,
-            credits: 1,
-          },
-          rateLimit: null,
-          mockMode: true,
-          stripeTestMode: false,
-          testTopUpClaimed: false,
-          packCredits: 10,
-          services: {
-            database: "postgres",
-            search: "mock",
-            ai: "mock",
-            stripe: "mock",
-            oauthGithub: true,
-            oauthGoogle: true,
-          },
-        }),
-      });
-    });
-    await context.route("**/api/recipes/saved", async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({ recipes: [] }),
-      });
-    });
-    await page
-      .getByRole("button", { name: /Iniciar sesión/i })
-      .first()
-      .click();
-    await waitForDialog(page, "visible");
-    const authDialog = page.locator('[role="dialog"]').first();
-    await authDialog.getByRole("button", { name: /^Iniciar sesión$/i }).click();
-    await authDialog.locator('input[type="email"]').fill("cocinero@ejemplo.es");
-    await authDialog.locator('input[type="password"]').fill("password123");
-    await authDialog.locator('button[type="submit"]').click();
-    await waitForDialog(page, "hidden");
-    await page.getByRole("button", { name: /1 crédito/i }).waitFor({
-      state: "visible",
-      timeout: 10_000,
-    });
-    await page.getByRole("button", { name: /Nicolás Garitagoitia/i }).click();
-    await page.getByRole("button", { name: /Cerrar sesión/i }).waitFor({
-      state: "visible",
-      timeout: 5_000,
-    });
     stateResults.push(
-      await captureState(
+      await auditSignedInMenu(
+        context,
         page,
         outDir,
         viewport.name,
-        "06-signed-in-account-menu-es",
         failOnCompact
       )
     );

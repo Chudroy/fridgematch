@@ -133,6 +133,35 @@ function TestModeNotice({
   );
 }
 
+function UpgradeBenefitsList({
+  packCredits,
+  isTestOrMock,
+  upgradeMsg,
+}: {
+  packCredits: number;
+  isTestOrMock: boolean;
+  upgradeMsg: AppMessages["upgrade"];
+}) {
+  return (
+    <ul className="space-y-2.5 rounded-xl bg-background p-4 text-sm text-foreground/90">
+      <li className="flex items-center gap-2.5">
+        <Check className="h-4 w-4 shrink-0 text-matcha" />
+        {formatTemplate(upgradeMsg.bulletLiveSearches, {
+          credits: packCredits,
+        })}
+      </li>
+      <li className="flex items-center gap-2.5">
+        <Check className="h-4 w-4 shrink-0 text-matcha" />
+        {upgradeMsg.bulletFreeRepeats}
+      </li>
+      <li className="flex items-center gap-2.5">
+        <Check className="h-4 w-4 shrink-0 text-matcha" />
+        {isTestOrMock ? upgradeMsg.bulletDemoCap : upgradeMsg.bulletNeverExpire}
+      </li>
+    </ul>
+  );
+}
+
 export function UpgradeModal({
   open,
   onOpenChange,
@@ -242,24 +271,11 @@ export function UpgradeModal({
         </DialogHeader>
 
         <div className="space-y-4 pt-1">
-          <ul className="space-y-2.5 rounded-xl bg-background p-4 text-sm text-foreground/90">
-            <li className="flex items-center gap-2.5">
-              <Check className="h-4 w-4 shrink-0 text-matcha" />
-              {formatTemplate(upgradeMsg.bulletLiveSearches, {
-                credits: packCredits,
-              })}
-            </li>
-            <li className="flex items-center gap-2.5">
-              <Check className="h-4 w-4 shrink-0 text-matcha" />
-              {upgradeMsg.bulletFreeRepeats}
-            </li>
-            <li className="flex items-center gap-2.5">
-              <Check className="h-4 w-4 shrink-0 text-matcha" />
-              {isTestOrMock
-                ? upgradeMsg.bulletDemoCap
-                : upgradeMsg.bulletNeverExpire}
-            </li>
-          </ul>
+          <UpgradeBenefitsList
+            packCredits={packCredits}
+            isTestOrMock={isTestOrMock}
+            upgradeMsg={upgradeMsg}
+          />
 
           <TestModeNotice
             isTestOrMock={isTestOrMock}

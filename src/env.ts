@@ -7,7 +7,7 @@ const optionalString = z.preprocess(
   emptyToUndefined,
   z.string().min(1).optional()
 );
-const optionalUrl = z.preprocess(emptyToUndefined, z.string().url().optional());
+const optionalUrl = z.preprocess(emptyToUndefined, z.url().optional());
 
 const envSchema = z
   .object({
@@ -19,7 +19,7 @@ const envSchema = z
       .default("false")
       .transform((v) => v === "true"),
 
-    NEXT_PUBLIC_APP_URL: z.string().url().default("http://localhost:3000"),
+    NEXT_PUBLIC_APP_URL: z.url().default("http://localhost:3000"),
 
     // Database
     DATABASE_URL: optionalString,
@@ -68,7 +68,7 @@ const envSchema = z
     const requireKey = (key: keyof typeof data, label: string) => {
       if (!data[key]) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: "custom",
           path: [key],
           message: `${label} is required when MOCK_MODE is false.`,
         });
@@ -84,7 +84,7 @@ const envSchema = z
 
     if (data.BETTER_AUTH_SECRET && data.BETTER_AUTH_SECRET.length < 32) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         path: ["BETTER_AUTH_SECRET"],
         message: "BETTER_AUTH_SECRET must be at least 32 characters long.",
       });
@@ -92,7 +92,7 @@ const envSchema = z
 
     if (data.SEARCH_PROVIDER === "tavily" && !data.TAVILY_API_KEY) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         path: ["TAVILY_API_KEY"],
         message:
           "TAVILY_API_KEY is required when SEARCH_PROVIDER=tavily and MOCK_MODE=false.",
@@ -101,7 +101,7 @@ const envSchema = z
 
     if (data.SEARCH_PROVIDER === "serper" && !data.SERPER_API_KEY) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         path: ["SERPER_API_KEY"],
         message:
           "SERPER_API_KEY is required when SEARCH_PROVIDER=serper and MOCK_MODE=false.",
@@ -110,7 +110,7 @@ const envSchema = z
 
     if (data.SEARCH_PROVIDER === "brave" && !data.BRAVE_SEARCH_API_KEY) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         path: ["BRAVE_SEARCH_API_KEY"],
         message:
           "BRAVE_SEARCH_API_KEY is required when SEARCH_PROVIDER=brave and MOCK_MODE=false.",

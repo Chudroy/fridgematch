@@ -67,7 +67,7 @@ function QuotaCaption({
     return <span className="text-xs text-muted-foreground">{label}</span>;
   }
 
-  if (rateLimit && rateLimit.remaining === 0) {
+  if (rateLimit?.remaining === 0) {
     return (
       <Button
         type="button"
@@ -263,6 +263,54 @@ function PantryCardHeader({
   );
 }
 
+function PantryFormActions({
+  isSplit,
+  user,
+  rateLimit,
+  searching,
+  canSearch,
+  submitLabel,
+  pantryMessages,
+  onOpenAuth,
+  onOpenUpgrade,
+}: {
+  isSplit: boolean;
+  user: SessionUser | null;
+  rateLimit: RateLimitInfo | null;
+  searching: boolean;
+  canSearch: boolean;
+  submitLabel: string;
+  pantryMessages: AppMessages["pantry"];
+  onOpenAuth: () => void;
+  onOpenUpgrade: () => void;
+}) {
+  return (
+    <div
+      className={
+        isSplit
+          ? "mt-5 flex flex-col gap-2.5"
+          : "mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+      }
+    >
+      <QuotaCaption
+        user={user}
+        rateLimit={rateLimit}
+        pantryMessages={pantryMessages}
+        onOpenAuth={onOpenAuth}
+        onOpenUpgrade={onOpenUpgrade}
+      />
+      <Button
+        type="submit"
+        disabled={searching || !canSearch}
+        className={`w-full disabled:opacity-35 ${isSplit ? "" : "sm:w-auto"}`}
+      >
+        {searching && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+        <span>{submitLabel}</span>
+      </Button>
+    </div>
+  );
+}
+
 export function PantryPanel({
   isSplit,
   user,
@@ -383,29 +431,17 @@ export function PantryPanel({
           onOpenAuth={onOpenAuth}
         />
 
-        <div
-          className={
-            isSplit
-              ? "mt-5 flex flex-col gap-2.5"
-              : "mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
-          }
-        >
-          <QuotaCaption
-            user={user}
-            rateLimit={rateLimit}
-            pantryMessages={messages.pantry}
-            onOpenAuth={onOpenAuth}
-            onOpenUpgrade={onOpenUpgrade}
-          />
-          <Button
-            type="submit"
-            disabled={searching || !canSearch}
-            className={`w-full disabled:opacity-35 ${isSplit ? "" : "sm:w-auto"}`}
-          >
-            {searching && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-            <span>{submitLabel}</span>
-          </Button>
-        </div>
+        <PantryFormActions
+          isSplit={isSplit}
+          user={user}
+          rateLimit={rateLimit}
+          searching={searching}
+          canSearch={canSearch}
+          submitLabel={submitLabel}
+          pantryMessages={messages.pantry}
+          onOpenAuth={onOpenAuth}
+          onOpenUpgrade={onOpenUpgrade}
+        />
       </form>
 
       {!isSplit && (

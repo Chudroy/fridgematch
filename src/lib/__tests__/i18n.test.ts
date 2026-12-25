@@ -38,7 +38,42 @@ vi.mock("next/headers", () => ({
   ),
 }));
 
+import enDictionary from "@/lib/i18n/dictionaries/en.json";
+import esDictionary from "@/lib/i18n/dictionaries/es.json";
 import { getServerLocale } from "@/lib/i18n/server";
+
+function flattenStrings(obj: unknown, prefix = ""): Map<string, string | null> {
+  const result = new Map<string, string | null>();
+  if (typeof obj === "string") {
+    result.set(prefix, obj);
+    return result;
+  }
+  if (Array.isArray(obj)) {
+    obj.forEach((item, idx) => {
+      for (const [k, v] of flattenStrings(item, `${prefix}[${idx}]`)) {
+        result.set(k, v);
+      }
+    });
+    return result;
+  }
+  if (obj && typeof obj === "object") {
+    for (const [key, value] of Object.entries(obj)) {
+      const nextPrefix = prefix ? `${prefix}.${key}` : key;
+      for (const [k, v] of flattenStrings(value, nextPrefix)) {
+        result.set(k, v);
+      }
+    }
+    return result;
+  }
+  result.set(prefix, null);
+  return result;
+}
+
+function extractPlaceholders(text: string): string[] {
+  return [...text.matchAll(/\{([a-zA-Z0-9_]+)\}/g)]
+    .map((m) => m[1] ?? "")
+    .sort((a, b) => a.localeCompare(b));
+}
 
 describe("i18n locale resolution", () => {
   it("normalizes locale tags and parses Accept-Language quality weights", () => {
@@ -90,6 +125,26 @@ describe("i18n locale resolution", () => {
 });
 
 describe("Spanish dictionaries and API messages", () => {
+  it("keeps en.json and es.json keys and {placeholders} in exact parity", () => {
+    const enMap = flattenStrings(enDictionary);
+    const esMap = flattenStrings(esDictionary);
+
+    const missingInEs = [...enMap.keys()].filter((k) => !esMap.has(k));
+    const missingInEn = [...esMap.keys()].filter((k) => !enMap.has(k));
+    expect(missingInEs).toEqual([]);
+    expect(missingInEn).toEqual([]);
+
+    for (const [key, enVal] of enMap) {
+      const esVal = esMap.get(key);
+      if (typeof enVal === "string" && typeof esVal === "string") {
+        expect(
+          extractPlaceholders(esVal),
+          `placeholder mismatch at ${key}`
+        ).toEqual(extractPlaceholders(enVal));
+      }
+    }
+  });
+
   it("uses consistent es-ES vocabulary and formats templates cleanly", () => {
     const en = getMessages("en");
     const es = getMessages("es");

@@ -113,6 +113,101 @@ function AccountMenuItem({
   );
 }
 
+function AccountMenuDropdown({
+  menuId,
+  displayName,
+  email,
+  view,
+  savedLabel,
+  locale,
+  headerMessages,
+  onSelectLocale,
+  onToggleSaved,
+  onOpenIntro,
+  onSignOut,
+  onClose,
+}: {
+  menuId: string;
+  displayName: string;
+  email: string;
+  view: "search" | "saved";
+  savedLabel: string;
+  locale: Locale;
+  headerMessages: AppMessages["header"];
+  onSelectLocale: (next: Locale) => void;
+  onToggleSaved: () => void;
+  onOpenIntro: () => void;
+  onSignOut: () => void;
+  onClose: () => void;
+}) {
+  return (
+    <div
+      id={menuId}
+      className="absolute right-0 top-full z-50 mt-2 w-60 max-w-[calc(100vw-1.5rem)] rounded-2xl border border-border bg-card p-1.5 shadow-lg"
+    >
+      <div className="px-3 py-2">
+        <p
+          data-allow-truncate="true"
+          className="truncate text-[13px] font-medium text-foreground"
+        >
+          {displayName}
+        </p>
+        <p
+          data-allow-truncate="true"
+          className="truncate text-[11.5px] text-muted-foreground"
+        >
+          {email}
+        </p>
+      </div>
+
+      <Separator className="my-1" />
+
+      <AccountMenuItem
+        icon={<Bookmark className="h-4 w-4 shrink-0 text-muted-foreground" />}
+        label={savedLabel}
+        active={view === "saved"}
+        onClick={() => {
+          onClose();
+          onToggleSaved();
+        }}
+      />
+
+      <AccountMenuItem
+        icon={<CircleHelp className="h-4 w-4 shrink-0 text-muted-foreground" />}
+        label={headerMessages.howItWorks}
+        onClick={() => {
+          onClose();
+          onOpenIntro();
+        }}
+      />
+
+      <div className="flex min-h-10 items-center justify-between gap-2 rounded-xl px-3 py-1.5">
+        <span className="inline-flex items-center gap-2.5 text-[13px] text-foreground">
+          <Globe className="h-4 w-4 shrink-0 text-muted-foreground" />
+          <span>{headerMessages.languageShort}</span>
+        </span>
+        <LanguageSwitcher
+          locale={locale}
+          label={headerMessages.languageLabel}
+          onSelect={onSelectLocale}
+        />
+      </div>
+
+      <Separator className="my-1" />
+
+      <AccountMenuItem
+        icon={<LogOut className="h-4 w-4 shrink-0" />}
+        label={headerMessages.signOut}
+        tone="danger"
+        onClick={() => {
+          onClose();
+          onSignOut();
+        }}
+      />
+    </div>
+  );
+}
+
 function AccountMenu({
   user,
   view,
@@ -192,74 +287,20 @@ function AccountMenu({
       </Button>
 
       {open && (
-        <div
-          id={menuId}
-          className="absolute right-0 top-full z-50 mt-2 w-60 max-w-[calc(100vw-1.5rem)] rounded-2xl border border-border bg-card p-1.5 shadow-lg"
-        >
-          <div className="px-3 py-2">
-            <p
-              data-allow-truncate="true"
-              className="truncate text-[13px] font-medium text-foreground"
-            >
-              {displayName}
-            </p>
-            <p
-              data-allow-truncate="true"
-              className="truncate text-[11.5px] text-muted-foreground"
-            >
-              {user.email}
-            </p>
-          </div>
-
-          <Separator className="my-1" />
-
-          <AccountMenuItem
-            icon={
-              <Bookmark className="h-4 w-4 shrink-0 text-muted-foreground" />
-            }
-            label={savedLabel}
-            active={view === "saved"}
-            onClick={() => {
-              setOpen(false);
-              onToggleSaved();
-            }}
-          />
-
-          <AccountMenuItem
-            icon={
-              <CircleHelp className="h-4 w-4 shrink-0 text-muted-foreground" />
-            }
-            label={headerMessages.howItWorks}
-            onClick={() => {
-              setOpen(false);
-              onOpenIntro();
-            }}
-          />
-
-          <div className="flex min-h-10 items-center justify-between gap-2 rounded-xl px-3 py-1.5">
-            <span className="inline-flex items-center gap-2.5 text-[13px] text-foreground">
-              <Globe className="h-4 w-4 shrink-0 text-muted-foreground" />
-              <span>{headerMessages.languageShort}</span>
-            </span>
-            <LanguageSwitcher
-              locale={locale}
-              label={headerMessages.languageLabel}
-              onSelect={onSelectLocale}
-            />
-          </div>
-
-          <Separator className="my-1" />
-
-          <AccountMenuItem
-            icon={<LogOut className="h-4 w-4 shrink-0" />}
-            label={headerMessages.signOut}
-            tone="danger"
-            onClick={() => {
-              setOpen(false);
-              onSignOut();
-            }}
-          />
-        </div>
+        <AccountMenuDropdown
+          menuId={menuId}
+          displayName={displayName}
+          email={user.email}
+          view={view}
+          savedLabel={savedLabel}
+          locale={locale}
+          headerMessages={headerMessages}
+          onSelectLocale={onSelectLocale}
+          onToggleSaved={onToggleSaved}
+          onOpenIntro={onOpenIntro}
+          onSignOut={onSignOut}
+          onClose={() => setOpen(false)}
+        />
       )}
     </div>
   );

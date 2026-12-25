@@ -84,7 +84,7 @@
         </button>
         <div class="qa-card-a">
           <ul>
-            <li><strong>Timeout / API Error / Malformed JSON:</strong> Vercel AI SDK's <code>generateObject</code> validates output against <code>extractedRecipesSchema</code> (Zod). If OpenAI fails or fails schema validation, <code>extractAndRankRecipes</code> throws <code>UpstreamServiceError</code> (HTTP <code>502</code>). In <code>src/app/api/search/route.ts:119–125</code>, the <code>catch</code> block immediately calls <code>refundSearchCredit(user.id)</code> so the user does not lose a credit.</li>
+            <li><strong>Timeout / API Error / Malformed JSON:</strong> Vercel AI SDK's <code>generateText</code> + <code>Output.object</code> validates output against <code>aiExtractedRecipesSchema</code> (Zod). If OpenAI fails or fails schema validation, <code>extractAndRankRecipes</code> throws <code>UpstreamServiceError</code> (HTTP <code>502</code>). In <code>src/app/api/search/route.ts</code>, the <code>catch</code> block immediately calls <code>refundSearchCredit(user.id)</code> so the user does not lose a credit.</li>
             <li><strong>Hallucinated URLs:</strong> Even if OpenAI returns valid JSON with a fabricated URL, <code>extract-recipes.ts:141</code> filters strictly against <code>allowedUrls = new Set(snippets.map(s =&gt; s.url))</code> and drops any unverified URL before caching or returning.</li>
           </ul>
         </div>
@@ -178,7 +178,7 @@
           <p>Defense in depth across three layers:</p>
           <ol>
             <li><strong>Input allowlist:</strong> <code>searchRequestSchema</code> restricts every ingredient to 40 chars matching <code>/^[a-zA-Z0-9\s,'-]+$/</code>, blocking long instructions, newlines, and special characters.</li>
-            <li><strong>Structured output schema:</strong> <code>generateObject</code> constrains the response strictly to <code>extractedRecipesSchema</code>.</li>
+            <li><strong>Structured output schema:</strong> <code>generateText</code> + <code>Output.object</code> constrains the response strictly to <code>aiExtractedRecipesSchema</code>.</li>
             <li><strong>Post-extraction URL allowlist:</strong> Even if a prompt injection somehow convinced the LLM to emit a phishing URL, <code>allowedUrls.has(recipe.url)</code> drops it unconditionally.</li>
           </ol>
         </div>

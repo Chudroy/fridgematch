@@ -15,7 +15,34 @@ if (!ADMIN_PASSWORD) {
 const TOKEN_NAME = process.env.SONAR_TOKEN_NAME ?? "fridgematch-local-scan";
 
 const QUALITY_GATE_NAME = "FridgeMatch Strict";
-const QUALITY_PROFILE_NAME = "FridgeMatch Strict TS";
+const QUALITY_PROFILE_TS_NAME = "FridgeMatch Strict TS";
+const QUALITY_PROFILE_JS_NAME = "FridgeMatch Strict JS";
+
+const STRICT_PROFILES = [
+  {
+    language: "ts",
+    profileName: QUALITY_PROFILE_TS_NAME,
+    rulePrefix: "typescript",
+    excludedRules: [
+      "typescript:S1451", // mandatory copyright header template
+      "typescript:S1774", // forbids ternary operators (including JSX conditionals)
+      "typescript:S109", // forbids numeric literals (HTTP statuses & Zod limits)
+      "typescript:S6480", // forbids inline arrow functions in JSX props
+      "typescript:S126", // forces trailing empty else after every else-if
+    ],
+  },
+  {
+    language: "js",
+    profileName: QUALITY_PROFILE_JS_NAME,
+    rulePrefix: "javascript",
+    excludedRules: [
+      "javascript:S1451",
+      "javascript:S1774",
+      "javascript:S109",
+      "javascript:S126",
+    ],
+  },
+];
 
 // Strict Quality Gate conditions covering both New Code and Overall Code
 const STRICT_GATE_CONDITIONS = [
@@ -211,24 +238,24 @@ async function configureStrictQualityGate(authHeader) {
   });
 }
 
-async function configureStrictQualityProfile(authHeader) {
+async function ensureQualityProfile(authHeader, { language, profileName }) {
   const searchRes = await sonarRequest("/api/qualityprofiles/search", {
     authHeader,
-    params: { language: "ts" },
+    params: { language },
   });
   const profiles = searchRes.json?.profiles ?? [];
   const sonarWay = profiles.find((p) => p.name === "Sonar way" && p.isBuiltIn);
-  let strictProfile = profiles.find((p) => p.name === QUALITY_PROFILE_NAME);
+  let strictProfile = profiles.find((p) => p.name === profileName);
 
   if (!strictProfile) {
     const created = await sonarRequest("/api/qualityprofiles/create", {
       method: "POST",
       authHeader,
-      params: { language: "ts", name: QUALITY_PROFILE_NAME },
+      params: { language, name: profileName },
     });
     if (!created.ok) {
       throw new Error(
-        `Failed to create TS quality profile: ${JSON.stringify(created.json)}`
+        `Failed to create ${language.toUpperCase()} quality profile: ${JSON.stringify(created.json)}`
       );
     }
     strictProfile = created.json.profile;
@@ -239,14 +266,26 @@ async function configureStrictQualityProfile(authHeader) {
       method: "POST",
       authHeader,
       params: {
-        language: "ts",
-        qualityProfile: QUALITY_PROFILE_NAME,
+        language,
+        qualityProfile: profileName,
         parentQualityProfile: sonarWay.name,
       },
     });
   }
 
-  // Activate additional strict TypeScript rules (all non-template BUG, VULNERABILITY,
+  return strictProfile;
+}
+
+async function configureStrictQualityProfile(
+  authHeader,
+  { language, profileName, rulePrefix, excludedRules }
+) {
+  const strictProfile = await ensureQualityProfile(authHeader, {
+    language,
+    profileName,
+  });
+
+  // Activate additional strict rules (all non-template BUG, VULNERABILITY,
   // SECURITY_HOTSPOT, and BLOCKER/CRITICAL/MAJOR CODE_SMELL rules)
   const bulkTargets = [
     { types: "BUG,VULNERABILITY,SECURITY_HOTSPOT" },
@@ -259,7 +298,7 @@ async function configureStrictQualityProfile(authHeader) {
       authHeader,
       params: {
         targetKey: strictProfile.key,
-        languages: "ts",
+        languages: language,
         statuses: "READY",
         is_template: "false",
         ...filter,
@@ -267,54 +306,48 @@ async function configureStrictQualityProfile(authHeader) {
     });
   }
 
-  // Enforce a stricter cognitive complexity ceiling (12 instead of default 15)
+  // Enforce cognitive complexity ceiling (12 instead of default 15)
   await sonarRequest("/api/qualityprofiles/activate_rule", {
     method: "POST",
     authHeader,
     params: {
       key: strictProfile.key,
-      rule: "typescript:S3776",
+      rule: `${rulePrefix}:S3776`,
       params: "threshold=12",
     },
   });
 
-  // Deactivate opt-in boilerplate/anti-idiomatic rules not suitable for React/Next.js:
-  // - S1451: mandatory copyright header template
-  // - S1774: forbids all ternary operators (including standard JSX conditionals)
-  // - S109: forbids numeric literals (including HTTP status codes & Zod limits)
-  // - S6480: forbids inline arrow functions in JSX props
-  // - S126: forces trailing empty else after every else-if
-  const excludedStylisticRules = [
-    "typescript:S1451",
-    "typescript:S1774",
-    "typescript:S109",
-    "typescript:S6480",
-    "typescript:S126",
-  ];
+  // Enforce max 150 lines per function matching ESLint max-lines-per-function
+  await sonarRequest("/api/qualityprofiles/activate_rule", {
+    method: "POST",
+    authHeader,
+    params: {
+      key: strictProfile.key,
+      rule: `${rulePrefix}:S138`,
+      params: "max=150",
+    },
+  });
 
-  for (const rule of excludedStylisticRules) {
+  for (const rule of excludedRules) {
     await sonarRequest("/api/qualityprofiles/deactivate_rule", {
       method: "POST",
       authHeader,
-      params: {
-        key: strictProfile.key,
-        rule,
-      },
+      params: { key: strictProfile.key, rule },
     });
   }
 
   await sonarRequest("/api/qualityprofiles/set_default", {
     method: "POST",
     authHeader,
-    params: { language: "ts", qualityProfile: QUALITY_PROFILE_NAME },
+    params: { language, qualityProfile: profileName },
   });
 
   await sonarRequest("/api/qualityprofiles/add_project", {
     method: "POST",
     authHeader,
     params: {
-      language: "ts",
-      qualityProfile: QUALITY_PROFILE_NAME,
+      language,
+      qualityProfile: profileName,
       project: PROJECT_KEY,
     },
   });
@@ -353,11 +386,13 @@ async function main() {
 
   await ensureProject(authHeader);
   await configureStrictQualityGate(authHeader);
-  await configureStrictQualityProfile(authHeader);
+  for (const profile of STRICT_PROFILES) {
+    await configureStrictQualityProfile(authHeader, profile);
+  }
   const token = await rotateAnalysisToken(authHeader);
 
   console.error(
-    `Configured SonarQube project '${PROJECT_KEY}' with strict Quality Gate '${QUALITY_GATE_NAME}' and strict profile '${QUALITY_PROFILE_NAME}'.`
+    `Configured SonarQube project '${PROJECT_KEY}' with strict Quality Gate '${QUALITY_GATE_NAME}' and strict profiles '${QUALITY_PROFILE_TS_NAME}' / '${QUALITY_PROFILE_JS_NAME}'.`
   );
   // Print token cleanly to stdout so callers can capture: SONAR_TOKEN=$(pnpm -s sonar:configure)
   process.stdout.write(`${token}\n`);

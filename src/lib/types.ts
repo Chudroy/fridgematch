@@ -18,7 +18,6 @@ export function isSafeHttpUrl(raw: string): boolean {
 }
 
 const httpUrlSchema = z
-  .string()
   .url("Valid recipe URL is required.")
   .refine(isSafeHttpUrl, "Recipe URL must use http or https.");
 

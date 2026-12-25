@@ -192,26 +192,26 @@
 
           <!-- Step 7 -->
           <div class="step-panel">
-            <h3>Step 7: Vercel AI SDK <code>generateObject</code> + Strict URL Allowlist Guard</h3>
+            <h3>Step 7: Vercel AI SDK <code>generateText</code> + <code>Output.object</code> + Strict URL Allowlist Guard</h3>
             <p>
-              <code>extractAndRankRecipes()</code> in <code>src/lib/search/extract-recipes.ts</code> hands the retrieved snippets to OpenAI (<code>gpt-4o-mini</code>) via Vercel AI SDK's <code>generateObject({ model, schema: extractedRecipesSchema, system, prompt })</code>.
+              <code>extractAndRankRecipes()</code> in <code>src/lib/search/extract-recipes.ts</code> hands the retrieved snippets to OpenAI (<code>gpt-4o-mini</code>) via Vercel AI SDK's <code>generateText({ model, output: Output.object({ schema: aiExtractedRecipesSchema }), instructions, prompt })</code>.
             </p>
             <p>
-              <code>generateObject</code> uses OpenAI Structured Outputs to force the model to return JSON matching our Zod schema (<code>title</code>, <code>url</code>, <code>rating</code>, <code>matchedIngredients</code>, <code>missingIngredients</code>). Even so, <strong>we never trust the LLM blindly</strong>: we build an <code>allowedUrls = new Set(snippets.map(s =&gt; s.url))</code> and filter out any recipe whose URL was altered or hallucinated.
+              Structured outputs force the model to return JSON matching our Zod schema (<code>title</code>, <code>url</code>, <code>rating</code>, <code>matchedIngredients</code>, <code>missingIngredients</code>). Even so, <strong>we never trust the LLM blindly</strong>: we build an <code>allowedUrls = new Set(snippets.map(s =&gt; s.url))</code> and filter out any recipe whose URL was altered or hallucinated.
             </p>
             <div class="code-block">
-              <div class="code-header"><span>src/lib/search/extract-recipes.ts (lines 106–157)</span><button class="copy-btn" type="button">Copy</button></div>
+              <div class="code-header"><span>src/lib/search/extract-recipes.ts</span><button class="copy-btn" type="button">Copy</button></div>
 <pre><span class="kw">const</span> allowedUrls = <span class="kw">new</span> <span class="fn">Set</span>(snippets.<span class="fn">map</span>((s) => s.url));
 
-<span class="kw">const</span> { object } = <span class="kw">await</span> <span class="fn">generateObject</span>({
+<span class="kw">const</span> { output } = <span class="kw">await</span> <span class="fn">generateText</span>({
   model: <span class="fn">openai</span>(env.OPENAI_MODEL), <span class="cm">// default: gpt-4o-mini</span>
-  schema: extractedRecipesSchema,
-  system: <span class="str">"NEVER invent, alter, or hallucinate a URL. Every recipe.url MUST be copied verbatim..."</span>,
+  output: Output.<span class="fn">object</span>({ schema: aiExtractedRecipesSchema }),
+  instructions: <span class="str">"NEVER invent, alter, or hallucinate a URL. Every recipe.url MUST be copied verbatim..."</span>,
   prompt: snippetContext,
 });
 
 <span class="cm">// Deterministic code guard: drop ANY URL not present verbatim in search snippets</span>
-<span class="kw">const</span> verified = object.recipes
+<span class="kw">const</span> verified = output.recipes
   .<span class="fn">filter</span>((recipe) => allowedUrls.<span class="fn">has</span>(recipe.url))
   .<span class="fn">map</span>((recipe) => ({ ...recipe, sourceDomain: <span class="fn">extractDomain</span>(recipe.url) }));
 
@@ -258,7 +258,7 @@
           <h3>FridgeMatch's Retrieval-Grounded Pipeline</h3>
           <ul>
             <li><strong>Search API owns the URLs:</strong> Tavily/Serper/Brave retrieve real, live web pages.</li>
-            <li><strong>LLM only does structured extraction:</strong> <code>generateObject</code> parses unstructured snippets into typed <code>matchedIngredients</code> / <code>missingIngredients</code> arrays.</li>
+            <li><strong>LLM only does structured extraction:</strong> <code>generateText</code> with <code>Output.object</code> parses unstructured snippets into typed <code>matchedIngredients</code> / <code>missingIngredients</code> arrays.</li>
             <li><strong>Code owns correctness &amp; ranking:</strong> The <code>allowedUrls.has(recipe.url)</code> allowlist guarantees 0% hallucinated links, and <code>rankRecipes()</code> sorts deterministically in TypeScript.</li>
           </ul>
         </div>

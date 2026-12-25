@@ -517,7 +517,7 @@ export async function enrichSnippetsWithJsonLd<
       return item;
     }
     const outcome = settled[idx];
-    if (!outcome || outcome.status !== "fulfilled" || !outcome.value) {
+    if (outcome?.status !== "fulfilled" || !outcome.value) {
       return item;
     }
     enrichedCount += 1;

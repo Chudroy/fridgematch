@@ -153,7 +153,7 @@ export async function extractAndRankRecipes(
     const { output } = await generateText({
       model: openai(env.OPENAI_MODEL),
       output: Output.object({ schema: aiExtractedRecipesSchema }),
-      system: buildSystemPrompt(locale),
+      instructions: buildSystemPrompt(locale),
       prompt: [
         `Target Locale: ${locale === "es" ? "es-ES" : "en"}`,
         `User's Fridge Ingredients: ${userIngredients.join(", ")}`,

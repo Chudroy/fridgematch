@@ -1,4 +1,5 @@
 import { defineConfig, globalIgnores } from "eslint/config";
+import eslintConfigPrettier from "eslint-config-prettier/flat";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 
@@ -72,6 +73,11 @@ const processEnvRestrictedSyntaxSelector = {
     "Import validated configuration from '@/env' instead of reading process.env directly.",
 };
 
+const maxFunctionLinesRule = [
+  "error",
+  { max: 150, skipBlankLines: true, skipComments: true },
+];
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -86,7 +92,7 @@ const eslintConfig = defineConfig([
       },
     },
     rules: {
-      // Type-aware async, union & assertion safety
+      // Type-aware async, union, deprecation & assertion safety
       "@typescript-eslint/no-floating-promises": "error",
       "@typescript-eslint/no-misused-promises": "error",
       "@typescript-eslint/await-thenable": "error",
@@ -94,8 +100,14 @@ const eslintConfig = defineConfig([
       "@typescript-eslint/switch-exhaustiveness-check": "error",
       "@typescript-eslint/no-non-null-assertion": "error",
       "@typescript-eslint/no-unnecessary-type-assertion": "error",
+      "@typescript-eslint/no-deprecated": "error",
+      "@typescript-eslint/only-throw-error": "error",
+      "@typescript-eslint/no-base-to-string": "error",
+      "@typescript-eslint/no-redundant-type-constituents": "error",
+      "@typescript-eslint/no-duplicate-type-constituents": "error",
+      "@typescript-eslint/prefer-optional-chain": "error",
 
-      // Type-only imports & runtime hygiene
+      // Type-only imports, shadowing & runtime hygiene
       "@typescript-eslint/consistent-type-imports": [
         "error",
         { prefer: "type-imports", fixStyle: "inline-type-imports" },
@@ -108,6 +120,10 @@ const eslintConfig = defineConfig([
           caughtErrorsIgnorePattern: "^_",
         },
       ],
+      "no-shadow": "off",
+      "@typescript-eslint/no-shadow": "error",
+      "no-param-reassign": "error",
+      "import/no-duplicates": "error",
       "no-restricted-imports": nodeBuiltinImportRule,
       "no-console": "error",
       eqeqeq: ["error", "always"],
@@ -115,6 +131,7 @@ const eslintConfig = defineConfig([
       "no-eval": "error",
       "no-implied-eval": "error",
       "no-new-func": "error",
+      "max-lines-per-function": maxFunctionLinesRule,
 
       // React correctness
       "react/self-closing-comp": "error",
@@ -178,22 +195,29 @@ const eslintConfig = defineConfig([
           caughtErrorsIgnorePattern: "^_",
         },
       ],
+      "no-shadow": "error",
+      "no-param-reassign": "error",
       eqeqeq: ["error", "always"],
       curly: ["error", "all"],
       "no-eval": "error",
       "no-implied-eval": "error",
       "no-new-func": "error",
       "no-restricted-imports": nodeBuiltinImportRule,
+      "max-lines-per-function": maxFunctionLinesRule,
     },
   },
 
-  // Allow console output in tests if needed
+  // Allow console output and long describe() blocks in tests
   {
     files: ["src/**/*.test.ts", "src/**/*.test.tsx", "src/**/__tests__/**"],
     rules: {
       "no-console": "off",
+      "max-lines-per-function": "off",
     },
   },
+
+  // Disable ESLint stylistic rules that could conflict with Prettier
+  eslintConfigPrettier,
 
   // Override default ignores of eslint-config-next.
   globalIgnores([
