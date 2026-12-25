@@ -44,6 +44,16 @@ describe("searchWebRecipes (mock catalog)", () => {
     expect(esSalmon.results[0]?.title).not.toMatch(/salteado rápido/i);
   });
 
+  it("falls back to full mock catalog when fewer than 3 recipes match strict combined dietary filters", async () => {
+    const result = await searchWebRecipes(
+      ["spinach", "tofu"],
+      ["Vegan", "Keto", "Low-FODMAP", "High-Protein"]
+    );
+    expect(result.provider).toBe("mock");
+    expect(result.results.length).toBeGreaterThanOrEqual(3);
+    expect(result.results.length).toBeLessThanOrEqual(8);
+  });
+
   it("synthesizes realistic fallback snippets for uncommon ingredients (EN & ES)", async () => {
     const enResult = await searchWebRecipes(["dragonfruit", "kohlrabi"], []);
     expect(enResult.provider).toBe("mock");
@@ -125,66 +135,83 @@ describe("extractRecipeExcerpt", () => {
 });
 
 describe("searchWebRecipes (live providers)", () => {
+  const ENRICHED_MARKER = {
+    ingredients: ["enriched ingredient"],
+    rating: 4.9,
+    reviewCount: 42,
+    cookTime: "22 mins",
+  };
+
   beforeEach(() => {
     vi.spyOn(recipeJsonLdModule, "enrichSnippetsWithJsonLd").mockImplementation(
-      async (items) => items
+      async (items) =>
+        items.map((item) => ({ ...item, structuredMeta: ENRICHED_MARKER }))
     );
   });
 
   it("sends the expected Tavily payload, extracts raw_content excerpts, enriches with locale, and maps errors", async () => {
     await withServiceModes({ search: "tavily" }, async () => {
-      const fetchMock = vi.fn().mockResolvedValueOnce(
-        new Response(
-          JSON.stringify({
-            results: [
-              {
-                title: "Garlic Spinach",
-                url: "https://www.example.com/spinach",
-                content: "Short blurb",
-                raw_content: [
-                  "Blog story. ".repeat(30),
-                  "## Ingredientes",
-                  "- 200 gramos de espinacas",
-                  "- 2 dientes de ajo",
-                ].join("\n"),
-              },
-              { title: "Incomplete Entry" },
-            ],
-          }),
-          { status: 200 }
-        )
-      );
-      globalThis.fetch = fetchMock;
+      await withEnvOverrides(
+        { TAVILY_API_KEY: "test-tavily-key" },
+        async () => {
+          const fetchMock = vi.fn().mockResolvedValueOnce(
+            new Response(
+              JSON.stringify({
+                results: [
+                  {
+                    title: "Garlic Spinach",
+                    url: "https://www.example.com/spinach",
+                    content: "Short blurb",
+                    raw_content: [
+                      "Blog story. ".repeat(30),
+                      "## Ingredientes",
+                      "- 200 gramos de espinacas",
+                      "- 2 dientes de ajo",
+                    ].join("\n"),
+                  },
+                  { title: "Incomplete Entry" },
+                ],
+              }),
+              { status: 200 }
+            )
+          );
+          globalThis.fetch = fetchMock;
 
-      const ok = await searchWebRecipes(["espinacas", "ajo"], ["Vegan"], "es");
-      expect(ok.provider).toBe("tavily");
-      expect(ok.results).toHaveLength(1);
-      expect(ok.results[0]?.sourceDomain).toBe("example.com");
-      expect(ok.results[0]?.snippet).toContain("200 gramos de espinacas");
+          const ok = await searchWebRecipes(
+            ["espinacas", "ajo"],
+            ["Vegan"],
+            "es"
+          );
+          expect(ok.provider).toBe("tavily");
+          expect(ok.results).toHaveLength(1);
+          expect(ok.results[0]?.sourceDomain).toBe("example.com");
+          expect(ok.results[0]?.snippet).toContain("200 gramos de espinacas");
+          expect(ok.results[0]?.structuredMeta).toEqual(ENRICHED_MARKER);
 
-      const [calledUrl, calledInit] = fetchMock.mock.calls[0] ?? [];
-      expect(calledUrl).toBe("https://api.tavily.com/search");
-      expect(calledInit?.method).toBe("POST");
-      const sentBody = JSON.parse(String(calledInit?.body)) as {
-        query: string;
-        include_raw_content: boolean;
-        exclude_domains: string[];
-      };
-      expect(sentBody.include_raw_content).toBe(true);
-      expect(sentBody.exclude_domains).toContain("pinterest.com");
-      expect(sentBody.query).toContain("receta");
-      expect(sentBody.query).toContain("espinacas, ajo");
+          const [calledUrl, calledInit] = fetchMock.mock.calls[0] ?? [];
+          expect(calledUrl).toBe("https://api.tavily.com/search");
+          expect(calledInit?.method).toBe("POST");
+          const sentBody = JSON.parse(String(calledInit?.body)) as {
+            api_key: string;
+            query: string;
+            include_raw_content: boolean;
+            exclude_domains: string[];
+          };
+          expect(sentBody.api_key).toBe("test-tavily-key");
+          expect(sentBody.include_raw_content).toBe(true);
+          expect(sentBody.exclude_domains).toContain("pinterest.com");
+          expect(sentBody.query).toContain("receta");
+          expect(sentBody.query).toContain("espinacas, ajo");
 
-      expect(recipeJsonLdModule.enrichSnippetsWithJsonLd).toHaveBeenCalledWith(
-        ok.results,
-        "es"
-      );
-
-      globalThis.fetch = vi
-        .fn()
-        .mockResolvedValueOnce(new Response("rate limited", { status: 429 }));
-      await expect(searchWebRecipes(["spinach"], [])).rejects.toBeInstanceOf(
-        UpstreamServiceError
+          globalThis.fetch = vi
+            .fn()
+            .mockResolvedValueOnce(
+              new Response("rate limited", { status: 429 })
+            );
+          await expect(
+            searchWebRecipes(["spinach"], [])
+          ).rejects.toBeInstanceOf(UpstreamServiceError);
+        }
       );
     });
   });
@@ -224,6 +251,7 @@ describe("searchWebRecipes (live providers)", () => {
           expect(ok.results[0]?.snippet).toContain(
             "Rating: 4.8/5 (120 reviews)"
           );
+          expect(ok.results[0]?.structuredMeta).toEqual(ENRICHED_MARKER);
 
           const [calledUrl, calledInit] = fetchMock.mock.calls[0] ?? [];
           expect(calledUrl).toBe("https://google.serper.dev/search");
@@ -283,6 +311,7 @@ describe("searchWebRecipes (live providers)", () => {
             url: "https://recipes.test/eggs",
             sourceDomain: "recipes.test",
             snippet: "Quick 5-minute eggs",
+            structuredMeta: ENRICHED_MARKER,
           });
 
           const [calledUrl, calledInit] = fetchMock.mock.calls[0] ?? [];

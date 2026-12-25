@@ -181,7 +181,7 @@ describe("Billing, Checkout, and Stripe Webhook API integration", () => {
     });
   });
 
-  it("POST /api/webhooks/stripe returns 503 when Stripe is not configured", async () => {
+  it("POST /api/webhooks/stripe returns 503 when Stripe or webhook secret is not configured", async () => {
     const res = await postWebhook(
       new Request("http://localhost:3000/api/webhooks/stripe", {
         method: "POST",
@@ -190,6 +190,147 @@ describe("Billing, Checkout, and Stripe Webhook API integration", () => {
     );
     expect(res.status).toBe(503);
     expect((await res.json()).error.code).toBe("STRIPE_NOT_CONFIGURED");
+
+    const realStripe = createTestStripeInstance();
+    vi.spyOn(stripeLib, "getStripeClient").mockReturnValue(realStripe);
+    await withEnvOverrides({ STRIPE_WEBHOOK_SECRET: undefined }, async () => {
+      const noSecretRes = await postWebhook(
+        new Request("http://localhost:3000/api/webhooks/stripe", {
+          method: "POST",
+          body: "{}",
+        })
+      );
+      expect(noSecretRes.status).toBe(503);
+      expect((await noSecretRes.json()).error.code).toBe(
+        "STRIPE_NOT_CONFIGURED"
+      );
+    });
+  });
+
+  it("POST /api/checkout blocks repeat Stripe sk_test_ checkout with 409 without creating a session", async () => {
+    const user = await createAuthenticatedTestUser("checkout-test-repeat");
+    await stripeLib.fulfillCreditPack({
+      eventId: `evt_prior_test_${crypto.randomUUID()}`,
+      eventType: "checkout.session.completed",
+      userId: user.userId,
+      creditsToAdd: stripeLib.TEST_CHEF_PACK.credits,
+      enforceSingleTestTopUp: true,
+    });
+
+    const createSession = vi.fn();
+    vi.spyOn(stripeLib, "getStripeClient").mockReturnValue({
+      checkout: { sessions: { create: createSession } },
+    } as unknown as Stripe);
+
+    await withServiceModes({ stripe: "stripe" }, async () => {
+      await withEnvOverrides({ STRIPE_SECRET_KEY: "sk_test_123" }, async () => {
+        const res = await postCheckout(
+          new Request("http://localhost:3000/api/checkout", {
+            method: "POST",
+            headers: { cookie: user.cookieHeader },
+          })
+        );
+        expect(res.status).toBe(409);
+        expect((await res.json()).error.code).toBe("CONFLICT");
+        expect(createSession).toHaveBeenCalledTimes(0);
+      });
+    });
+  });
+
+  it("sk_live_ checkout and webhooks fulfill the 50-credit Chef Pack and allow repeat purchases", async () => {
+    const user = await createAuthenticatedTestUser("checkout-live");
+    const realStripe = createTestStripeInstance();
+    const createSession = vi
+      .fn()
+      .mockResolvedValueOnce({
+        id: "cs_live_1",
+        url: "https://checkout.stripe.com/pay/cs_live_1",
+      })
+      .mockResolvedValueOnce({
+        id: "cs_live_2",
+        url: "https://checkout.stripe.com/pay/cs_live_2",
+      });
+
+    vi.spyOn(stripeLib, "getStripeClient").mockReturnValue({
+      checkout: { sessions: { create: createSession } },
+      webhooks: realStripe.webhooks,
+    } as unknown as Stripe);
+
+    await withServiceModes({ stripe: "stripe" }, async () => {
+      await withEnvOverrides(
+        {
+          STRIPE_SECRET_KEY: "sk_live_123",
+          STRIPE_WEBHOOK_SECRET: TEST_WEBHOOK_SECRET,
+        },
+        async () => {
+          const checkout1 = await postCheckout(
+            new Request("http://localhost:3000/api/checkout", {
+              method: "POST",
+              headers: { cookie: user.cookieHeader },
+            })
+          );
+          expect(checkout1.status).toBe(200);
+          expect(createSession.mock.calls[0]?.[0]).toMatchObject({
+            metadata: {
+              userId: user.userId,
+              packId: "chef_pack_50",
+              credits: "50",
+            },
+            line_items: [{ quantity: 1, price_data: { unit_amount: 500 } }],
+          });
+
+          const evt1 = JSON.stringify({
+            id: `evt_live_1_${crypto.randomUUID()}`,
+            type: "checkout.session.completed",
+            data: {
+              object: {
+                id: "cs_live_1",
+                payment_status: "paid",
+                metadata: { userId: user.userId, credits: "50" },
+              },
+            },
+          });
+          const hook1 = await postWebhook(
+            buildSignedWebhookRequest(realStripe, evt1)
+          );
+          expect(hook1.status).toBe(200);
+          expect(await hook1.json()).toMatchObject({
+            alreadyProcessed: false,
+            creditsAdded: 50,
+          });
+
+          // Repeat purchase allowed in live mode (not blocked by 409)
+          const checkout2 = await postCheckout(
+            new Request("http://localhost:3000/api/checkout", {
+              method: "POST",
+              headers: { cookie: user.cookieHeader },
+            })
+          );
+          expect(checkout2.status).toBe(200);
+
+          const evt2 = JSON.stringify({
+            id: `evt_live_2_${crypto.randomUUID()}`,
+            type: "checkout.session.completed",
+            data: {
+              object: {
+                id: "cs_live_2",
+                payment_status: "paid",
+                metadata: { userId: user.userId, credits: "50" },
+              },
+            },
+          });
+          const hook2 = await postWebhook(
+            buildSignedWebhookRequest(realStripe, evt2)
+          );
+          expect(hook2.status).toBe(200);
+          expect(await hook2.json()).toMatchObject({
+            alreadyProcessed: false,
+            creditsAdded: 50,
+          });
+          expect(await getDbCredits(user.userId)).toBe(user.credits + 100);
+        }
+      );
+    });
   });
 
   it("POST /api/webhooks/stripe verifies real raw-body HMAC signatures and rejects missing or tampered signatures with 400", async () => {

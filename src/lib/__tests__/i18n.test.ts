@@ -73,6 +73,12 @@ describe("i18n locale resolution", () => {
       "en"
     );
     expect(resolveLocaleFromAcceptLanguage("de-DE,fr;q=0.8")).toBe("en");
+    expect(resolveLocaleFromAcceptLanguage("es-ES;q=abc,en-US;q=0.5")).toBe(
+      "es"
+    );
+    expect(resolveLocaleFromAcceptLanguage("es-ES;q=2.0,en-US;q=0.5")).toBe(
+      "es"
+    );
     expect(resolveLocaleFromAcceptLanguage(null)).toBe("en");
 
     expect(resolveRequestLocale("es", "en-US")).toBe("es");
@@ -194,14 +200,26 @@ describe("Spanish dictionaries and API messages", () => {
       "https://x.test"
     );
     expect(esApi.authEmails.verifyText("https://x.test")).toContain("Verifica");
+    expect(esApi.authEmails.verifyText("https://x.test")).toContain(
+      "https://x.test"
+    );
     expect(esApi.authEmails.verifyHtml("https://x.test")).toContain(
       "FridgeMatch"
+    );
+    expect(esApi.authEmails.verifyHtml("https://x.test")).toContain(
+      "https://x.test"
     );
     expect(esApi.authEmails.magicText("https://x.test")).toContain(
       "Inicia sesión"
     );
+    expect(esApi.authEmails.magicText("https://x.test")).toContain(
+      "https://x.test"
+    );
     expect(esApi.authEmails.magicHtml("https://x.test")).toContain(
       "FridgeMatch"
+    );
+    expect(esApi.authEmails.magicHtml("https://x.test")).toContain(
+      "https://x.test"
     );
   });
 });

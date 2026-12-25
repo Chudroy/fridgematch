@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   DIETARY_FILTERS,
-  extractedRecipesSchema,
   isSafeHttpUrl,
   saveRecipeSchema,
   searchRequestSchema,
@@ -169,24 +168,5 @@ describe("saveRecipeSchema", () => {
         matchedIngredients: Array.from({ length: 31 }, (_, i) => `ing${i}`),
       }).success
     ).toBe(false);
-  });
-});
-
-describe("extractedRecipesSchema", () => {
-  it("requires at least one matched ingredient per recipe", () => {
-    const result = extractedRecipesSchema.safeParse({
-      recipes: [
-        {
-          title: "Soup",
-          url: "https://example.com/soup",
-          sourceDomain: "example.com",
-          rating: 4.5,
-          cookTime: "20 mins",
-          matchedIngredients: [],
-          missingIngredients: ["broth"],
-        },
-      ],
-    });
-    expect(result.success).toBe(false);
   });
 });

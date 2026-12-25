@@ -24,20 +24,26 @@ describe("extractAndRankRecipes", () => {
     expect(output.recipes).toEqual([]);
   });
 
-  it("extracts and ranks snippets deterministically in mock mode, splitting herbs and spices", async () => {
+  it("extracts and ranks snippets deterministically in mock mode, splitting herbs and spices and handling missing mockMeta", async () => {
     const snippets: WebSearchSnippet[] = [
       {
-        title: "No Overlap Fallback",
+        title: "Zero Overlap Fallback",
         url: "https://example.com/fallback",
         sourceDomain: "example.com",
-        snippet: "A fallback snippet without mockMeta",
+        snippet: "A fallback snippet with zero ingredient overlap",
         mockMeta: {
-          ingredients: ["tofu", "miso", "cumin", "rosemary"],
+          ingredients: ["tofu", "miso", "cumin"],
           dietaryTags: ["Vegan"],
           rating: 4.5,
           reviewCount: 20,
           cookTime: "15 mins",
         },
+      },
+      {
+        title: "No MockMeta Snippet",
+        url: "https://example.com/no-meta",
+        sourceDomain: "example.com",
+        snippet: "A plain snippet without mockMeta",
       },
       {
         title: "Exact Match Skillet",
@@ -55,18 +61,34 @@ describe("extractAndRankRecipes", () => {
     ];
 
     const output = await extractAndRankRecipes(
-      ["spinach", "chickpeas", "rosemary"],
+      ["spinach", "chickpeas"],
       ["Vegan"],
       snippets
     );
 
     expect(output.aiProvider).toBe("mock");
-    expect(output.recipes[0]?.title).toBe("Exact Match Skillet");
-    expect(output.recipes[0]?.missingIngredients).toEqual([]);
-    expect(output.recipes[0]?.missingHerbsAndSpices).toEqual(["paprika"]);
-    expect(output.recipes[1]?.matchedIngredients).toEqual(["rosemary"]);
-    expect(output.recipes[1]?.missingIngredients).toEqual(["tofu", "miso"]);
-    expect(output.recipes[1]?.missingHerbsAndSpices).toEqual(["cumin"]);
+    expect(output.recipes.map((r) => r.title)).toEqual([
+      "No MockMeta Snippet",
+      "Exact Match Skillet",
+      "Zero Overlap Fallback",
+    ]);
+    expect(output.recipes[0]).toMatchObject({
+      matchedIngredients: ["spinach", "chickpeas"],
+      missingIngredients: [],
+      missingHerbsAndSpices: [],
+      rating: null,
+      cookTime: "25 mins",
+    });
+    expect(output.recipes[1]).toMatchObject({
+      matchedIngredients: ["spinach", "chickpeas"],
+      missingIngredients: [],
+      missingHerbsAndSpices: ["paprika"],
+    });
+    expect(output.recipes[2]).toMatchObject({
+      matchedIngredients: ["spinach"],
+      missingIngredients: ["tofu", "miso"],
+      missingHerbsAndSpices: ["cumin"],
+    });
 
     const esCatalog = await searchWebRecipes(
       ["garbanzos", "espinacas"],
@@ -302,11 +324,15 @@ describe("extractAndRankRecipes", () => {
       expect(callArgs?.instructions).toContain("es-ES");
       expect(callArgs?.prompt).toContain("Target Locale: es-ES");
 
-      // Capped at 10 verified recipes from LLM output, and zero-match recipe-1 dropped
-      expect(result.recipes.length).toBeLessThanOrEqual(10);
+      // First 10 verified LLM entries are kept, then zero-match receta-1 is dropped -> exactly 9
+      expect(result.recipes).toHaveLength(9);
       expect(
         result.recipes.find((r) => r.title === "Solo básicos no indicados")
       ).toBeUndefined();
+      expect(result.recipes[0]?.title).toMatch(/^Extra /);
+      expect(result.recipes[result.recipes.length - 1]?.title).toBe(
+        "Salteado de garbanzos"
+      );
 
       const reconciled = result.recipes.find(
         (r) => r.title === "Salteado de garbanzos"
@@ -318,6 +344,34 @@ describe("extractAndRankRecipes", () => {
         missingIngredients: ["ajo", "aceite de oliva"],
         missingHerbsAndSpices: ["pimentón", "comino"],
       });
+
+      // Blank/whitespace titles are dropped
+      vi.mocked(generateText).mockResolvedValueOnce({
+        output: {
+          recipes: [
+            {
+              title: "   ",
+              url: "https://www.directoalpaladar.com/receta-0",
+              sourceDomain: "directoalpaladar.com",
+              rating: 4.5,
+              reviewCount: 10,
+              cookTime: "15 min",
+              matchedIngredients: ["garbanzos"],
+              missingIngredients: [],
+              missingHerbsAndSpices: [],
+              summary: null,
+            },
+          ],
+        },
+      } as unknown as Awaited<ReturnType<typeof generateText>>);
+
+      const blankTitleResult = await extractAndRankRecipes(
+        ["garbanzos"],
+        [],
+        snippets.slice(0, 1),
+        "es"
+      );
+      expect(blankTitleResult.recipes).toEqual([]);
     });
   });
 });

@@ -11,6 +11,7 @@ import {
   UpstreamServiceError,
   handleApiError,
 } from "@/lib/errors";
+import { saveRecipeSchema, searchRequestSchema } from "@/lib/types";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -116,19 +117,101 @@ describe("handleApiError", () => {
     expect(bodyWithoutDetails.error.details).toBeUndefined();
   });
 
-  it("localizes API errors in Spanish including unmapped Zod messages while preserving error codes", async () => {
-    const mappedZodErr = new ZodError([
+  it("localizes API errors in Spanish including real schema Zod errors and unmapped messages while preserving error codes", async () => {
+    const schemaCases: Array<{
+      label: string;
+      parse: () => { success: false; error: ZodError };
+      expectedSubstring: string;
+    }> = [
       {
-        code: "custom",
-        path: ["ingredients"],
-        message: "Enter at least 1 ingredient from your fridge.",
+        label: "empty ingredients list",
+        parse: () => {
+          const r = searchRequestSchema.safeParse({ ingredients: [] });
+          expect(r.success).toBe(false);
+          return r as { success: false; error: ZodError };
+        },
+        expectedSubstring: "nevera",
       },
-    ]);
-    const zodRes = handleApiError(mappedZodErr, {}, "es");
-    const zodBody = await zodRes.json();
-    expect(zodRes.status).toBe(400);
-    expect(zodBody.error.code).toBe("VALIDATION_ERROR");
-    expect(zodBody.error.message).toContain("nevera");
+      {
+        label: "too many ingredients (>15)",
+        parse: () => {
+          const r = searchRequestSchema.safeParse({
+            ingredients: Array.from({ length: 16 }, (_, i) => `item${i}`),
+          });
+          expect(r.success).toBe(false);
+          return r as { success: false; error: ZodError };
+        },
+        expectedSubstring: "15 ingredientes",
+      },
+      {
+        label: "empty ingredient string",
+        parse: () => {
+          const r = searchRequestSchema.safeParse({ ingredients: ["   "] });
+          expect(r.success).toBe(false);
+          return r as { success: false; error: ZodError };
+        },
+        expectedSubstring: "vacío",
+      },
+      {
+        label: "ingredient longer than 40 chars",
+        parse: () => {
+          const r = searchRequestSchema.safeParse({
+            ingredients: ["a".repeat(41)],
+          });
+          expect(r.success).toBe(false);
+          return r as { success: false; error: ZodError };
+        },
+        expectedSubstring: "40 caracteres",
+      },
+      {
+        label: "ingredient with invalid characters",
+        parse: () => {
+          const r = searchRequestSchema.safeParse({
+            ingredients: ["pollo; drop"],
+          });
+          expect(r.success).toBe(false);
+          return r as { success: false; error: ZodError };
+        },
+        expectedSubstring: "letras, números",
+      },
+      {
+        label: "invalid recipe URL",
+        parse: () => {
+          const r = saveRecipeSchema.safeParse({
+            recipeUrl: "not-a-url",
+            title: "Soup",
+            sourceDomain: "example.com",
+          });
+          expect(r.success).toBe(false);
+          return r as { success: false; error: ZodError };
+        },
+        expectedSubstring: "URL de receta válida",
+      },
+      {
+        label: "non-http(s) recipe URL",
+        parse: () => {
+          const r = saveRecipeSchema.safeParse({
+            recipeUrl: "javascript:alert(1)",
+            title: "Soup",
+            sourceDomain: "example.com",
+          });
+          expect(r.success).toBe(false);
+          return r as { success: false; error: ZodError };
+        },
+        expectedSubstring: "http o https",
+      },
+    ];
+
+    for (const testCase of schemaCases) {
+      const parsed = testCase.parse();
+      const res = handleApiError(parsed.error, {}, "es");
+      const body = await res.json();
+      expect(res.status, testCase.label).toBe(400);
+      expect(body.error.code, testCase.label).toBe("VALIDATION_ERROR");
+      expect(body.error.message, testCase.label).toContain(
+        testCase.expectedSubstring
+      );
+    }
 
     const unmappedZodErr = new ZodError([
       {
@@ -150,12 +233,15 @@ describe("handleApiError", () => {
     expect(upRes.status).toBe(502);
     expect((await upRes.json()).error.message).toContain("Tavily");
 
+    const frozenNow = Date.parse("2026-12-25T12:00:00.000Z");
+    vi.spyOn(Date, "now").mockReturnValue(frozenNow);
     const rateRes = handleApiError(
-      new RateLimitError(new Date(Date.now() + 60_000), 3, "es"),
+      new RateLimitError(new Date(frozenNow + 60_000), 3, "es"),
       {},
       "es"
     );
     expect(rateRes.status).toBe(429);
+    expect(rateRes.headers.get("Retry-After")).toBe("60");
     expect((await rateRes.json()).error.message).toContain("búsquedas");
 
     const unknownRes = handleApiError(new Error("boom"), {}, "es");

@@ -1,11 +1,9 @@
 import crypto from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as dbModule from "@/db";
-import { auth, getLatestMockMagicLink } from "@/lib/auth";
+import { auth } from "@/lib/auth";
 import { GET as getHealth } from "@/app/api/health/route";
 import { GET as getMe } from "@/app/api/me/route";
-import { GET as getMockMagicLink } from "@/app/api/auth/mock-magic-link/route";
-import { POST as postAuthHandler } from "@/app/api/auth/[...all]/route";
 import {
   createAuthenticatedTestUser,
   createUniqueTestIp,
@@ -17,7 +15,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("Health, Me, and Auth utility API integration", () => {
+describe("Health and Me API integration", () => {
   it("GET /api/health returns 200 with connected database metadata and trims internals in production", async () => {
     const res = await getHealth();
     const body = await res.json();
@@ -27,6 +25,8 @@ describe("Health, Me, and Auth utility API integration", () => {
     expect(body.database.connected).toBe(true);
     expect(body.database.driver).toBe("pglite-test");
     expect(typeof body.database.latencyMs).toBe("number");
+    expect(body.mockMode).toBe(true);
+    expect(body.services).toBeDefined();
 
     // ensureDbReady() refuses PGlite when NODE_ENV === "production" without DATABASE_URL,
     // so stub checkDbHealth strictly to verify production response redaction.
@@ -102,54 +102,7 @@ describe("Health, Me, and Auth utility API integration", () => {
     expect(authBody.rateLimit).toBeNull();
   });
 
-  it("GET /api/auth/mock-magic-link returns null when missing/unknown, returns stored link in mock mode, and returns 404 when MOCK_MODE=false", async () => {
-    const noEmail = await getMockMagicLink(
-      new Request("http://localhost:3000/api/auth/mock-magic-link")
-    );
-    expect(noEmail.status).toBe(200);
-    expect(await noEmail.json()).toEqual({ url: null });
-
-    const unknown = await getMockMagicLink(
-      new Request(
-        "http://localhost:3000/api/auth/mock-magic-link?email=nobody@example.com"
-      )
-    );
-    expect(unknown.status).toBe(200);
-    expect(await unknown.json()).toEqual({ url: null });
-
-    const email = `preview-${crypto.randomUUID().slice(0, 8)}@example.com`;
-    await postAuthHandler(
-      new Request("http://localhost:3000/api/auth/sign-in/magic-link", {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          origin: "http://localhost:3000",
-        },
-        body: JSON.stringify({ email, callbackURL: "/" }),
-      })
-    );
-    const storedRes = await getMockMagicLink(
-      new Request(
-        `http://localhost:3000/api/auth/mock-magic-link?email=${encodeURIComponent(email)}`
-      )
-    );
-    expect(storedRes.status).toBe(200);
-    expect(((await storedRes.json()) as { url: string | null }).url).toContain(
-      "/api/auth/magic-link/verify"
-    );
-
-    await withEnvOverrides({ MOCK_MODE: false }, async () => {
-      expect(getLatestMockMagicLink(email)).toBeNull();
-      const prodRes = await getMockMagicLink(
-        new Request(
-          `http://localhost:3000/api/auth/mock-magic-link?email=${encodeURIComponent(email)}`
-        )
-      );
-      expect(prodRes.status).toBe(404);
-    });
-  });
-
-  it("GET /api/health returns 503 degraded in dev and production when DB check fails", async () => {
+  it("GET /api/health returns 503 degraded in dev and production when DB check fails or reports ok: false", async () => {
     vi.spyOn(dbModule, "checkDbHealth").mockRejectedValueOnce(
       new Error("DB offline")
     );
@@ -171,6 +124,20 @@ describe("Health, Me, and Auth utility API integration", () => {
         database: { connected: false },
       });
       expect(prodBody.services).toBeUndefined();
+
+      vi.spyOn(dbModule, "checkDbHealth").mockResolvedValueOnce({
+        ok: false,
+        driver: "postgres",
+        latencyMs: 5,
+      });
+      const unhealthyRes = await getHealth();
+      expect(unhealthyRes.status).toBe(503);
+      const unhealthyBody = await unhealthyRes.json();
+      expect(unhealthyBody).toMatchObject({
+        status: "degraded",
+        database: { connected: false },
+      });
+      expect(unhealthyBody.services).toBeUndefined();
     });
   });
 });

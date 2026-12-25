@@ -64,6 +64,10 @@ describe("SSRF URL & IP guards", () => {
       "https://example.com:8443/r",
       "https://localhost/recipe",
       "https://localhost./recipe",
+      "https://127.0.0.1/recipe",
+      "https://169.254.169.254/latest/meta-data",
+      "https://0.0.0.0/recipe",
+      "https://[::1]/recipe",
       "https://intranet/recipe",
       "https://app.local/recipe",
       "https://service.internal/recipe",
@@ -313,10 +317,13 @@ describe("enrichSnippetsWithJsonLd", () => {
     expect(enriched[2]?.snippet).toBe("Timeout fallback");
   });
 
-  it("handles relative/single redirects, rejects 2-hop chains, missing Location, private redirects, and non-HTML", async () => {
-    vi.mocked(lookup).mockResolvedValue([
-      { address: "93.184.216.34", family: 4 },
-    ] as never);
+  it("handles relative/single redirects, rejects 2-hop chains, missing Location, HTTP downgrade, private DNS/IP redirects, and non-HTML", async () => {
+    vi.mocked(lookup).mockImplementation(async (hostname) => {
+      if (hostname === "private-target.example.com") {
+        return [{ address: "169.254.169.254", family: 4 }] as never;
+      }
+      return [{ address: "93.184.216.34", family: 4 }] as never;
+    });
 
     const htmlWithLd = `<html><head><script type="application/ld+json">${JSON.stringify(
       [
@@ -360,10 +367,22 @@ describe("enrichSnippetsWithJsonLd", () => {
       if (url === "https://recipes.example.com/no-loc") {
         return new Response(null, { status: 302 });
       }
-      if (url === "https://recipes.example.com/evil") {
+      if (url === "https://recipes.example.com/downgrade") {
         return new Response(null, {
           status: 302,
-          headers: { location: "http://169.254.169.254/latest/meta-data" },
+          headers: { location: "http://recipes.example.com/final" },
+        });
+      }
+      if (url === "https://recipes.example.com/evil-dns") {
+        return new Response(null, {
+          status: 302,
+          headers: { location: "https://private-target.example.com/secret" },
+        });
+      }
+      if (url === "https://recipes.example.com/evil-ip") {
+        return new Response(null, {
+          status: 302,
+          headers: { location: "https://169.254.169.254/latest/meta-data" },
         });
       }
       if (url === "https://recipes.example.com/doc.pdf") {
@@ -379,7 +398,18 @@ describe("enrichSnippetsWithJsonLd", () => {
       { url: "https://recipes.example.com/old", snippet: "Fallback 1" },
       { url: "https://recipes.example.com/hop1", snippet: "Fallback 2-hop" },
       { url: "https://recipes.example.com/no-loc", snippet: "Fallback noloc" },
-      { url: "https://recipes.example.com/evil", snippet: "Fallback evil" },
+      {
+        url: "https://recipes.example.com/downgrade",
+        snippet: "Fallback downgrade",
+      },
+      {
+        url: "https://recipes.example.com/evil-dns",
+        snippet: "Fallback evil dns",
+      },
+      {
+        url: "https://recipes.example.com/evil-ip",
+        snippet: "Fallback evil ip",
+      },
       { url: "https://recipes.example.com/doc.pdf", snippet: "Fallback pdf" },
     ]);
 
@@ -389,9 +419,17 @@ describe("enrichSnippetsWithJsonLd", () => {
     expect(enriched[2]?.structuredMeta).toBeUndefined();
     expect(enriched[3]?.structuredMeta).toBeUndefined();
     expect(enriched[4]?.structuredMeta).toBeUndefined();
+    expect(enriched[5]?.structuredMeta).toBeUndefined();
+    expect(enriched[6]?.structuredMeta).toBeUndefined();
     expect(
       fetchedUrls.filter((u) => u === "https://recipes.example.com/final")
     ).toHaveLength(1);
+    expect(fetchedUrls).not.toContain(
+      "https://private-target.example.com/secret"
+    );
+    expect(fetchedUrls).not.toContain(
+      "https://169.254.169.254/latest/meta-data"
+    );
   });
 
   it("enforces the 512KB HTML byte cap and the 8-URL enrichment cap", async () => {

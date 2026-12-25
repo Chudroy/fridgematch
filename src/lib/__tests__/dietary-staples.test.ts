@@ -50,7 +50,10 @@ describe("getQuickStaplesForFilters", () => {
 
   it("returns unique items respecting custom limit even when all dietary filters are active", () => {
     const allFilters = getQuickStaplesForFilters(DIETARY_FILTERS, "en", 5);
-    expect(allFilters.length).toBeLessThanOrEqual(5);
-    expect(new Set(allFilters).size).toBe(allFilters.length);
+    expect(allFilters).toHaveLength(5);
+    expect(new Set(allFilters).size).toBe(5);
+    for (const item of allFilters) {
+      expect(item.trim().length).toBeGreaterThan(0);
+    }
   });
 });

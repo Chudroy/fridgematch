@@ -21,24 +21,18 @@ const httpUrlSchema = z
   .url("Valid recipe URL is required.")
   .refine(isSafeHttpUrl, "Recipe URL must use http or https.");
 
-const recipeResultSchema = z.object({
-  title: z.string().min(1).max(200),
-  url: httpUrlSchema,
-  sourceDomain: z.string().min(1).max(120),
-  rating: z.number().min(0).max(5).nullable(),
-  reviewCount: z.number().int().nonnegative().nullable().optional(),
-  cookTime: z.string().max(60).nullable(),
-  matchedIngredients: z.array(z.string().min(1).max(80)).min(1),
-  missingIngredients: z.array(z.string().min(1).max(80)),
-  missingHerbsAndSpices: z.array(z.string().min(1).max(80)).optional(),
-  summary: z.string().max(320).optional(),
-});
-
-export type RecipeResult = z.infer<typeof recipeResultSchema>;
-
-export const extractedRecipesSchema = z.object({
-  recipes: z.array(recipeResultSchema).max(10),
-});
+export interface RecipeResult {
+  title: string;
+  url: string;
+  sourceDomain: string;
+  rating: number | null;
+  reviewCount?: number | null;
+  cookTime: string | null;
+  matchedIngredients: string[];
+  missingIngredients: string[];
+  missingHerbsAndSpices?: string[];
+  summary?: string;
+}
 
 export const searchRequestSchema = z.object({
   ingredients: z

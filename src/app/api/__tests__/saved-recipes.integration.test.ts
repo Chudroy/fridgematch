@@ -78,30 +78,31 @@ describe("Saved Recipes API integration", () => {
     expect((await listRes.json()).recipes).toEqual([]);
   });
 
-  it("creates, lists, prevents per-user duplicates (409), and deletes via [id], ?id=, and ?recipeUrl=", async () => {
+  it("creates, lists with persisted fields, and prevents per-user sequential and concurrent duplicates (409)", async () => {
     const { cookieHeader } = await createAuthenticatedTestUser("saved-crud");
     const recipeUrl = `https://example.com/recipes/${crypto.randomUUID()}`;
+    const payload = {
+      recipeUrl,
+      title: "Roasted Garlic Chickpeas",
+      sourceDomain: "example.com",
+      rating: 4.8,
+      cookTime: "20 mins",
+      matchedIngredients: ["chickpeas", "garlic"],
+      missingIngredients: ["paprika"],
+    };
 
     const createRes = await postSaved(
       new Request("http://localhost:3000/api/recipes/saved", {
         method: "POST",
         headers: { "content-type": "application/json", cookie: cookieHeader },
-        body: JSON.stringify({
-          recipeUrl,
-          title: "Roasted Garlic Chickpeas",
-          sourceDomain: "example.com",
-          rating: 4.8,
-          cookTime: "20 mins",
-          matchedIngredients: ["chickpeas", "garlic"],
-          missingIngredients: ["paprika"],
-        }),
+        body: JSON.stringify(payload),
       })
     );
     const createdBody = (await createRes.json()) as {
-      recipe: { id: string; recipeUrl: string };
+      recipe: { id: string } & typeof payload;
     };
     expect(createRes.status).toBe(201);
-    expect(createdBody.recipe.recipeUrl).toBe(recipeUrl);
+    expect(createdBody.recipe).toMatchObject(payload);
     const savedId = createdBody.recipe.id;
 
     // Duplicate -> 409 Conflict
@@ -118,17 +119,67 @@ describe("Saved Recipes API integration", () => {
     );
     expect(dupRes.status).toBe(409);
 
-    // List includes the newly saved recipe
+    // Concurrent duplicate insert -> exactly one 201 and one 409
+    const raceUrl = `https://example.com/recipes/${crypto.randomUUID()}`;
+    const raceBody = JSON.stringify({
+      recipeUrl: raceUrl,
+      title: "Race Chickpeas",
+      sourceDomain: "example.com",
+    });
+    const raceResults = await Promise.all([
+      postSaved(
+        new Request("http://localhost:3000/api/recipes/saved", {
+          method: "POST",
+          headers: { "content-type": "application/json", cookie: cookieHeader },
+          body: raceBody,
+        })
+      ),
+      postSaved(
+        new Request("http://localhost:3000/api/recipes/saved", {
+          method: "POST",
+          headers: { "content-type": "application/json", cookie: cookieHeader },
+          body: raceBody,
+        })
+      ),
+    ]);
+    expect(raceResults.map((r) => r.status).sort((a, b) => a - b)).toEqual([
+      201, 409,
+    ]);
+
+    // List includes full persisted fields and only one row per URL
     const listRes = await getSaved(
       new Request("http://localhost:3000/api/recipes/saved", {
         headers: { cookie: cookieHeader },
       })
     );
     const listBody = (await listRes.json()) as {
-      recipes: Array<{ id: string }>;
+      recipes: Array<{ id: string; recipeUrl: string } & typeof payload>;
     };
     expect(listRes.status).toBe(200);
-    expect(listBody.recipes.map((r) => r.id)).toContain(savedId);
+    expect(listBody.recipes.find((r) => r.id === savedId)).toMatchObject(
+      payload
+    );
+    expect(
+      listBody.recipes.filter((r) => r.recipeUrl === raceUrl)
+    ).toHaveLength(1);
+  });
+
+  it("deletes saved recipes via [id], ?id=, and ?recipeUrl= and validates missing params", async () => {
+    const { cookieHeader } = await createAuthenticatedTestUser("saved-delete");
+    const recipeUrl = `https://example.com/recipes/${crypto.randomUUID()}`;
+    const createRes = await postSaved(
+      new Request("http://localhost:3000/api/recipes/saved", {
+        method: "POST",
+        headers: { "content-type": "application/json", cookie: cookieHeader },
+        body: JSON.stringify({
+          recipeUrl,
+          title: "Roasted Garlic Chickpeas",
+          sourceDomain: "example.com",
+        }),
+      })
+    );
+    const savedId = ((await createRes.json()) as { recipe: { id: string } })
+      .recipe.id;
 
     // Delete via [id] route -> 200, then 404 on repeat
     const delById = await deleteSavedById(
