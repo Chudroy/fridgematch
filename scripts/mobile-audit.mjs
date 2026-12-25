@@ -491,10 +491,9 @@ async function runViewportAudit(
       .first()
       .click();
     await waitForDialog(page, "visible");
-    await page.getByRole("button", { name: /Continuar con Google/i }).waitFor({
-      state: "visible",
-      timeout: 5_000,
-    });
+    await page
+      .getByRole("tab", { name: /Enlace mágico/i })
+      .waitFor({ state: "visible", timeout: 5_000 });
     stateResults.push(
       await captureState(
         page,
