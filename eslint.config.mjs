@@ -73,6 +73,12 @@ const processEnvRestrictedSyntaxSelector = {
     "Import validated configuration from '@/env' instead of reading process.env directly.",
 };
 
+const redundantUseClientSelector = {
+  selector: 'ExpressionStatement[directive="use client"]',
+  message:
+    'Only Server-to-Client boundary entrypoints (src/components/fridgematch-app.tsx, src/components/locale-provider.tsx) may declare "use client". Child modules imported by client components are already in the client graph.',
+};
+
 const maxFunctionLinesRule = [
   "error",
   { max: 150, skipBlankLines: true, skipComments: true },
@@ -138,17 +144,35 @@ const eslintConfig = defineConfig([
     },
   },
 
-  // Deterministic UI consistency + process.env guardrails for app code
+  // Deterministic UI consistency + process.env + client-boundary guardrails for app code
   // (must be combined so flat-config blocks do not overwrite no-restricted-syntax)
   {
     files: ["src/**/*.ts", "src/**/*.tsx"],
     ignores: [
       "src/components/ui/**",
+      "src/components/fridgematch-app.tsx",
+      "src/components/locale-provider.tsx",
       "src/env.ts",
       "src/proxy.ts",
       "src/**/*.test.ts",
       "src/**/*.test.tsx",
       "src/**/__tests__/**",
+    ],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        ...uiRestrictedSyntaxSelectors,
+        processEnvRestrictedSyntaxSelector,
+        redundantUseClientSelector,
+      ],
+    },
+  },
+
+  // Allow "use client" strictly on true Server-to-Client boundary entrypoints
+  {
+    files: [
+      "src/components/fridgematch-app.tsx",
+      "src/components/locale-provider.tsx",
     ],
     rules: {
       "no-restricted-syntax": [
@@ -167,11 +191,15 @@ const eslintConfig = defineConfig([
     },
   },
 
-  // Keep process.env guardrail active inside src/components/ui/**
+  // Keep process.env and client-boundary guardrails active inside src/components/ui/**
   {
     files: ["src/components/ui/**/*.ts", "src/components/ui/**/*.tsx"],
     rules: {
-      "no-restricted-syntax": ["error", processEnvRestrictedSyntaxSelector],
+      "no-restricted-syntax": [
+        "error",
+        processEnvRestrictedSyntaxSelector,
+        redundantUseClientSelector,
+      ],
     },
   },
 

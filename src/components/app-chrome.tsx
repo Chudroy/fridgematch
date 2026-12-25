@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Bookmark, ChevronDown, CircleHelp, Globe, LogOut } from "lucide-react";
 import { SUPPORTED_LOCALES, type Locale } from "@/lib/i18n/locale";

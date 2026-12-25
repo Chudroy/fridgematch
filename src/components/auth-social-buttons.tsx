@@ -1,5 +1,3 @@
-"use client";
-
 import type { AppMessages } from "@/lib/i18n/messages";
 
 function GoogleBrandIcon() {

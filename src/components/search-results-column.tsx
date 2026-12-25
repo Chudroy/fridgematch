@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useMemo, useState } from "react";
 import { Check, Loader2, RefreshCw, SlidersHorizontal } from "lucide-react";
 import { formatTemplate, type AppMessages } from "@/lib/i18n/messages";

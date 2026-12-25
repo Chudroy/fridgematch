@@ -1,5 +1,3 @@
-"use client";
-
 import { Camera, Check, Copy } from "lucide-react";
 import { useLocale } from "@/components/locale-provider";
 import { Alert } from "@/components/ui/alert";

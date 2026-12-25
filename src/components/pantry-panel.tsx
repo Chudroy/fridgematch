@@ -1,5 +1,3 @@
-"use client";
-
 import { useMemo, useState } from "react";
 import { Camera, Loader2, Lock } from "lucide-react";
 import { DIETARY_FILTERS, type DietaryFilter } from "@/lib/dietary";

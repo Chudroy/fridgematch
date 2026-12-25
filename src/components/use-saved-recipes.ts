@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback, useMemo, useState } from "react";
 import { toast } from "sonner";
 import type { AppMessages } from "@/lib/i18n/messages";

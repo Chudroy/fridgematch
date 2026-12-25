@@ -1,5 +1,3 @@
-"use client";
-
 import type { ReactNode } from "react";
 import { ExternalLink } from "lucide-react";
 import type { Locale } from "@/lib/i18n/locale";

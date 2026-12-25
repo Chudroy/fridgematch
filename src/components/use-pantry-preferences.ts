@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback, useSyncExternalStore } from "react";
 
 const INTRO_SEEN_STORAGE_KEY = "fridgematch:intro-seen";

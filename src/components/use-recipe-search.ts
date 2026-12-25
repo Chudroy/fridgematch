@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback, useState } from "react";
 import type { DietaryFilter } from "@/lib/dietary";
 import type { Locale } from "@/lib/i18n/locale";

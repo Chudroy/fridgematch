@@ -1,5 +1,3 @@
-"use client";
-
 import { ArrowDown, ArrowRight, ArrowUpRight, Star } from "lucide-react";
 import { BrandLogo } from "@/components/brand-logo";
 import { useLocale } from "@/components/locale-provider";

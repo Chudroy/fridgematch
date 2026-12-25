@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { Check, Copy, CreditCard, ShieldCheck } from "lucide-react";
 import { formatTemplate, type AppMessages } from "@/lib/i18n/messages";

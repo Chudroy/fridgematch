@@ -1,5 +1,3 @@
-"use client";
-
 import { useState, type SubmitEvent } from "react";
 import { authClient } from "@/lib/auth-client";
 import type { Locale } from "@/lib/i18n/locale";

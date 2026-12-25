@@ -1,5 +1,3 @@
-"use client";
-
 import { useState, type SubmitEvent } from "react";
 import { Mail } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
