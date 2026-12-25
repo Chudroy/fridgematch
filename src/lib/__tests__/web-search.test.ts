@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { serviceModes } from "@/env";
+import { env, serviceModes } from "@/env";
 import { UpstreamServiceError } from "@/lib/errors";
 import * as recipeJsonLdModule from "@/lib/search/recipe-jsonld";
 import {
@@ -33,17 +33,16 @@ describe("searchWebRecipes (mock catalog)", () => {
     const result = await searchWebRecipes(["dragonfruit", "kohlrabi"], []);
 
     expect(result.provider).toBe("mock");
-    expect(result.results[0].title).toContain("Dragonfruit");
-    expect(result.results[0].title).toContain("Kohlrabi");
-    expect(result.results[1].title).toContain("Sheet-Pan Roasted");
+    expect(result.results[0]?.title).toContain("Dragonfruit");
+    expect(result.results[0]?.title).toContain("Kohlrabi");
+    expect(result.results[1]?.title).toContain("Sheet-Pan Roasted");
   });
 });
 
 describe("extractRecipeExcerpt", () => {
   it("locates the actual Ingredients recipe card section instead of returning blog intro prose", () => {
-    const longIntro = "My grandmother made these potatoes every summer. ".repeat(
-      40
-    );
+    const longIntro =
+      "My grandmother made these potatoes every summer. ".repeat(40);
     const rawPage = [
       longIntro,
       "## Ingredients overview",
@@ -89,8 +88,9 @@ describe("searchWebRecipes (live providers)", () => {
 
   it("parses Tavily responses and throws UpstreamServiceError on HTTP errors", async () => {
     const originalMode = serviceModes.search;
-    (serviceModes as { search: "tavily" | "serper" | "brave" | "mock" }).search =
-      "tavily";
+    (
+      serviceModes as { search: "tavily" | "serper" | "brave" | "mock" }
+    ).search = "tavily";
 
     try {
       globalThis.fetch = vi.fn().mockResolvedValueOnce(
@@ -133,8 +133,11 @@ describe("searchWebRecipes (live providers)", () => {
 
   it("parses Serper responses including ratings and handles failure", async () => {
     const originalMode = serviceModes.search;
-    (serviceModes as { search: "tavily" | "serper" | "brave" | "mock" }).search =
-      "serper";
+    const originalKey = env.SERPER_API_KEY;
+    (
+      serviceModes as { search: "tavily" | "serper" | "brave" | "mock" }
+    ).search = "serper";
+    (env as { SERPER_API_KEY?: string }).SERPER_API_KEY = "test-serper-key";
 
     try {
       globalThis.fetch = vi.fn().mockResolvedValueOnce(
@@ -156,8 +159,8 @@ describe("searchWebRecipes (live providers)", () => {
 
       const ok = await searchWebRecipes(["tomatoes"], []);
       expect(ok.provider).toBe("serper");
-      expect(ok.results[0].sourceDomain).toBe("cooking.org");
-      expect(ok.results[0].snippet).toContain("Rating: 4.8/5 (120 reviews)");
+      expect(ok.results[0]?.sourceDomain).toBe("cooking.org");
+      expect(ok.results[0]?.snippet).toContain("Rating: 4.8/5 (120 reviews)");
 
       globalThis.fetch = vi
         .fn()
@@ -167,13 +170,18 @@ describe("searchWebRecipes (live providers)", () => {
       );
     } finally {
       (serviceModes as { search: typeof originalMode }).search = originalMode;
+      (env as { SERPER_API_KEY?: string }).SERPER_API_KEY = originalKey;
     }
   });
 
   it("parses Brave responses and handles failure", async () => {
     const originalMode = serviceModes.search;
-    (serviceModes as { search: "tavily" | "serper" | "brave" | "mock" }).search =
-      "brave";
+    const originalKey = env.BRAVE_SEARCH_API_KEY;
+    (
+      serviceModes as { search: "tavily" | "serper" | "brave" | "mock" }
+    ).search = "brave";
+    (env as { BRAVE_SEARCH_API_KEY?: string }).BRAVE_SEARCH_API_KEY =
+      "test-brave-key";
 
     try {
       globalThis.fetch = vi.fn().mockResolvedValueOnce(
@@ -210,6 +218,8 @@ describe("searchWebRecipes (live providers)", () => {
       );
     } finally {
       (serviceModes as { search: typeof originalMode }).search = originalMode;
+      (env as { BRAVE_SEARCH_API_KEY?: string }).BRAVE_SEARCH_API_KEY =
+        originalKey;
     }
   });
 });

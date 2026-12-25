@@ -1,4 +1,7 @@
 {
+  "common": {
+    "close": "Cerrar"
+  },
   "meta": {
     "title": "FridgeMatch — Cocina con lo que ya tienes",
     "description": "Indica qué tienes en la nevera para encontrar recetas reales de toda la web, ordenadas según los ingredientes que ya tienes en casa."
@@ -38,7 +41,13 @@
   "sampleFridges": [
     {
       "label": "espinacas, garbanzos y tomates",
-      "ingredients": ["espinacas", "garbanzos", "tomates", "ajo", "aceite de oliva"]
+      "ingredients": [
+        "espinacas",
+        "garbanzos",
+        "tomates",
+        "ajo",
+        "aceite de oliva"
+      ]
     },
     {
       "label": "pollo, brócoli y patatas",

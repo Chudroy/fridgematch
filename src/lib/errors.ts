@@ -1,4 +1,4 @@
-import crypto from "crypto";
+import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
 import type { Locale } from "@/lib/i18n/locale";
@@ -142,7 +142,10 @@ export function handleApiError(
       message: localizeValidationMessage(issue.message, locale),
     }));
 
-    logger.warn({ requestId, fieldErrors, ...context }, "Request validation failed");
+    logger.warn(
+      { requestId, fieldErrors, ...context },
+      "Request validation failed"
+    );
 
     return NextResponse.json(
       {
@@ -159,7 +162,10 @@ export function handleApiError(
   }
 
   if (err instanceof RateLimitError) {
-    logger.warn({ requestId, resetAt: err.resetAt, ...context }, "Rate limit exceeded");
+    logger.warn(
+      { requestId, resetAt: err.resetAt, ...context },
+      "Rate limit exceeded"
+    );
     const retryAfterSeconds = Math.max(
       1,
       Math.ceil((new Date(err.resetAt).getTime() - Date.now()) / 1000)

@@ -1,10 +1,10 @@
-import * as React from "react"
-import { cn } from "cn"
+import type * as React from "react";
+import { cn } from "cn";
 
 interface StepItem {
-  readonly num: string
-  readonly title: string
-  readonly detail: string
+  readonly num: string;
+  readonly title: string;
+  readonly detail: string;
 }
 
 function StepList({
@@ -12,7 +12,7 @@ function StepList({
   className,
   ...props
 }: Omit<React.ComponentProps<"ol">, "children"> & {
-  steps: readonly StepItem[]
+  steps: readonly StepItem[];
 }) {
   return (
     <ol
@@ -29,13 +29,15 @@ function StepList({
             {step.num}
           </span>
           <p className="min-w-0 text-muted-foreground">
-            <strong className="font-medium text-foreground">{step.title}</strong>{" "}
+            <strong className="font-medium text-foreground">
+              {step.title}
+            </strong>{" "}
             — {step.detail}
           </p>
         </li>
       ))}
     </ol>
-  )
+  );
 }
 
-export { StepList, type StepItem }
+export { StepList };

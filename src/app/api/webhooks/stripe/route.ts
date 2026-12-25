@@ -52,7 +52,7 @@ export async function POST(request: Request) {
       event.type === "checkout.session.completed" ||
       event.type === "checkout.session.async_payment_succeeded"
     ) {
-      const session = event.data.object as Stripe.Checkout.Session;
+      const session = event.data.object;
 
       // Never grant credits on asynchronous payment methods before funds settle
       if (
@@ -79,7 +79,9 @@ export async function POST(request: Request) {
           { eventId: event.id, sessionId: session.id },
           "Stripe checkout.session.completed missing userId metadata"
         );
-        throw new BadRequestError("Missing userId in checkout session metadata.");
+        throw new BadRequestError(
+          "Missing userId in checkout session metadata."
+        );
       }
 
       const result = await fulfillCreditPack({
@@ -98,7 +100,10 @@ export async function POST(request: Request) {
       });
     }
 
-    logger.info({ eventId: event.id, type: event.type }, "Ignored unhandled Stripe event");
+    logger.info(
+      { eventId: event.id, type: event.type },
+      "Ignored unhandled Stripe event"
+    );
     return NextResponse.json({ received: true, ignored: true });
   } catch (err) {
     return handleApiError(err, { route: "POST /api/webhooks/stripe" });

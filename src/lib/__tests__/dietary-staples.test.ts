@@ -40,7 +40,10 @@ describe("getQuickStaplesForFilters", () => {
   });
 
   it("intersects multiple dietary filters strictly (e.g. Keto + Dairy-Free, Low-FODMAP)", () => {
-    const ketoDairyFree = getQuickStaplesForFilters(["Keto", "Dairy-Free"], "es");
+    const ketoDairyFree = getQuickStaplesForFilters(
+      ["Keto", "Dairy-Free"],
+      "es"
+    );
     expect(ketoDairyFree).not.toContain("patatas");
     expect(ketoDairyFree).not.toContain("garbanzos");
     expect(ketoDairyFree).not.toContain("parmesano");
@@ -68,7 +71,9 @@ describe("ingredient-match helpers", () => {
   });
 
   it("matches whole-word ingredient phrases with EN/ES singular/plural and accent folding without false collisions", () => {
-    expect(ingredientsMatch("aceite de oliva", "aceite de oliva virgen extra")).toBe(true);
+    expect(
+      ingredientsMatch("aceite de oliva", "aceite de oliva virgen extra")
+    ).toBe(true);
     expect(ingredientsMatch("tomates cherry", "tomates")).toBe(true);
     expect(ingredientsMatch("tomates", "tomate")).toBe(true);
     expect(ingredientsMatch("tomates", "tomate triturado")).toBe(true);
@@ -92,13 +97,18 @@ describe("ingredient-match helpers", () => {
     expect(ingredientsMatch("", "ajo")).toBe(false);
 
     expect(isIngredientInPantry("salmón", ["sal", "ajo"])).toBe(false);
-    expect(isIngredientInPantry("tomates cherry", ["tomates", "ajo"])).toBe(true);
+    expect(isIngredientInPantry("tomates cherry", ["tomates", "ajo"])).toBe(
+      true
+    );
     expect(isIngredientInPantry("tomate", ["tomates", "espinacas"])).toBe(true);
     expect(isIngredientInPantry("ajo", [])).toBe(false);
   });
 
   it("adds, removes, and caps ingredients cleanly when toggling from recipe cards", () => {
-    const added = toggleIngredientInPantry(["patatas", "ajo"], "Aceite de oliva (extra)");
+    const added = toggleIngredientInPantry(
+      ["patatas", "ajo"],
+      "Aceite de oliva (extra)"
+    );
     expect(added).toEqual(["patatas", "ajo", "aceite de oliva extra"]);
 
     const removed = toggleIngredientInPantry(added, "aceite de oliva");
@@ -131,7 +141,9 @@ describe("ingredient-match helpers", () => {
     ).not.toThrow();
 
     expect(
-      parseIngredientList("- espinacas\n- garbanzos\n• champiñones\n1. calabacín")
+      parseIngredientList(
+        "- espinacas\n- garbanzos\n• champiñones\n1. calabacín"
+      )
     ).toEqual(["espinacas", "garbanzos", "champiñones", "calabacín"]);
 
     expect(

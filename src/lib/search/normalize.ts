@@ -1,4 +1,4 @@
-import crypto from "crypto";
+import crypto from "node:crypto";
 import type { Locale } from "@/lib/i18n/locale";
 import type { DietaryFilter } from "@/lib/types";
 
@@ -33,7 +33,7 @@ export function normalizeSearchInput(
 
   const dietaryFilters = Array.from(new Set(rawDietaryFilters)).sort((a, b) =>
     a.localeCompare(b, "en")
-  ) as DietaryFilter[];
+  );
 
   const payload = JSON.stringify({
     v: 6,

@@ -1,0 +1,10 @@
+.next/
+out/
+build/
+coverage/
+.scannerwork/
+drizzle/
+documentation/
+pnpm-lock.yaml
+next-env.d.ts
+.env*

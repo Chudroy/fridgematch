@@ -5,11 +5,7 @@ import { savedRecipes } from "@/db/schema";
 import { getApiMessages } from "@/lib/i18n/api-messages";
 import { getLocaleFromHeaders } from "@/lib/i18n/locale";
 import { getSessionUser } from "@/lib/session";
-import {
-  NotFoundError,
-  UnauthorizedError,
-  handleApiError,
-} from "@/lib/errors";
+import { NotFoundError, UnauthorizedError, handleApiError } from "@/lib/errors";
 
 export const dynamic = "force-dynamic";
 
@@ -34,11 +30,12 @@ export async function DELETE(
       .where(and(eq(savedRecipes.id, id), eq(savedRecipes.userId, user.id)))
       .returning({ id: savedRecipes.id });
 
-    if (deleted.length === 0) {
+    const deletedRow = deleted[0];
+    if (!deletedRow) {
       throw new NotFoundError(apiMsg.savedRecipeNotFound);
     }
 
-    return NextResponse.json({ deleted: true, id: deleted[0].id });
+    return NextResponse.json({ deleted: true, id: deletedRow.id });
   } catch (err) {
     return handleApiError(
       err,

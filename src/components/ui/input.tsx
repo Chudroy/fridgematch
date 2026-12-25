@@ -1,7 +1,7 @@
-import * as React from "react"
-import { Input as InputPrimitive } from "@base-ui/react/input"
-import { cva } from "class-variance-authority"
-import { cn } from "cn"
+import type * as React from "react";
+import { Input as InputPrimitive } from "@base-ui/react/input";
+import { cva } from "class-variance-authority";
+import { cn } from "cn";
 
 const inputFieldVariants = cva(
   "w-full rounded-xl border border-transparent bg-background text-base text-foreground transition-colors outline-none placeholder:text-muted-foreground/80 sm:text-sm",
@@ -16,7 +16,7 @@ const inputFieldVariants = cva(
       focusMode: "self",
     },
   }
-)
+);
 
 function Input({ className, type, ...props }: React.ComponentProps<"input">) {
   return (
@@ -30,7 +30,7 @@ function Input({ className, type, ...props }: React.ComponentProps<"input">) {
       )}
       {...props}
     />
-  )
+  );
 }
 
-export { Input, inputFieldVariants }
+export { Input, inputFieldVariants };

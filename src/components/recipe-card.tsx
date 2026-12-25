@@ -1,6 +1,13 @@
 "use client";
 
-import { ArrowUpRight, Bookmark, BookmarkCheck, Clock, Leaf, Star } from "lucide-react";
+import {
+  ArrowUpRight,
+  Bookmark,
+  BookmarkCheck,
+  Clock,
+  Leaf,
+  Star,
+} from "lucide-react";
 import { isIngredientInPantry } from "@/lib/ingredient-match";
 import { computeRecipeMatch } from "@/lib/recipe-scoring";
 import { formatTemplate, type AppMessages } from "@/lib/i18n/messages";
@@ -116,9 +123,7 @@ function IngredientChip({
 
   const inPantry = isIngredientInPantry(item, activeIngredients);
   const actionLabel = formatTemplate(
-    inPantry
-      ? cardMessages.removeFromFridgeAria
-      : cardMessages.addToFridgeAria,
+    inPantry ? cardMessages.removeFromFridgeAria : cardMessages.addToFridgeAria,
     { item }
   );
   const titleText =
@@ -210,7 +215,9 @@ export function RecipeCard({
           </a>
 
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground">
-            <span className="font-mono text-[11.5px]">{recipe.sourceDomain}</span>
+            <span className="font-mono text-[11.5px]">
+              {recipe.sourceDomain}
+            </span>
             {recipe.cookTime && (
               <span className="inline-flex items-center gap-1 whitespace-nowrap">
                 <span aria-hidden="true">·</span>

@@ -137,7 +137,16 @@ export const MOCK_RECIPE_CATALOG_ES: WebSearchSnippet[] = [
     snippet:
       "Contramuslos de pollo asados en una sola bandeja con patatas crujientes, ramilletes de brócoli, ajo y aceite de oliva virgen extra. 35 min. 4.8/5 (620 reseñas).",
     mockMeta: {
-      ingredients: ["pollo", "patatas", "brócoli", "ajo", ING_OLIVE_OIL, "romero", "tomillo", "pimentón"],
+      ingredients: [
+        "pollo",
+        "patatas",
+        "brócoli",
+        "ajo",
+        ING_OLIVE_OIL,
+        "romero",
+        "tomillo",
+        "pimentón",
+      ],
       dietaryTags: [DIET_GLUTEN_FREE, DIET_DAIRY_FREE, DIET_HIGH_PROTEIN],
       rating: 4.8,
       reviewCount: 620,

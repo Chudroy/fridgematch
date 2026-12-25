@@ -146,7 +146,11 @@ describe("enrichSnippetsWithJsonLd", () => {
         "@type": "Recipe",
         totalTime: "PT30M",
         aggregateRating: { ratingValue: 4.7, reviewCount: 88 },
-        recipeIngredient: ["2 cups tomatoes", "3 cloves garlic", "1 cup olives"],
+        recipeIngredient: [
+          "2 cups tomatoes",
+          "3 cloves garlic",
+          "1 cup olives",
+        ],
       }
     )}</script></head></html>`;
 
@@ -171,17 +175,17 @@ describe("enrichSnippetsWithJsonLd", () => {
       },
     ]);
 
-    expect(enriched[0].structuredMeta).toEqual({
+    expect(enriched[0]?.structuredMeta).toEqual({
       ingredients: ["2 cups tomatoes", "3 cloves garlic", "1 cup olives"],
       rating: 4.7,
       reviewCount: 88,
       cookTime: "30 mins",
     });
-    expect(enriched[0].snippet).toContain("Rating: 4.7/5 (88 reviews)");
-    expect(enriched[0].snippet).toContain("1 cup olives");
+    expect(enriched[0]?.snippet).toContain("Rating: 4.7/5 (88 reviews)");
+    expect(enriched[0]?.snippet).toContain("1 cup olives");
 
-    expect(enriched[1].structuredMeta).toBeUndefined();
-    expect(enriched[1].snippet).toBe("Tavily fallback excerpt");
+    expect(enriched[1]?.structuredMeta).toBeUndefined();
+    expect(enriched[1]?.snippet).toBe("Tavily fallback excerpt");
 
     expect(
       formatStructuredRecipeSnippet(
@@ -242,9 +246,9 @@ describe("enrichSnippetsWithJsonLd", () => {
       { url: "https://recipes.example.com/doc.pdf", snippet: "Fallback 3" },
     ]);
 
-    expect(enriched[0].structuredMeta?.rating).toBe(4.6);
-    expect(enriched[0].structuredMeta?.cookTime).toBe("20 mins");
-    expect(enriched[1].structuredMeta).toBeUndefined();
-    expect(enriched[2].structuredMeta).toBeUndefined();
+    expect(enriched[0]?.structuredMeta?.rating).toBe(4.6);
+    expect(enriched[0]?.structuredMeta?.cookTime).toBe("20 mins");
+    expect(enriched[1]?.structuredMeta).toBeUndefined();
+    expect(enriched[2]?.structuredMeta).toBeUndefined();
   });
 });

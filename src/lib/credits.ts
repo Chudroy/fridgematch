@@ -29,7 +29,9 @@ export async function deductSearchCredit(userId: string): Promise<number> {
 /**
  * Refunds 1 credit if an upstream search/AI call fails after deduction.
  */
-export async function refundSearchCredit(userId: string): Promise<number | null> {
+export async function refundSearchCredit(
+  userId: string
+): Promise<number | null> {
   await ensureDbReady();
 
   const [updated] = await db

@@ -5,7 +5,7 @@ import { Camera, Loader2, Lock } from "lucide-react";
 import { DIETARY_FILTERS, type DietaryFilter } from "@/lib/dietary";
 import { getQuickStaplesForFilters } from "@/lib/dietary-staples";
 import { formatTemplate, type AppMessages } from "@/lib/i18n/messages";
-import type { SessionUser } from "@/lib/types";
+import type { RateLimitInfo, SessionUser } from "@/lib/types";
 import {
   IngredientTagInput,
   MAX_INGREDIENTS,
@@ -15,12 +15,6 @@ import { useLocale } from "@/components/locale-provider";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { SectionLabel } from "@/components/ui/section-label";
-
-export interface RateLimitInfo {
-  limit: number;
-  remaining: number;
-  resetAt: string | null;
-}
 
 function getSubmitLabel(
   searching: boolean,
@@ -326,7 +320,9 @@ export function PantryPanel({
     <aside
       id="pantry-panel"
       className={
-        isSplit ? "w-full scroll-mt-4 lg:sticky lg:top-6" : "w-full max-w-[560px]"
+        isSplit
+          ? "w-full scroll-mt-4 lg:sticky lg:top-6"
+          : "w-full max-w-[560px]"
       }
     >
       <form

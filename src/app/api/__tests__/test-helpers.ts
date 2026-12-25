@@ -13,7 +13,7 @@ export function extractCookieHeader(response: Response): string {
     return cookies.map((c) => c.split(";")[0]).join("; ");
   }
   const single = response.headers.get("set-cookie");
-  return single ? single.split(";")[0] : "";
+  return single ? (single.split(";")[0] ?? "") : "";
 }
 
 export async function createAuthenticatedTestUser(label = "tester"): Promise<{
@@ -56,7 +56,9 @@ export async function createAuthenticatedTestUser(label = "tester"): Promise<{
   });
 
   if (!signInRes.ok) {
-    throw new Error(`Failed to sign in verified test user: ${signInRes.status}`);
+    throw new Error(
+      `Failed to sign in verified test user: ${signInRes.status}`
+    );
   }
 
   return {

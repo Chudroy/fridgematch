@@ -1,3 +1,16 @@
 #!/usr/bin/env sh
 set -eu
+
+foreign_lockfiles=$(
+  git diff --cached --name-only --diff-filter=ACMR |
+    grep -E '(^|/)(package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|bun\.lock|bun\.lockb)$' || true
+)
+
+if [ -n "$foreign_lockfiles" ]; then
+  printf 'Blocked commit: foreign lockfile(s) staged (this repo uses pnpm):\n' >&2
+  printf '%s\n' "$foreign_lockfiles" | sed 's/^/  - /' >&2
+  printf 'Remove them and use `pnpm install` so pnpm-lock.yaml stays the single lockfile.\n' >&2
+  exit 1
+fi
+
 exec node scripts/scan-secrets.mjs --staged

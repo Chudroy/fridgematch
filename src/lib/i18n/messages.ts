@@ -3,23 +3,26 @@ import type { Locale } from "@/lib/i18n/locale";
 import enMessagesJson from "@/lib/i18n/dictionaries/en.json";
 import esMessagesJson from "@/lib/i18n/dictionaries/es.json";
 
-export interface SampleFridgePreset {
+interface SampleFridgePreset {
   readonly label: string;
   readonly ingredients: readonly string[];
 }
 
-export interface LoadingStageMessage {
+interface LoadingStageMessage {
   readonly label: string;
   readonly detail: string;
 }
 
-export interface IntroStepMessage {
+interface IntroStepMessage {
   readonly num: string;
   readonly title: string;
   readonly detail: string;
 }
 
 export interface AppMessages {
+  common: {
+    close: string;
+  };
   meta: {
     title: string;
     description: string;

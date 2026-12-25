@@ -37,7 +37,7 @@ const aiExtractedRecipesSchema = z.object({
   ),
 });
 
-export interface ExtractionOutput {
+interface ExtractionOutput {
   aiProvider: "openai" | "mock";
   recipes: RecipeResult[];
 }
@@ -69,8 +69,9 @@ function mockExtractRecipes(
     }
 
     // Ensure at least 1 matched item if snippet matched via fallback
-    if (matched.length === 0 && normalizedUser.length > 0) {
-      matched.push(normalizedUser[0]);
+    const firstUserIngredient = normalizedUser[0];
+    if (matched.length === 0 && firstUserIngredient !== undefined) {
+      matched.push(firstUserIngredient);
     }
 
     return {
@@ -220,7 +221,8 @@ export async function extractAndRankRecipes(
           url: recipe.url,
           sourceDomain: extractDomain(recipe.url),
           rating: structured?.rating ?? clampRating(recipe.rating),
-          reviewCount: structured?.reviewCount ?? clampCount(recipe.reviewCount),
+          reviewCount:
+            structured?.reviewCount ?? clampCount(recipe.reviewCount),
           cookTime: structured?.cookTime ?? aiCookTime,
           matchedIngredients,
           missingIngredients,
@@ -228,7 +230,10 @@ export async function extractAndRankRecipes(
           ...(summary ? { summary } : {}),
         };
       })
-      .filter((recipe) => recipe.title.length > 0 && recipe.matchedIngredients.length > 0);
+      .filter(
+        (recipe) =>
+          recipe.title.length > 0 && recipe.matchedIngredients.length > 0
+      );
 
     if (verified.length < output.recipes.length) {
       logger.warn(

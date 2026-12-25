@@ -1,6 +1,6 @@
-import * as React from "react"
-import { cva, type VariantProps } from "class-variance-authority"
-import { cn } from "cn"
+import type * as React from "react";
+import { cva, type VariantProps } from "class-variance-authority";
+import { cn } from "cn";
 
 const alertVariants = cva("border", {
   variants: {
@@ -17,12 +17,11 @@ const alertVariants = cva("border", {
     variant: "error",
     size: "sm",
   },
-})
+});
 
 interface AlertProps
-  extends React.ComponentProps<"div">,
-    VariantProps<typeof alertVariants> {
-  action?: React.ReactNode
+  extends React.ComponentProps<"div">, VariantProps<typeof alertVariants> {
+  action?: React.ReactNode;
 }
 
 function Alert({
@@ -48,7 +47,7 @@ function Alert({
       {action ? <p>{children}</p> : children}
       {action}
     </div>
-  )
+  );
 }
 
-export { Alert, alertVariants, type AlertProps }
+export { Alert };

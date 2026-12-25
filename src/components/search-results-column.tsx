@@ -77,7 +77,8 @@ function SearchLoadingState({
   const displaySeconds = Math.floor(elapsedSeconds);
   const formattedTime = `0:${String(displaySeconds).padStart(2, "0")}`;
   const previewList = ingredients.slice(0, 4).join(", ");
-  const extraCount = ingredients.length > 4 ? ` +${ingredients.length - 4}` : "";
+  const extraCount =
+    ingredients.length > 4 ? ` +${ingredients.length - 4}` : "";
 
   return (
     <div className="space-y-4" aria-live="polite" aria-busy="true">
@@ -100,7 +101,7 @@ function SearchLoadingState({
                   ? formatTemplate(resultsMessages.checkingRecipesFor, {
                       list: `${previewList}${extraCount}`,
                     })
-                  : currentStage.detail}
+                  : currentStage?.detail}
               </p>
             </div>
           </div>
@@ -125,7 +126,9 @@ function SearchLoadingState({
                   ) : (
                     <span
                       className={`h-1.5 w-1.5 rounded-full ${
-                        active ? "animate-pulse bg-card" : "bg-muted-foreground/40"
+                        active
+                          ? "animate-pulse bg-card"
+                          : "bg-muted-foreground/40"
                       }`}
                     />
                   )}

@@ -21,13 +21,17 @@ afterEach(() => {
 describe("SITE_LOCK_PASSWORD proxy gate", () => {
   it("allows all requests when SITE_LOCK_PASSWORD is unset", () => {
     delete process.env.SITE_LOCK_PASSWORD;
-    const res = proxy(new NextRequest("https://fridgematch.ngaritagoitia.com/"));
+    const res = proxy(
+      new NextRequest("https://fridgematch.ngaritagoitia.com/")
+    );
     expect(res.status).toBe(200);
   });
 
   it("blocks unauthenticated or invalid requests with 401 Basic Auth challenge", () => {
     process.env.SITE_LOCK_PASSWORD = "secret-preview-pass";
-    const unauth = proxy(new NextRequest("https://fridgematch.ngaritagoitia.com/"));
+    const unauth = proxy(
+      new NextRequest("https://fridgematch.ngaritagoitia.com/")
+    );
     expect(unauth.status).toBe(401);
     expect(unauth.headers.get("www-authenticate")).toContain("Basic");
 
@@ -57,9 +61,12 @@ describe("SITE_LOCK_PASSWORD proxy gate", () => {
     process.env.SITE_LOCK_PASSWORD = "secret-preview-pass";
 
     const webhook = proxy(
-      new NextRequest("https://fridgematch.ngaritagoitia.com/api/webhooks/stripe", {
-        method: "POST",
-      })
+      new NextRequest(
+        "https://fridgematch.ngaritagoitia.com/api/webhooks/stripe",
+        {
+          method: "POST",
+        }
+      )
     );
     expect(webhook.status).toBe(200);
 

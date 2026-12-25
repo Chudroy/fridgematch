@@ -4,7 +4,7 @@ import { nextCookies } from "better-auth/next-js";
 import { magicLink } from "better-auth/plugins";
 import { db } from "@/db";
 import { schema } from "@/db/schema";
-import { env, runtimeSecrets, serviceModes } from "@/env";
+import { env, runtimeSecrets } from "@/env";
 import { getApiMessages } from "@/lib/i18n/api-messages";
 import { DEFAULT_LOCALE, getLocaleFromHeaders } from "@/lib/i18n/locale";
 import { logger } from "@/lib/logger";
@@ -78,7 +78,10 @@ async function sendAuthEmail({
       throw new Error("Could not send authentication email.");
     }
 
-    logger.info({ email: to, kind, provider: "resend" }, "Auth email sent via Resend");
+    logger.info(
+      { email: to, kind, provider: "resend" },
+      "Auth email sent via Resend"
+    );
     return;
   }
 
@@ -97,6 +100,11 @@ async function sendAuthEmail({
   );
   throw new Error("Email delivery is not configured on the server.");
 }
+
+const githubClientId = env.GITHUB_CLIENT_ID;
+const githubClientSecret = env.GITHUB_CLIENT_SECRET;
+const googleClientId = env.GOOGLE_CLIENT_ID;
+const googleClientSecret = env.GOOGLE_CLIENT_SECRET;
 
 export const auth = betterAuth({
   secret: runtimeSecrets.betterAuthSecret,
@@ -159,19 +167,19 @@ export const auth = betterAuth({
     },
   },
   socialProviders: {
-    ...(serviceModes.oauthGithub
+    ...(githubClientId && githubClientSecret
       ? {
           github: {
-            clientId: env.GITHUB_CLIENT_ID!,
-            clientSecret: env.GITHUB_CLIENT_SECRET!,
+            clientId: githubClientId,
+            clientSecret: githubClientSecret,
           },
         }
       : {}),
-    ...(serviceModes.oauthGoogle
+    ...(googleClientId && googleClientSecret
       ? {
           google: {
-            clientId: env.GOOGLE_CLIENT_ID!,
-            clientSecret: env.GOOGLE_CLIENT_SECRET!,
+            clientId: googleClientId,
+            clientSecret: googleClientSecret,
           },
         }
       : {}),

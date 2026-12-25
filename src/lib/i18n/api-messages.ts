@@ -1,6 +1,6 @@
 import type { Locale } from "@/lib/i18n/locale";
 
-export interface ApiMessages {
+interface ApiMessages {
   invalidJson: string;
   minOneIngredient: string;
   dietaryRequiresAccount: string;
@@ -93,8 +93,7 @@ const ES_API_MESSAGES: ApiMessages = {
   signInToBuyPack: "Inicia sesión para adquirir el Pack Chef.",
   demoTopUpAlreadyClaimed:
     "Ya has utilizado la recarga única de demostración en esta cuenta.",
-  billingUnavailable:
-    "Los pagos no están disponibles temporalmente.",
+  billingUnavailable: "Los pagos no están disponibles temporalmente.",
   signInToViewSaved: "Inicia sesión para ver tus recetas guardadas.",
   signInToSave: "Inicia sesión para guardar recetas.",
   signInToManageSaved: "Inicia sesión para gestionar tus recetas guardadas.",

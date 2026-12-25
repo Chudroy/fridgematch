@@ -31,10 +31,11 @@ import { extractAndRankRecipes } from "@/lib/search/extract-recipes";
 
 vi.mock("next/headers", () => ({
   cookies: vi.fn(async () => ({
-    get: (name: string) =>
-      name === "fm_locale" ? { value: "es" } : undefined,
+    get: (name: string) => (name === "fm_locale" ? { value: "es" } : undefined),
   })),
-  headers: vi.fn(async () => new Headers({ "accept-language": "en-US,en;q=0.9" })),
+  headers: vi.fn(
+    async () => new Headers({ "accept-language": "en-US,en;q=0.9" })
+  ),
 }));
 
 import { getServerLocale } from "@/lib/i18n/server";
@@ -50,9 +51,9 @@ describe("i18n locale resolution", () => {
     expect(
       resolveLocaleFromAcceptLanguage("fr-FR,fr;q=0.9,es-ES;q=0.8,en;q=0.7")
     ).toBe("es");
-    expect(
-      resolveLocaleFromAcceptLanguage("es-ES;q=0.5,en-US;q=0.9")
-    ).toBe("en");
+    expect(resolveLocaleFromAcceptLanguage("es-ES;q=0.5,en-US;q=0.9")).toBe(
+      "en"
+    );
     expect(resolveLocaleFromAcceptLanguage("de-DE,fr;q=0.8")).toBe("en");
     expect(resolveLocaleFromAcceptLanguage(null)).toBe("en");
 
@@ -69,6 +70,7 @@ describe("i18n locale resolution", () => {
     expect(extractCookieValue("foo=1; fm_locale=es; bar=2", "fm_locale")).toBe(
       "es"
     );
+    expect(extractCookieValue("fm_locale=%E0%A4%A", "fm_locale")).toBeNull();
     expect(extractCookieValue("foo=1", "fm_locale")).toBeNull();
     expect(extractCookieValue(null, "fm_locale")).toBeNull();
 
@@ -122,14 +124,28 @@ describe("Spanish dictionaries and API messages", () => {
     expect(enApi.packDescription(false, 50)).toContain("50");
     expect(esApi.packDescription(true, 10)).toContain("10 búsquedas");
     expect(esApi.packDescription(false, 50)).toContain("50 búsquedas");
-    expect(enApi.authEmails.verifyText("https://x.test")).toContain("https://x.test");
-    expect(enApi.authEmails.verifyHtml("https://x.test")).toContain("https://x.test");
-    expect(enApi.authEmails.magicText("https://x.test")).toContain("https://x.test");
-    expect(enApi.authEmails.magicHtml("https://x.test")).toContain("https://x.test");
+    expect(enApi.authEmails.verifyText("https://x.test")).toContain(
+      "https://x.test"
+    );
+    expect(enApi.authEmails.verifyHtml("https://x.test")).toContain(
+      "https://x.test"
+    );
+    expect(enApi.authEmails.magicText("https://x.test")).toContain(
+      "https://x.test"
+    );
+    expect(enApi.authEmails.magicHtml("https://x.test")).toContain(
+      "https://x.test"
+    );
     expect(esApi.authEmails.verifyText("https://x.test")).toContain("Verifica");
-    expect(esApi.authEmails.verifyHtml("https://x.test")).toContain("FridgeMatch");
-    expect(esApi.authEmails.magicText("https://x.test")).toContain("Inicia sesión");
-    expect(esApi.authEmails.magicHtml("https://x.test")).toContain("FridgeMatch");
+    expect(esApi.authEmails.verifyHtml("https://x.test")).toContain(
+      "FridgeMatch"
+    );
+    expect(esApi.authEmails.magicText("https://x.test")).toContain(
+      "Inicia sesión"
+    );
+    expect(esApi.authEmails.magicHtml("https://x.test")).toContain(
+      "FridgeMatch"
+    );
   });
 
   it("localizes API errors in Spanish while preserving error codes", async () => {
@@ -225,15 +241,15 @@ describe("Spanish search, Unicode ingredients, JSON-LD, and mock catalog", () =>
       "es"
     );
     expect(catalogRes.provider).toBe("mock");
-    expect(catalogRes.results[0].title).toMatch(/garbanzos/i);
+    expect(catalogRes.results[0]?.title).toMatch(/garbanzos/i);
 
     const fallbackRes = await searchWebRecipes(
       ["chirimoya", "caqui"],
       [],
       "es"
     );
-    expect(fallbackRes.results[0].title).toContain("Salteado rápido");
-    expect(fallbackRes.results[1].title).toContain("Bandeja al horno");
+    expect(fallbackRes.results[0]?.title).toContain("Salteado rápido");
+    expect(fallbackRes.results[1]?.title).toContain("Bandeja al horno");
 
     const extracted = await extractAndRankRecipes(
       ["garbanzos", "espinacas"],
@@ -241,6 +257,6 @@ describe("Spanish search, Unicode ingredients, JSON-LD, and mock catalog", () =>
       catalogRes.results,
       "es"
     );
-    expect(extracted.recipes[0].cookTime).toMatch(/min$/);
+    expect(extracted.recipes[0]?.cookTime).toMatch(/min$/);
   });
 });

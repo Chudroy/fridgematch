@@ -37,7 +37,7 @@ export function FridgePromptModal({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent size="lg">
+      <DialogContent size="lg" closeLabel={messages.common.close}>
         <DialogHeader>
           <div className="flex items-center gap-2">
             <Camera className="h-4 w-4 shrink-0 text-matcha" />

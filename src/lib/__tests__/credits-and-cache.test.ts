@@ -74,11 +74,11 @@ describe("credits and cache", () => {
 
     const hit1 = await getCachedSearch(norm.cacheKey);
     expect(hit1).not.toBeNull();
-    expect(hit1!.hitCount).toBe(1);
-    expect(hit1!.results[0].title).toBe("Cached Skillet");
+    expect(hit1?.hitCount).toBe(1);
+    expect(hit1?.results[0]?.title).toBe("Cached Skillet");
 
     const hit2 = await getCachedSearch(norm.cacheKey);
-    expect(hit2!.hitCount).toBe(2);
+    expect(hit2?.hitCount).toBe(2);
   });
 
   it("treats expired search_cache rows as cache misses and supports upsert overwrite", async () => {
@@ -122,7 +122,7 @@ describe("credits and cache", () => {
     const hit = await getCachedSearch(norm.cacheKey);
     expect(hit).not.toBeNull();
     expect(hit?.sourceProvider).toBe("tavily");
-    expect(hit?.results[0].title).toBe("Fresh Recipe");
+    expect(hit?.results[0]?.title).toBe("Fresh Recipe");
 
     // Recent live search counter includes non-mock rows created in the last 24h
     const recentLive = await countRecentLiveSearches();

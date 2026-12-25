@@ -1,12 +1,15 @@
 import path from "node:path";
 import { Pool } from "pg";
-import { drizzle as drizzlePg, type NodePgDatabase } from "drizzle-orm/node-postgres";
+import {
+  drizzle as drizzlePg,
+  type NodePgDatabase,
+} from "drizzle-orm/node-postgres";
 import { sql } from "drizzle-orm";
 import { env } from "@/env";
 import { logger } from "@/lib/logger";
 import { schema } from "@/db/schema";
 
-export type AppDatabase = NodePgDatabase<typeof schema>;
+type AppDatabase = NodePgDatabase<typeof schema>;
 
 type DbGlobal = typeof globalThis & {
   __fridgematchDb?: AppDatabase;
@@ -16,7 +19,7 @@ type DbGlobal = typeof globalThis & {
 
 const g = globalThis as DbGlobal;
 
-export function getDb(): AppDatabase {
+function getDb(): AppDatabase {
   if (g.__fridgematchDb) {
     return g.__fridgematchDb;
   }
@@ -31,7 +34,10 @@ export function getDb(): AppDatabase {
         connectionTimeoutMillis: 10_000,
       });
     g.__fridgematchPool = pool;
-    logger.info({ driver: "node-postgres" }, "Initialized PostgreSQL connection pool");
+    logger.info(
+      { driver: "node-postgres" },
+      "Initialized PostgreSQL connection pool"
+    );
     g.__fridgematchDb = drizzlePg(pool, { schema });
     return g.__fridgematchDb;
   }

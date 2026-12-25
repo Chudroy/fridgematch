@@ -4,7 +4,7 @@ FridgeMatch answers **"what can I cook with what is already in my fridge?"** by 
 
 ## Architecture Highlights
 
-- **Hallucination Prevention:** Live web search (Tavily, Serper, or Brave) supplies real recipe URLs; Vercel AI SDK (`generateObject` + Zod) extracts and ranks strictly from retrieved snippets, with a post-extraction URL allowlist guard.
+- **Hallucination Prevention:** Live web search (Tavily, Serper, or Brave) supplies real recipe URLs; Vercel AI SDK (`generateText` + `Output.object` + Zod) extracts and ranks strictly from retrieved snippets, with a post-extraction URL allowlist guard.
 - **Deterministic 7-Day Cache:** Ingredients are lowercased, trimmed, deduplicated, sorted alphabetically, and combined with dietary filters to compute a SHA-256 key stored in Postgres `search_cache`. Cache hits return in `<50ms` at `$0` API cost and `0` credits.
 - **Abuse Protection:** Strict Zod payload validation + 24-hour sliding-window rate limiting (3 anonymous searches / 24h) via hashed IPs in Postgres `rate_limits`, returning `429` with `resetAt` and `Retry-After`.
 - **Billing Integrity:** Stripe Checkout (`POST /api/checkout`) + raw-body webhook signature verification (`POST /api/webhooks/stripe`) + PostgreSQL transaction with `stripe_events` idempotency guard and atomic `users.credits` increment.
@@ -15,6 +15,7 @@ FridgeMatch answers **"what can I cook with what is already in my fridge?"** by 
 Requires Node `26.15.0` LTS (pinned in `.nvmrc`), `pnpm`, and Docker.
 
 Set `MOCK_MODE=true` and `DATABASE_URL=postgresql://postgres:postgres@localhost:5432/fridgematch` in `.env.local`:
+
 - Local PostgreSQL 19 runs in Docker Compose (`docker-compose.yml`), so you can inspect tables anytime with DBeaver (`localhost:5432`, db `fridgematch`, user/pass `postgres`) or `pnpm db:studio`.
 - External APIs (web search, AI extraction, and Stripe webhook fulfillment) use deterministic local mocks until you add real API keys.
 
@@ -45,7 +46,7 @@ See [documentation/roadmaps/production-integration-roadmap.md](documentation/roa
    pnpm db:migrate
    ```
 4. Configure your Stripe Webhook endpoint in the Stripe Dashboard pointing to:
-   `https://<your-domain>/api/webhooks/stripe` listening for `checkout.session.completed`.
+   `https://<your-domain>/api/webhooks/stripe` listening for `checkout.session.completed` and `checkout.session.async_payment_succeeded`.
 5. Verify live DB connectivity at `GET /api/health`.
 
 ## Useful Scripts
@@ -53,6 +54,10 @@ See [documentation/roadmaps/production-integration-roadmap.md](documentation/roa
 - `pnpm dev` — Start Next.js dev server
 - `pnpm build` — Production build
 - `pnpm typecheck` — TypeScript check
+- `pnpm check` — Run the full quality gate (`lint`, `typecheck`, `deps:check`, `unused:check`, `format:check`, `test:coverage`, `build`)
+- `pnpm unused:check` — Detect unused files, exports, types, and dependencies with Knip
+- `pnpm format` — Format repository files with Prettier
+- `pnpm format:check` — Verify formatting with Prettier
 - `pnpm test` — Run all Vitest unit and integration tests
 - `pnpm test:unit` — Run unit tests only
 - `pnpm test:integration` — Run API integration tests only

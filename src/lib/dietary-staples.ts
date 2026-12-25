@@ -27,7 +27,12 @@ const STAPLE_POOL: readonly StapleDefinition[] = [
     en: "chickpeas",
     es: "garbanzos",
     incompatibleWith: [DIET_KETO, DIET_LOW_FODMAP],
-    boostedFor: [DIET_VEGAN, DIET_VEGETARIAN, DIET_HIGH_PROTEIN, DIET_GLUTEN_FREE],
+    boostedFor: [
+      DIET_VEGAN,
+      DIET_VEGETARIAN,
+      DIET_HIGH_PROTEIN,
+      DIET_GLUTEN_FREE,
+    ],
   },
   {
     en: "tomatoes",
@@ -50,7 +55,12 @@ const STAPLE_POOL: readonly StapleDefinition[] = [
     en: "chicken",
     es: "pollo",
     incompatibleWith: [DIET_VEGAN, DIET_VEGETARIAN],
-    boostedFor: [DIET_HIGH_PROTEIN, DIET_KETO, DIET_LOW_FODMAP, DIET_GLUTEN_FREE],
+    boostedFor: [
+      DIET_HIGH_PROTEIN,
+      DIET_KETO,
+      DIET_LOW_FODMAP,
+      DIET_GLUTEN_FREE,
+    ],
   },
   {
     en: "broccoli",
@@ -68,7 +78,12 @@ const STAPLE_POOL: readonly StapleDefinition[] = [
     en: "eggs",
     es: "huevos",
     incompatibleWith: [DIET_VEGAN],
-    boostedFor: [DIET_VEGETARIAN, DIET_HIGH_PROTEIN, DIET_KETO, DIET_LOW_FODMAP],
+    boostedFor: [
+      DIET_VEGETARIAN,
+      DIET_HIGH_PROTEIN,
+      DIET_KETO,
+      DIET_LOW_FODMAP,
+    ],
   },
   {
     en: "mushrooms",
@@ -92,7 +107,12 @@ const STAPLE_POOL: readonly StapleDefinition[] = [
     en: "soy",
     es: "soja",
     incompatibleWith: [DIET_LOW_FODMAP],
-    boostedFor: [DIET_VEGAN, DIET_VEGETARIAN, DIET_HIGH_PROTEIN, DIET_DAIRY_FREE],
+    boostedFor: [
+      DIET_VEGAN,
+      DIET_VEGETARIAN,
+      DIET_HIGH_PROTEIN,
+      DIET_DAIRY_FREE,
+    ],
   },
   {
     en: "tofu",
@@ -110,7 +130,12 @@ const STAPLE_POOL: readonly StapleDefinition[] = [
     en: "lentils",
     es: "lentejas",
     incompatibleWith: [DIET_KETO, DIET_LOW_FODMAP],
-    boostedFor: [DIET_VEGAN, DIET_VEGETARIAN, DIET_HIGH_PROTEIN, DIET_GLUTEN_FREE],
+    boostedFor: [
+      DIET_VEGAN,
+      DIET_VEGETARIAN,
+      DIET_HIGH_PROTEIN,
+      DIET_GLUTEN_FREE,
+    ],
   },
   {
     en: "avocado",
@@ -134,13 +159,23 @@ const STAPLE_POOL: readonly StapleDefinition[] = [
     en: "salmon",
     es: "salmón",
     incompatibleWith: [DIET_VEGAN, DIET_VEGETARIAN],
-    boostedFor: [DIET_HIGH_PROTEIN, DIET_KETO, DIET_LOW_FODMAP, DIET_DAIRY_FREE],
+    boostedFor: [
+      DIET_HIGH_PROTEIN,
+      DIET_KETO,
+      DIET_LOW_FODMAP,
+      DIET_DAIRY_FREE,
+    ],
   },
   {
     en: "tuna",
     es: "atún",
     incompatibleWith: [DIET_VEGAN, DIET_VEGETARIAN],
-    boostedFor: [DIET_HIGH_PROTEIN, DIET_KETO, DIET_LOW_FODMAP, DIET_DAIRY_FREE],
+    boostedFor: [
+      DIET_HIGH_PROTEIN,
+      DIET_KETO,
+      DIET_LOW_FODMAP,
+      DIET_DAIRY_FREE,
+    ],
   },
   {
     en: "rice",
@@ -176,7 +211,12 @@ const STAPLE_POOL: readonly StapleDefinition[] = [
     en: "quinoa",
     es: "quinoa",
     incompatibleWith: [DIET_KETO],
-    boostedFor: [DIET_GLUTEN_FREE, DIET_VEGAN, DIET_HIGH_PROTEIN, DIET_LOW_FODMAP],
+    boostedFor: [
+      DIET_GLUTEN_FREE,
+      DIET_VEGAN,
+      DIET_HIGH_PROTEIN,
+      DIET_LOW_FODMAP,
+    ],
   },
   {
     en: "edamame",

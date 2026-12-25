@@ -1,15 +1,18 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
 import type { DietaryFilter } from "@/lib/dietary";
 import type { Locale } from "@/lib/i18n/locale";
 import { toggleIngredientInPantry } from "@/lib/ingredient-match";
 import type {
+  AppServices,
+  InitialAppData,
+  MeResponse,
+  RateLimitInfo,
   RecipeResult,
   SavedRecipeRecord,
-  SearchProvider,
   SearchResponse,
   SessionUser,
 } from "@/lib/types";
@@ -19,7 +22,7 @@ import {
 } from "@/components/ingredient-tag-input";
 import { AppFooter, AppHeader } from "@/components/app-chrome";
 import { useLocale } from "@/components/locale-provider";
-import { PantryPanel, type RateLimitInfo } from "@/components/pantry-panel";
+import { PantryPanel } from "@/components/pantry-panel";
 import {
   ResultsColumn,
   type SearchErrorState,
@@ -27,71 +30,14 @@ import {
 import { UpgradeModal } from "@/components/upgrade-modal";
 import { AuthModal } from "@/components/auth-modal";
 import { IntroModal } from "@/components/intro-modal";
+import {
+  markIntroSeen,
+  scheduleFirstVisitIntro,
+  useIncludeHerbsAndSpices,
+} from "@/components/use-pantry-preferences";
 
 const SAVED_RECIPES_ENDPOINT = "/api/recipes/saved";
-const INTRO_SEEN_STORAGE_KEY = "fridgematch:intro-seen";
-const INCLUDE_SPICES_STORAGE_KEY = "fridgematch:include-herbs-spices";
 const PANTRY_INPUT_ID = "pantry-ingredient-input";
-
-const includeSpicesListeners = new Set<() => void>();
-
-function subscribeIncludeHerbsAndSpices(callback: () => void): () => void {
-  includeSpicesListeners.add(callback);
-  const onStorage = (event: StorageEvent) => {
-    if (event.key === INCLUDE_SPICES_STORAGE_KEY || event.key === null) {
-      callback();
-    }
-  };
-  window.addEventListener("storage", onStorage);
-  return () => {
-    includeSpicesListeners.delete(callback);
-    window.removeEventListener("storage", onStorage);
-  };
-}
-
-function getIncludeHerbsAndSpicesSnapshot(): boolean {
-  try {
-    return window.localStorage.getItem(INCLUDE_SPICES_STORAGE_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
-function getIncludeHerbsAndSpicesServerSnapshot(): boolean {
-  return false;
-}
-
-export type { RateLimitInfo };
-
-export interface AppServices {
-  database: "postgres" | "pglite-test";
-  search: SearchProvider;
-  ai: "openai" | "mock";
-  stripe: "stripe" | "mock";
-  oauthGithub: boolean;
-  oauthGoogle: boolean;
-}
-
-export interface InitialAppData {
-  user: SessionUser | null;
-  rateLimit: RateLimitInfo | null;
-  savedRecipes: SavedRecipeRecord[];
-  mockMode: boolean;
-  stripeTestMode: boolean;
-  testTopUpClaimed: boolean;
-  packCredits: number;
-  services: AppServices;
-}
-
-interface MeResponse {
-  user: SessionUser | null;
-  rateLimit: RateLimitInfo | null;
-  mockMode: boolean;
-  stripeTestMode?: boolean;
-  testTopUpClaimed?: boolean;
-  packCredits?: number;
-  services: AppServices;
-}
 
 const DEFAULT_SERVICES: AppServices = {
   database: "postgres",
@@ -147,24 +93,6 @@ function scheduleCheckoutRefreshPolls(
       });
     }, delay)
   );
-}
-
-function scheduleFirstVisitIntro(
-  onOpen: () => void,
-  isActive: () => boolean
-): number {
-  return window.setTimeout(() => {
-    if (!isActive()) {
-      return;
-    }
-    try {
-      if (!window.localStorage.getItem(INTRO_SEEN_STORAGE_KEY)) {
-        onOpen();
-      }
-    } catch {
-      // Ignore storage access errors in restricted privacy modes
-    }
-  }, 140);
 }
 
 async function fetchInitialClientSnapshot(): Promise<{
@@ -231,11 +159,8 @@ export function FridgeMatchApp({
   const [ingredients, setIngredients] = useState<string[]>([]);
   const [draft, setDraft] = useState("");
   const [dietaryFilters, setDietaryFilters] = useState<DietaryFilter[]>([]);
-  const includeHerbsAndSpices = useSyncExternalStore(
-    subscribeIncludeHerbsAndSpices,
-    getIncludeHerbsAndSpicesSnapshot,
-    getIncludeHerbsAndSpicesServerSnapshot
-  );
+  const [includeHerbsAndSpices, handleToggleIncludeHerbsAndSpices] =
+    useIncludeHerbsAndSpices();
   const [lastSearchedSignature, setLastSearchedSignature] = useState<
     string | null
   >(null);
@@ -257,9 +182,9 @@ export function FridgeMatchApp({
   const [introModalOpen, setIntroModalOpen] = useState(false);
 
   const resultsAnchorRef = useRef<HTMLDivElement>(null);
-  const checkoutStatusRef = useRef<
-    "success" | "cancelled" | null | undefined
-  >(undefined);
+  const checkoutStatusRef = useRef<"success" | "cancelled" | null | undefined>(
+    undefined
+  );
   const checkoutToastShownRef = useRef(false);
   const creditsAddedMessageRef = useRef(messages.toasts.creditsAdded);
 
@@ -277,14 +202,6 @@ export function FridgeMatchApp({
       setPackCredits(data.packCredits);
     }
     setServices(data.services);
-  }, []);
-
-  const markIntroSeen = useCallback(() => {
-    try {
-      window.localStorage.setItem(INTRO_SEEN_STORAGE_KEY, "1");
-    } catch {
-      // Ignore storage access errors in restricted privacy modes
-    }
   }, []);
 
   const fetchSavedRecipes = useCallback(async () => {
@@ -446,10 +363,9 @@ export function FridgeMatchApp({
 
         const payload = data as SearchResponse;
         setSearchResponse(payload);
-        if (payload.creditsRemaining !== null) {
-          setUser((prev) =>
-            prev ? { ...prev, credits: payload.creditsRemaining! } : prev
-          );
+        const nextCredits = payload.creditsRemaining;
+        if (nextCredits !== null) {
+          setUser((prev) => (prev ? { ...prev, credits: nextCredits } : prev));
         }
         if (payload.rateLimit) {
           setRateLimit(payload.rateLimit);
@@ -485,16 +401,6 @@ export function FridgeMatchApp({
     setDraft("");
     void executeSearch(nextIngredients, dietaryFilters);
   };
-
-  const handleToggleIncludeHerbsAndSpices = useCallback(() => {
-    const next = !getIncludeHerbsAndSpicesSnapshot();
-    try {
-      window.localStorage.setItem(INCLUDE_SPICES_STORAGE_KEY, next ? "1" : "0");
-    } catch {
-      // Ignore storage access errors in restricted privacy modes
-    }
-    includeSpicesListeners.forEach((listener) => listener());
-  }, []);
 
   const handleToggleStaple = (staple: string) => {
     setIngredients((prev) =>
@@ -706,7 +612,10 @@ export function FridgeMatchApp({
         onTrySample={() => {
           markIntroSeen();
           setIntroModalOpen(false);
-          handleSelectPreset(messages.sampleFridges[0].ingredients);
+          const firstPreset = messages.sampleFridges[0];
+          if (firstPreset) {
+            handleSelectPreset(firstPreset.ingredients);
+          }
         }}
         onStartOwn={() => {
           markIntroSeen();
@@ -738,9 +647,7 @@ export function FridgeMatchApp({
           packCredits={packCredits}
           currentCredits={user.credits}
           onCreditsUpdated={(newCredits, claimed) => {
-            setUser((prev) =>
-              prev ? { ...prev, credits: newCredits } : prev
-            );
+            setUser((prev) => (prev ? { ...prev, credits: newCredits } : prev));
             if (claimed) {
               setTestTopUpClaimed(true);
             }

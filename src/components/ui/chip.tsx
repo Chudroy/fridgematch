@@ -1,6 +1,6 @@
-import * as React from "react"
-import { cva, type VariantProps } from "class-variance-authority"
-import { cn } from "cn"
+import type * as React from "react";
+import { cva, type VariantProps } from "class-variance-authority";
+import { cn } from "cn";
 
 const chipVariants = cva(
   "inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border transition-colors outline-none select-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-40",
@@ -57,12 +57,13 @@ const chipVariants = cva(
       selected: false,
     },
   }
-)
+);
 
 interface ChipProps
-  extends Omit<React.ComponentProps<"button">, "type">,
+  extends
+    Omit<React.ComponentProps<"button">, "type">,
     VariantProps<typeof chipVariants> {
-  selected?: boolean
+  selected?: boolean;
 }
 
 function Chip({
@@ -72,7 +73,7 @@ function Chip({
   selected,
   ...props
 }: ChipProps) {
-  const isToggle = tone === "matcha" || tone === "solid"
+  const isToggle = tone === "matcha" || tone === "solid";
   return (
     <button
       type="button"
@@ -84,7 +85,7 @@ function Chip({
       )}
       {...props}
     />
-  )
+  );
 }
 
-export { Chip, chipVariants, type ChipProps }
+export { Chip };

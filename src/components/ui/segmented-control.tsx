@@ -1,8 +1,8 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { cva, type VariantProps } from "class-variance-authority"
-import { cn } from "cn"
+import type * as React from "react";
+import { cva, type VariantProps } from "class-variance-authority";
+import { cn } from "cn";
 
 const segmentedTrackVariants = cva(
   "inline-flex items-center rounded-full border border-border bg-card",
@@ -22,7 +22,7 @@ const segmentedTrackVariants = cva(
       fullWidth: false,
     },
   }
-)
+);
 
 const segmentedItemVariants = cva(
   "inline-flex h-full cursor-pointer items-center justify-center rounded-full whitespace-nowrap transition-colors outline-none select-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50",
@@ -42,21 +42,22 @@ const segmentedItemVariants = cva(
       active: false,
     },
   }
-)
+);
 
 interface SegmentedOption<T extends string = string> {
-  value: T
-  label: React.ReactNode
+  value: T;
+  label: React.ReactNode;
 }
 
-interface SegmentedControlProps<T extends string = string>
-  extends VariantProps<typeof segmentedTrackVariants> {
-  ariaLabel: string
-  value: T
-  options: readonly SegmentedOption<T>[]
-  onValueChange: (value: T) => void
-  className?: string
-  itemClassName?: string
+interface SegmentedControlProps<T extends string = string> extends VariantProps<
+  typeof segmentedTrackVariants
+> {
+  ariaLabel: string;
+  value: T;
+  options: readonly SegmentedOption<T>[];
+  onValueChange: (value: T) => void;
+  className?: string;
+  itemClassName?: string;
 }
 
 function SegmentedControl<T extends string = string>({
@@ -80,7 +81,7 @@ function SegmentedControl<T extends string = string>({
       )}
     >
       {options.map((option) => {
-        const active = option.value === value
+        const active = option.value === value;
         return (
           <button
             key={option.value}
@@ -96,10 +97,10 @@ function SegmentedControl<T extends string = string>({
           >
             {option.label}
           </button>
-        )
+        );
       })}
     </fieldset>
-  )
+  );
 }
 
 export {
@@ -107,5 +108,4 @@ export {
   segmentedTrackVariants,
   segmentedItemVariants,
   type SegmentedOption,
-  type SegmentedControlProps,
-}
+};

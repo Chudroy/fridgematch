@@ -143,7 +143,9 @@ async function ensureProject(authHeader) {
     params: { project: PROJECT_KEY, name: PROJECT_NAME },
   });
   if (!created.ok) {
-    throw new Error(`Failed to create project: ${JSON.stringify(created.json)}`);
+    throw new Error(
+      `Failed to create project: ${JSON.stringify(created.json)}`
+    );
   }
 }
 

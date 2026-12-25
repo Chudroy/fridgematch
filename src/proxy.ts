@@ -16,7 +16,11 @@ export function proxy(request: NextRequest) {
   }
 
   const { pathname } = request.nextUrl;
-  if (BYPASS_PATHS.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))) {
+  if (
+    BYPASS_PATHS.some(
+      (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+    )
+  ) {
     return NextResponse.next();
   }
 
@@ -29,7 +33,10 @@ export function proxy(request: NextRequest) {
     if (sep !== -1) {
       const user = decoded.slice(0, sep);
       const pass = decoded.slice(sep + 1);
-      if (timingSafeMatch(user, expectedUser) && timingSafeMatch(pass, lockPassword)) {
+      if (
+        timingSafeMatch(user, expectedUser) &&
+        timingSafeMatch(pass, lockPassword)
+      ) {
         return NextResponse.next();
       }
     }

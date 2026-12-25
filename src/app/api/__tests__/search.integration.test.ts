@@ -188,7 +188,7 @@ describe("POST /api/search integration", () => {
       .select({ credits: users.credits })
       .from(users)
       .where(eq(users.id, user.userId));
-    expect(afterRefund.credits).toBe(user.credits - 1);
+    expect(afterRefund?.credits).toBe(user.credits - 1);
 
     // 4. Zero credits -> 402 Payment Required on cache miss
     await db.update(users).set({ credits: 0 }).where(eq(users.id, user.userId));
@@ -205,14 +205,17 @@ describe("POST /api/search integration", () => {
       })
     );
     expect(emptyCreditRes.status).toBe(402);
-    expect((await emptyCreditRes.json()).error.code).toBe("INSUFFICIENT_CREDITS");
+    expect((await emptyCreditRes.json()).error.code).toBe(
+      "INSUFFICIENT_CREDITS"
+    );
   });
 
   it("enforces the global daily live-search circuit breaker without deducting user credits", async () => {
     const user = await createAuthenticatedTestUser("breaker");
     const originalMode = serviceModes.search;
-    (serviceModes as { search: "tavily" | "serper" | "brave" | "mock" }).search =
-      "tavily";
+    (
+      serviceModes as { search: "tavily" | "serper" | "brave" | "mock" }
+    ).search = "tavily";
     const countSpy = vi
       .spyOn(cacheModule, "countRecentLiveSearches")
       .mockResolvedValueOnce(env.DAILY_LIVE_SEARCH_LIMIT);
@@ -237,7 +240,7 @@ describe("POST /api/search integration", () => {
         .select({ credits: users.credits })
         .from(users)
         .where(eq(users.id, user.userId));
-      expect(stillFull.credits).toBe(user.credits);
+      expect(stillFull?.credits).toBe(user.credits);
     } finally {
       countSpy.mockRestore();
       (serviceModes as { search: typeof originalMode }).search = originalMode;

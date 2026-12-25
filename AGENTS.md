@@ -1,16 +1,18 @@
 # AGENTS.md
 
 ## Commands (run from repo root)
+
 - Dev server: `pnpm dev`
 - Single test (fast loop): `pnpm vitest run <path/to/file.test.ts>`
 - Full test suite / coverage: `pnpm test` / `pnpm test:coverage` (runs in-process on PGlite; Docker Postgres not required for tests)
-- Quality gate (run before finishing): `pnpm lint && pnpm typecheck && pnpm deps:check && pnpm test:coverage && pnpm build`
+- Quality gate (run before finishing): `pnpm check` (`pnpm lint && pnpm typecheck && pnpm deps:check && pnpm unused:check && pnpm format:check && pnpm test:coverage && pnpm build`)
 - Mobile UI audit: `pnpm audit:mobile` (requires running `pnpm dev` at `http://localhost:3000`; mocks `/api/search` at `$0` cost)
 - Secrets scan: `pnpm secrets:scan` (full history) / `pnpm secrets:scan:staged` (runs automatically via `.githooks/pre-commit` using pinned Gitleaks `v8.30.1`)
 - Database (local Docker): `pnpm db:up`, `pnpm db:generate`, `pnpm db:migrate`
 - SonarQube (local Docker): `pnpm sonar:up && pnpm sonar:scan`
 
 ## Non-Obvious Architecture & Invariants
+
 - **Next.js 16 proxy:** Edge/middleware logic lives in `src/proxy.ts` (not `middleware.ts`). Keep `/api/webhooks/stripe` and `/api/health` bypassed from `SITE_LOCK_PASSWORD` Basic Auth.
 - **Strict production CSP (`next.config.ts`):** Production forbids `'unsafe-eval'`. Keep `zod` and any JIT/`new Function` libraries strictly server-side (never runtime-import them from `src/components/`).
 - **Module boundaries:** Enforced by `.dependency-cruiser.mjs` (`pnpm deps:check`). `src/components/ui/**` are pure Base UI / shadcn primitives; client components may only use `type-only` imports from server modules.
@@ -23,17 +25,21 @@
 - **Billing & auth safety:** `POST /api/webhooks/stripe` must verify raw-body HMAC, defer `payment_status === "unpaid"` until `checkout.session.async_payment_succeeded`, and record `stripe_events` transactionally. `MOCK_MODE=false` must fail closed (`503` on mock checkout, `404` on `/api/auth/mock-magic-link`).
 
 ## UI & Mobile-First Audit Loop
+
 - After any change to layout, modals, responsive Tailwind classes, or translated copy:
   1. Run `pnpm audit:mobile` (saves 10 full-page PNGs + `report.json` under `/tmp/mobile-audit/` across `360×800` and `390×844` in `es-ES` and `en`).
   2. Inspect `report.json` and visually review the PNGs before declaring done.
   3. Preserve hard floors: `0` horizontal overflow, `0` visible truncation, `≥44px` primary CTAs and dialog close buttons, and `≥16px` mobile `<input>` font size (prevents iOS Safari auto-zoom).
 
 ## Repo Hygiene
+
 - Never commit secrets or `.env.local` (generate local secrets via `node scripts/generate-secrets.mjs`). `.githooks/pre-commit` enforces staged secret scanning via `scripts/scan-secrets.mjs` (Gitleaks `v8.30.1`).
 - Keep commits as Conventional Commits under repo-local `Chudroy <nijotigajo@gmail.com>`; never push unless explicitly requested.
 
 ## Deep Documentation (read only when relevant)
+
 Offline architecture guides live in `documentation/guide/`:
+
 - `index.html` — System overview & 8-table PostgreSQL schema
 - `search-flow.html` — 8-step `POST /api/search` trace
 - `stripe-billing.html` — Stripe Checkout & transactional webhooks

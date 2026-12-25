@@ -19,10 +19,7 @@ import { getLocaleFromHeaders, type Locale } from "@/lib/i18n/locale";
 import { searchWebRecipes } from "@/lib/search/web-search";
 import { extractAndRankRecipes } from "@/lib/search/extract-recipes";
 import { getSessionUser } from "@/lib/session";
-import {
-  consumeAnonymousRateLimit,
-  extractClientIp,
-} from "@/lib/rate-limit";
+import { consumeAnonymousRateLimit, extractClientIp } from "@/lib/rate-limit";
 import { deductSearchCredit, refundSearchCredit } from "@/lib/credits";
 import {
   AppError,
@@ -195,7 +192,7 @@ export async function POST(request: Request) {
       creditDeducted,
     } = await runLiveSearchWithCredits(normalized, user);
 
-    // 3. Write-through persistence to search_cache (7-day TTL) — skip caching empty results
+    // 4. Write-through persistence to search_cache (7-day TTL) — skip caching empty results
     if (extractionOutput.recipes.length > 0) {
       await setCachedSearch({
         cacheKey: normalized.cacheKey,

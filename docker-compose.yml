@@ -28,7 +28,7 @@ services:
       - --api-key
       - "${STRIPE_SECRET_KEY:-}"
       - --events
-      - checkout.session.completed
+      - checkout.session.completed,checkout.session.async_payment_succeeded
       - --forward-to
       - http://host.docker.internal:3000/api/webhooks/stripe
       - --skip-update
@@ -45,7 +45,11 @@ services:
     volumes:
       - fridgematch_sonarqube_pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${SONAR_DB_USER:-sonar} -d ${SONAR_DB_NAME:-sonarqube}"]
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${SONAR_DB_USER:-sonar} -d ${SONAR_DB_NAME:-sonarqube}",
+        ]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -75,7 +79,7 @@ services:
       test:
         [
           "CMD-SHELL",
-          "curl -fsS http://localhost:9000/api/system/status | grep -q '\"status\":\"UP\"'",
+          'curl -fsS http://localhost:9000/api/system/status | grep -q ''"status":"UP"''',
         ]
       interval: 10s
       timeout: 5s

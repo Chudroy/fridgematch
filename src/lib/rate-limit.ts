@@ -1,4 +1,4 @@
-import crypto from "crypto";
+import crypto from "node:crypto";
 import { and, asc, eq, gt, lt } from "drizzle-orm";
 import { db, ensureDbReady } from "@/db";
 import { rateLimits } from "@/db/schema";
@@ -6,8 +6,8 @@ import { runtimeSecrets } from "@/env";
 import { RateLimitError } from "@/lib/errors";
 import type { Locale } from "@/lib/i18n/locale";
 
-export const ANON_SEARCH_LIMIT = 3;
-export const RATE_LIMIT_WINDOW_MS = 24 * 60 * 60 * 1000; // 24 hours
+const ANON_SEARCH_LIMIT = 3;
+const RATE_LIMIT_WINDOW_MS = 24 * 60 * 60 * 1000; // 24 hours
 
 export function hashClientIp(ip: string): string {
   return crypto
@@ -46,7 +46,7 @@ export function extractClientIp(request: Request): string {
   return extractClientIpFromHeaders(request.headers);
 }
 
-export interface RateLimitStatus {
+interface RateLimitStatus {
   limit: number;
   used: number;
   remaining: number;
@@ -70,7 +70,10 @@ export async function consumeAnonymousRateLimit(
   await db
     .delete(rateLimits)
     .where(
-      and(eq(rateLimits.ipHash, ipHash), lt(rateLimits.windowTimestamp, windowStart))
+      and(
+        eq(rateLimits.ipHash, ipHash),
+        lt(rateLimits.windowTimestamp, windowStart)
+      )
     );
 
   // Fetch active entries within the 24h sliding window, oldest first
@@ -81,13 +84,19 @@ export async function consumeAnonymousRateLimit(
     })
     .from(rateLimits)
     .where(
-      and(eq(rateLimits.ipHash, ipHash), gt(rateLimits.windowTimestamp, windowStart))
+      and(
+        eq(rateLimits.ipHash, ipHash),
+        gt(rateLimits.windowTimestamp, windowStart)
+      )
     )
     .orderBy(asc(rateLimits.windowTimestamp));
 
   if (activeEntries.length >= ANON_SEARCH_LIMIT) {
-    const oldest = activeEntries[0].windowTimestamp;
-    const limitResetAt = new Date(oldest.getTime() + RATE_LIMIT_WINDOW_MS);
+    const oldest = activeEntries[0];
+    const limitResetAt = new Date(
+      (oldest?.windowTimestamp.getTime() ?? now.getTime()) +
+        RATE_LIMIT_WINDOW_MS
+    );
     throw new RateLimitError(limitResetAt, ANON_SEARCH_LIMIT, locale);
   }
 
@@ -121,7 +130,10 @@ export async function getAnonymousRateLimitStatus(
     .select({ windowTimestamp: rateLimits.windowTimestamp })
     .from(rateLimits)
     .where(
-      and(eq(rateLimits.ipHash, ipHash), gt(rateLimits.windowTimestamp, windowStart))
+      and(
+        eq(rateLimits.ipHash, ipHash),
+        gt(rateLimits.windowTimestamp, windowStart)
+      )
     )
     .orderBy(asc(rateLimits.windowTimestamp));
 

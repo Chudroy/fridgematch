@@ -129,11 +129,7 @@ function TestModeNotice({
     );
   }
   return (
-    <TestModeCardBox
-      copied={copied}
-      upgradeMsg={upgradeMsg}
-      onCopy={onCopy}
-    />
+    <TestModeCardBox copied={copied} upgradeMsg={upgradeMsg} onCopy={onCopy} />
   );
 }
 
@@ -217,7 +213,7 @@ export function UpgradeModal({
         onOpenChange(next);
       }}
     >
-      <DialogContent>
+      <DialogContent closeLabel={messages.common.close}>
         <DialogHeader>
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="matcha">{upgradeMsg.badge}</Badge>

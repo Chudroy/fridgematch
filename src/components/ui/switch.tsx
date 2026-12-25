@@ -1,15 +1,14 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { cn } from "cn"
+import type * as React from "react";
+import { cn } from "cn";
 
-interface SwitchPillProps
-  extends Omit<
-    React.ComponentProps<"button">,
-    "type" | "role" | "aria-checked" | "onClick"
-  > {
-  checked: boolean
-  onCheckedChange: (checked: boolean) => void
+interface SwitchPillProps extends Omit<
+  React.ComponentProps<"button">,
+  "type" | "role" | "aria-checked" | "onClick"
+> {
+  checked: boolean;
+  onCheckedChange: (checked: boolean) => void;
 }
 
 function SwitchPill({
@@ -48,7 +47,7 @@ function SwitchPill({
       </span>
       <span className="whitespace-nowrap">{children}</span>
     </button>
-  )
+  );
 }
 
-export { SwitchPill, type SwitchPillProps }
+export { SwitchPill };

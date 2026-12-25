@@ -111,9 +111,9 @@ describe("Saved Recipes API integration", () => {
     );
     const listBody = await listRes.json();
     expect(listRes.status).toBe(200);
-    expect(
-      listBody.recipes.some((r: { id: string }) => r.id === savedId)
-    ).toBe(true);
+    expect(listBody.recipes.some((r: { id: string }) => r.id === savedId)).toBe(
+      true
+    );
 
     // Delete via [id] route -> 200, then 404 on repeat
     const delById = await deleteSavedById(

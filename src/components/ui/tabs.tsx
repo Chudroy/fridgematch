@@ -1,12 +1,12 @@
-"use client"
+"use client";
 
-import { Tabs as TabsPrimitive } from "@base-ui/react/tabs"
-import type { VariantProps } from "class-variance-authority"
-import { cn } from "cn"
+import { Tabs as TabsPrimitive } from "@base-ui/react/tabs";
+import type { VariantProps } from "class-variance-authority";
+import { cn } from "cn";
 import {
   segmentedItemVariants,
   segmentedTrackVariants,
-} from "@/components/ui/segmented-control"
+} from "@/components/ui/segmented-control";
 
 function Tabs({
   className,
@@ -23,7 +23,7 @@ function Tabs({
       )}
       {...props}
     />
-  )
+  );
 }
 
 function TabsList({
@@ -38,7 +38,7 @@ function TabsList({
       className={cn(segmentedTrackVariants({ size, fullWidth }), className)}
       {...props}
     />
-  )
+  );
 }
 
 function TabsTrigger({
@@ -56,7 +56,7 @@ function TabsTrigger({
       )}
       {...props}
     />
-  )
+  );
 }
 
 function TabsContent({ className, ...props }: TabsPrimitive.Panel.Props) {
@@ -66,7 +66,7 @@ function TabsContent({ className, ...props }: TabsPrimitive.Panel.Props) {
       className={cn("flex-1 text-sm outline-none", className)}
       {...props}
     />
-  )
+  );
 }
 
-export { Tabs, TabsList, TabsTrigger, TabsContent }
+export { Tabs, TabsList, TabsTrigger, TabsContent };

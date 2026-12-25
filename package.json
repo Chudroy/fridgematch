@@ -5,9 +5,12 @@
   "packageManager": "pnpm@11.24.0",
   "engines": {
     "node": ">=26.15.0 <27",
-    "pnpm": ">=11.0.0"
+    "pnpm": ">=11.0.0",
+    "npm": "please-use-pnpm",
+    "yarn": "please-use-pnpm"
   },
   "scripts": {
+    "preinstall": "node -e \"const exec = process.env.npm_execpath || ''; const ua = process.env.npm_config_user_agent || ''; if (!/pnpm/i.test(exec) && !/^pnpm\\//.test(ua)) { console.error('Use pnpm instead of npm/yarn in this repository (see package.json packageManager).'); process.exit(1); }\"",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
@@ -15,7 +18,7 @@
     "typecheck": "tsc --noEmit",
     "deps:check": "depcruise src --config .dependency-cruiser.mjs",
     "test": "vitest run",
-    "test:unit": "vitest run src/lib/__tests__ src/env.test.ts",
+    "test:unit": "vitest run src/lib/__tests__ src/env.test.ts src/proxy.test.ts",
     "test:integration": "vitest run src/app/api/__tests__",
     "test:coverage": "vitest run --coverage",
     "db:up": "docker compose up -d --wait",
@@ -32,13 +35,15 @@
     "audit:mobile": "node scripts/mobile-audit.mjs",
     "prepare": "node -e \"if (require('node:fs').existsSync('.git')) require('node:child_process').execFileSync('git', ['config', 'core.hooksPath', '.githooks'], { stdio: 'inherit' })\"",
     "secrets:scan": "node scripts/scan-secrets.mjs",
-    "secrets:scan:staged": "node scripts/scan-secrets.mjs --staged"
+    "secrets:scan:staged": "node scripts/scan-secrets.mjs --staged",
+    "unused:check": "knip",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "pnpm lint && pnpm typecheck && pnpm deps:check && pnpm unused:check && pnpm format:check && pnpm test:coverage && pnpm build"
   },
   "dependencies": {
     "@ai-sdk/openai": "^4.0.140",
     "@base-ui/react": "^1.9.0",
-    "@neon/config": "^1.18.1",
-    "@neon/env": "^2.1.30",
     "ai": "^7.1.14",
     "better-auth": "^1.7.30",
     "class-variance-authority": "^0.7.1",
@@ -56,6 +61,7 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.3",
+    "@neon/config": "^1.19.0",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
@@ -66,10 +72,11 @@
     "drizzle-kit": "^0.31.11",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
+    "knip": "^6.58.0",
     "playwright-core": "^1.66.1",
+    "prettier": "^3.10.3",
     "shadcn": "^4.24.1",
     "tailwindcss": "4.3.3",
-    "tsx": "^4.23.16",
     "tw-animate-css": "^1.5.0",
     "typescript": "^5",
     "vitest": "^5.1.2"

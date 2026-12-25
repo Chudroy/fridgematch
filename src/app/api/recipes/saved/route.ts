@@ -1,8 +1,9 @@
-import crypto from "crypto";
+import crypto from "node:crypto";
 import { NextResponse } from "next/server";
-import { and, count, desc, eq } from "drizzle-orm";
+import { and, count, eq } from "drizzle-orm";
 import { db, ensureDbReady } from "@/db";
 import { savedRecipes } from "@/db/schema";
+import { listSavedRecipesForUser } from "@/lib/bootstrap";
 import { getSessionUser } from "@/lib/session";
 import { getApiMessages } from "@/lib/i18n/api-messages";
 import { getLocaleFromHeaders } from "@/lib/i18n/locale";
@@ -19,6 +20,23 @@ export const dynamic = "force-dynamic";
 
 const MAX_SAVED_RECIPES_PER_USER = 200;
 
+function getPgErrorCode(err: unknown): string | undefined {
+  if (typeof err !== "object" || err === null) {
+    return undefined;
+  }
+  const record = err as { code?: unknown; cause?: unknown };
+  if (typeof record.code === "string") {
+    return record.code;
+  }
+  if (typeof record.cause === "object" && record.cause !== null) {
+    const causeCode = (record.cause as { code?: unknown }).code;
+    if (typeof causeCode === "string") {
+      return causeCode;
+    }
+  }
+  return undefined;
+}
+
 export async function GET(request: Request) {
   const locale = getLocaleFromHeaders(request.headers);
   const apiMsg = getApiMessages(locale);
@@ -29,19 +47,8 @@ export async function GET(request: Request) {
       throw new UnauthorizedError(apiMsg.signInToViewSaved);
     }
 
-    await ensureDbReady();
-    const rows = await db
-      .select()
-      .from(savedRecipes)
-      .where(eq(savedRecipes.userId, user.id))
-      .orderBy(desc(savedRecipes.createdAt));
-
-    return NextResponse.json({
-      recipes: rows.map((row) => ({
-        ...row,
-        createdAt: row.createdAt.toISOString(),
-      })),
-    });
+    const recipes = await listSavedRecipesForUser(user.id);
+    return NextResponse.json({ recipes });
   } catch (err) {
     return handleApiError(err, { route: "GET /api/recipes/saved" }, locale);
   }
@@ -83,12 +90,12 @@ export async function POST(request: Request) {
       throw new ConflictError(apiMsg.recipeAlreadySaved);
     }
 
-    const [{ total }] = await db
+    const [countRow] = await db
       .select({ total: count() })
       .from(savedRecipes)
       .where(eq(savedRecipes.userId, user.id));
 
-    if (total >= MAX_SAVED_RECIPES_PER_USER) {
+    if ((countRow?.total ?? 0) >= MAX_SAVED_RECIPES_PER_USER) {
       throw new BadRequestError(
         apiMsg.savedRecipeCapReached(MAX_SAVED_RECIPES_PER_USER)
       );
@@ -110,6 +117,10 @@ export async function POST(request: Request) {
       })
       .returning();
 
+    if (!inserted) {
+      throw new Error("Failed to insert saved recipe.");
+    }
+
     return NextResponse.json(
       {
         recipe: {
@@ -121,10 +132,7 @@ export async function POST(request: Request) {
     );
   } catch (err: unknown) {
     // Handle Postgres unique constraint violation (23505) in race conditions
-    const pgCode =
-      (err as { code?: string; cause?: { code?: string } })?.code ??
-      (err as { cause?: { code?: string } })?.cause?.code;
-    if (pgCode === "23505") {
+    if (getPgErrorCode(err) === "23505") {
       return handleApiError(
         new ConflictError(apiMsg.recipeAlreadySaved),
         { route: "POST /api/recipes/saved" },
@@ -149,7 +157,18 @@ export async function DELETE(request: Request) {
     const id = url.searchParams.get("id");
     const recipeUrl = url.searchParams.get("recipeUrl");
 
-    if (!id && !recipeUrl) {
+    let condition;
+    if (id) {
+      condition = and(
+        eq(savedRecipes.id, id),
+        eq(savedRecipes.userId, user.id)
+      );
+    } else if (recipeUrl) {
+      condition = and(
+        eq(savedRecipes.recipeUrl, recipeUrl),
+        eq(savedRecipes.userId, user.id)
+      );
+    } else {
       throw new BadRequestError(apiMsg.missingDeleteParam);
     }
 
@@ -157,21 +176,15 @@ export async function DELETE(request: Request) {
 
     const deleted = await db
       .delete(savedRecipes)
-      .where(
-        id
-          ? and(eq(savedRecipes.id, id), eq(savedRecipes.userId, user.id))
-          : and(
-              eq(savedRecipes.recipeUrl, recipeUrl!),
-              eq(savedRecipes.userId, user.id)
-            )
-      )
+      .where(condition)
       .returning({ id: savedRecipes.id });
 
-    if (deleted.length === 0) {
+    const deletedRow = deleted[0];
+    if (!deletedRow) {
       throw new NotFoundError(apiMsg.savedRecipeNotFound);
     }
 
-    return NextResponse.json({ deleted: true, id: deleted[0].id });
+    return NextResponse.json({ deleted: true, id: deletedRow.id });
   } catch (err) {
     return handleApiError(err, { route: "DELETE /api/recipes/saved" }, locale);
   }

@@ -1,4 +1,4 @@
-import crypto from "crypto";
+import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { env, serviceModes } from "@/env";
 import { getApiMessages } from "@/lib/i18n/api-messages";
@@ -83,17 +83,16 @@ export async function POST(request: Request) {
           url: session.url,
         });
       } catch (err) {
-        logger.error({ err, userId: user.id }, "Stripe checkout creation failed");
+        logger.error(
+          { err, userId: user.id },
+          "Stripe checkout creation failed"
+        );
         throw new UpstreamServiceError("Stripe Checkout");
       }
     }
 
     if (!env.MOCK_MODE) {
-      throw new AppError(
-        apiMsg.billingUnavailable,
-        503,
-        "BILLING_UNAVAILABLE"
-      );
+      throw new AppError(apiMsg.billingUnavailable, 503, "BILLING_UNAVAILABLE");
     }
 
     // Mock Stripe Checkout fallback when STRIPE_SECRET_KEY is not configured in MOCK_MODE.

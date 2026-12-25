@@ -46,6 +46,9 @@ function isPrivateIpv4(ip: string): boolean {
     return true;
   }
   const [a, b] = parts;
+  if (a === undefined || b === undefined) {
+    return true;
+  }
   return PRIVATE_IPV4_RANGES.some(
     ([minA, maxA, minB, maxB]) =>
       a >= minA && a <= maxA && b >= minB && b <= maxB
@@ -88,7 +91,9 @@ function isAllowedPublicHostname(hostname: string): boolean {
   return lower.includes(".");
 }
 
-export async function assertSafePublicRecipeUrl(rawUrl: string): Promise<URL | null> {
+export async function assertSafePublicRecipeUrl(
+  rawUrl: string
+): Promise<URL | null> {
   let parsed: URL;
   try {
     parsed = new URL(rawUrl);
@@ -155,7 +160,11 @@ function extractIsoUnit(timePart: string, unit: "H" | "M"): number {
     return 0;
   }
   let start = unitIdx - 1;
-  while (start > 0 && timePart[start - 1] >= "0" && timePart[start - 1] <= "9") {
+  while (start > 0) {
+    const ch = timePart[start - 1];
+    if (ch === undefined || ch < "0" || ch > "9") {
+      break;
+    }
     start -= 1;
   }
   const digits = timePart.slice(start, unitIdx);
@@ -216,7 +225,10 @@ function isRecipeNode(node: Record<string, unknown>): boolean {
   return false;
 }
 
-function findRecipeNode(value: unknown, depth = 0): Record<string, unknown> | null {
+function findRecipeNode(
+  value: unknown,
+  depth = 0
+): Record<string, unknown> | null {
   if (!value || typeof value !== "object" || depth > 5) {
     return null;
   }
@@ -388,7 +400,8 @@ async function fetchPublicHtml(
     redirect: "manual",
     headers: {
       Accept: "text/html,application/xhtml+xml;q=0.9",
-      "User-Agent": "FridgeMatchBot/1.0 (+https://fridgematch.ngaritagoitia.com)",
+      "User-Agent":
+        "FridgeMatchBot/1.0 (+https://fridgematch.ngaritagoitia.com)",
     },
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
   });
@@ -407,7 +420,10 @@ async function fetchPublicHtml(
   }
 
   const contentType = response.headers.get("content-type")?.toLowerCase() ?? "";
-  if (!contentType.includes("text/html") && !contentType.includes("application/xhtml")) {
+  if (
+    !contentType.includes("text/html") &&
+    !contentType.includes("application/xhtml")
+  ) {
     return null;
   }
 
@@ -432,7 +448,7 @@ const SNIPPET_LABELS: Record<
   },
 };
 
-export async function fetchRecipeJsonLd(
+async function fetchRecipeJsonLd(
   url: string,
   locale: Locale = "en"
 ): Promise<StructuredRecipeMeta | null> {
@@ -456,7 +472,9 @@ export function formatStructuredRecipeSnippet(
   const headerLines: string[] = [];
   if (meta.rating !== null) {
     const countSuffix =
-      meta.reviewCount !== null ? ` (${meta.reviewCount} ${labels.reviews})` : "";
+      meta.reviewCount !== null
+        ? ` (${meta.reviewCount} ${labels.reviews})`
+        : "";
     headerLines.push(`${labels.rating}: ${meta.rating}/5${countSuffix}`);
   }
   if (meta.cookTime) {
@@ -479,7 +497,11 @@ export function formatStructuredRecipeSnippet(
 }
 
 export async function enrichSnippetsWithJsonLd<
-  T extends { url: string; snippet: string; structuredMeta?: StructuredRecipeMeta }
+  T extends {
+    url: string;
+    snippet: string;
+    structuredMeta?: StructuredRecipeMeta;
+  },
 >(
   snippets: T[],
   locale: Locale = "en"
@@ -495,7 +517,7 @@ export async function enrichSnippetsWithJsonLd<
       return item;
     }
     const outcome = settled[idx];
-    if (outcome.status !== "fulfilled" || !outcome.value) {
+    if (!outcome || outcome.status !== "fulfilled" || !outcome.value) {
       return item;
     }
     enrichedCount += 1;

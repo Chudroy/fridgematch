@@ -23,8 +23,10 @@ const LOCALE_OPTIONS: readonly SegmentedOption<Locale>[] =
 function getUserInitials(user: SessionUser): string {
   const source = user.name.trim() || user.email.trim();
   const parts = source.split(/\s+/).filter(Boolean);
-  if (parts.length >= 2) {
-    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  const first = parts[0];
+  const second = parts[1];
+  if (first && second) {
+    return `${first.charAt(0)}${second.charAt(0)}`.toUpperCase();
   }
   return source.slice(0, 2).toUpperCase();
 }
@@ -136,7 +138,8 @@ function AccountMenu({
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuId = useId();
-  const displayName = user.name.trim() || user.email.split("@")[0];
+  const displayName =
+    user.name.trim() || (user.email.split("@")[0] ?? user.email);
 
   useEffect(() => {
     if (!open) {
@@ -211,7 +214,9 @@ function AccountMenu({
           <Separator className="my-1" />
 
           <AccountMenuItem
-            icon={<Bookmark className="h-4 w-4 shrink-0 text-muted-foreground" />}
+            icon={
+              <Bookmark className="h-4 w-4 shrink-0 text-muted-foreground" />
+            }
             label={savedLabel}
             active={view === "saved"}
             onClick={() => {
@@ -221,7 +226,9 @@ function AccountMenu({
           />
 
           <AccountMenuItem
-            icon={<CircleHelp className="h-4 w-4 shrink-0 text-muted-foreground" />}
+            icon={
+              <CircleHelp className="h-4 w-4 shrink-0 text-muted-foreground" />
+            }
             label={headerMessages.howItWorks}
             onClick={() => {
               setOpen(false);

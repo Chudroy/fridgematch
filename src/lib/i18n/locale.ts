@@ -5,9 +5,7 @@ export type Locale = (typeof SUPPORTED_LOCALES)[number];
 export const DEFAULT_LOCALE: Locale = "en";
 export const LOCALE_COOKIE_NAME = "fm_locale";
 
-export function normalizeLocale(
-  raw: string | null | undefined
-): Locale | null {
+export function normalizeLocale(raw: string | null | undefined): Locale | null {
   if (!raw) {
     return null;
   }
@@ -83,7 +81,12 @@ export function extractCookieValue(
   for (const chunk of cookieHeader.split(";")) {
     const trimmed = chunk.trim();
     if (trimmed.startsWith(prefix)) {
-      return decodeURIComponent(trimmed.slice(prefix.length));
+      const rawValue = trimmed.slice(prefix.length);
+      try {
+        return decodeURIComponent(rawValue);
+      } catch {
+        return null;
+      }
     }
   }
   return null;

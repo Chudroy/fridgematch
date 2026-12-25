@@ -5,10 +5,11 @@ import { stripeEvents, users } from "@/db/schema";
 import { env, serviceModes } from "@/env";
 import { logger } from "@/lib/logger";
 
-export const CHEF_PACK = {
+const CHEF_PACK = {
   id: "chef_pack_50",
   name: "Chef Pack",
-  description: "50 live FridgeMatch recipe searches (cached repeats are always free)",
+  description:
+    "50 live FridgeMatch recipe searches (cached repeats are always free)",
   credits: 50,
   priceCents: 500,
   currency: "usd",
@@ -17,13 +18,14 @@ export const CHEF_PACK = {
 export const TEST_CHEF_PACK = {
   id: "chef_pack_demo_10",
   name: "Chef Pack (Demo)",
-  description: "10 live FridgeMatch recipe searches (one-time test top-up per account)",
+  description:
+    "10 live FridgeMatch recipe searches (one-time test top-up per account)",
   credits: 10,
   priceCents: 500,
   currency: "usd",
 } as const;
 
-export type CreditPack = typeof CHEF_PACK | typeof TEST_CHEF_PACK;
+type CreditPack = typeof CHEF_PACK | typeof TEST_CHEF_PACK;
 
 export function isStripeTestOrMockMode(): boolean {
   if (serviceModes.stripe === "mock") {
@@ -36,7 +38,9 @@ export function getActiveCreditPack(): CreditPack {
   return isStripeTestOrMockMode() ? TEST_CHEF_PACK : CHEF_PACK;
 }
 
-export async function hasUserClaimedTestTopUp(userId: string): Promise<boolean> {
+export async function hasUserClaimedTestTopUp(
+  userId: string
+): Promise<boolean> {
   await ensureDbReady();
   const [existing] = await db
     .select({ eventId: stripeEvents.eventId })
@@ -59,7 +63,7 @@ export function getStripeClient(): Stripe | null {
   return stripeClient;
 }
 
-export interface FulfillCreditPackResult {
+interface FulfillCreditPackResult {
   alreadyProcessed: boolean;
   creditsAdded: number;
   creditsRemaining: number | null;

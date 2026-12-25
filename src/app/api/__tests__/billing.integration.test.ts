@@ -166,7 +166,7 @@ describe("Billing, Checkout, and Stripe Webhook API integration", () => {
         .select({ credits: users.credits })
         .from(users)
         .where(eq(users.id, userId));
-      expect(updatedUser.credits).toBe(3 + stripeLib.TEST_CHEF_PACK.credits);
+      expect(updatedUser?.credits).toBe(3 + stripeLib.TEST_CHEF_PACK.credits);
 
       // Unpaid async checkout session -> deferred without granting credits
       const unpaidEventId = `evt_unpaid_${crypto.randomUUID()}`;

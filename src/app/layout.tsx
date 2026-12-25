@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { DM_Sans, JetBrains_Mono } from "next/font/google";
 import { Toaster } from "sonner";
 import { LocaleProvider } from "@/components/locale-provider";
+import { env } from "@/env";
 import { toHtmlLang, toOpenGraphLocale } from "@/lib/i18n/locale";
 import { getMessages } from "@/lib/i18n/messages";
 import { getServerLocale } from "@/lib/i18n/server";
@@ -19,8 +20,7 @@ const jetbrainsMono = JetBrains_Mono({
   weight: ["400", "500"],
 });
 
-const appUrl =
-  process.env.NEXT_PUBLIC_APP_URL || "https://fridgematch.ngaritagoitia.com";
+const appUrl = env.NEXT_PUBLIC_APP_URL;
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getServerLocale();

@@ -6,7 +6,10 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   if (!env.MOCK_MODE) {
-    return NextResponse.json({ error: "Not available in production" }, { status: 404 });
+    return NextResponse.json(
+      { error: "Not available in production" },
+      { status: 404 }
+    );
   }
 
   const email = new URL(request.url).searchParams.get("email")?.trim();

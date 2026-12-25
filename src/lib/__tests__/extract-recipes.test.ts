@@ -128,12 +128,12 @@ describe("extractAndRankRecipes", () => {
     );
 
     expect(output.aiProvider).toBe("mock");
-    expect(output.recipes[0].title).toBe("Exact Match Skillet");
-    expect(output.recipes[0].missingIngredients).toEqual([]);
-    expect(output.recipes[0].missingHerbsAndSpices).toEqual(["paprika"]);
-    expect(output.recipes[1].matchedIngredients).toEqual(["rosemary"]);
-    expect(output.recipes[1].missingIngredients).toEqual(["tofu", "miso"]);
-    expect(output.recipes[1].missingHerbsAndSpices).toEqual(["cumin"]);
+    expect(output.recipes[0]?.title).toBe("Exact Match Skillet");
+    expect(output.recipes[0]?.missingIngredients).toEqual([]);
+    expect(output.recipes[0]?.missingHerbsAndSpices).toEqual(["paprika"]);
+    expect(output.recipes[1]?.matchedIngredients).toEqual(["rosemary"]);
+    expect(output.recipes[1]?.missingIngredients).toEqual(["tofu", "miso"]);
+    expect(output.recipes[1]?.missingHerbsAndSpices).toEqual(["cumin"]);
   });
 
   it("filters hallucinated URLs in OpenAI mode and throws UpstreamServiceError on failure", async () => {
@@ -184,10 +184,10 @@ describe("extractAndRankRecipes", () => {
       const result = await extractAndRankRecipes(["eggs"], ["Keto"], snippets);
       expect(result.aiProvider).toBe("openai");
       expect(result.recipes).toHaveLength(1);
-      expect(result.recipes[0].url).toBe(
+      expect(result.recipes[0]?.url).toBe(
         "https://www.seriouseats.com/real-recipe"
       );
-      expect(result.recipes[0].sourceDomain).toBe("seriouseats.com");
+      expect(result.recipes[0]?.sourceDomain).toBe("seriouseats.com");
 
       vi.mocked(generateText).mockRejectedValueOnce(new Error("API timeout"));
       await expect(
@@ -230,7 +230,12 @@ describe("extractAndRankRecipes", () => {
               cookTime: null,
               matchedIngredients: ["olive oil", "potatoes"],
               missingIngredients: ["black olives"],
-              missingHerbsAndSpices: ["oregano", "Oregano", "black olives", "potatoes"],
+              missingHerbsAndSpices: [
+                "oregano",
+                "Oregano",
+                "black olives",
+                "potatoes",
+              ],
               summary: "Braised new potatoes with olives.",
             },
           ],
@@ -243,10 +248,10 @@ describe("extractAndRankRecipes", () => {
         snippets
       );
       expect(result.recipes).toHaveLength(1);
-      expect(result.recipes[0].rating).toBe(4.9);
-      expect(result.recipes[0].reviewCount).toBe(210);
-      expect(result.recipes[0].cookTime).toBe("55 mins");
-      expect(result.recipes[0].missingHerbsAndSpices).toEqual(["oregano"]);
+      expect(result.recipes[0]?.rating).toBe(4.9);
+      expect(result.recipes[0]?.reviewCount).toBe(210);
+      expect(result.recipes[0]?.cookTime).toBe("55 mins");
+      expect(result.recipes[0]?.missingHerbsAndSpices).toEqual(["oregano"]);
     } finally {
       (serviceModes as { ai: "openai" | "mock" }).ai = originalMode;
     }
@@ -298,16 +303,16 @@ describe("extractAndRankRecipes", () => {
         "es"
       );
       expect(result.recipes).toHaveLength(1);
-      expect(result.recipes[0].matchedIngredients).toEqual([
+      expect(result.recipes[0]?.matchedIngredients).toEqual([
         "garbanzos",
         "espinacas",
         "tomate",
       ]);
-      expect(result.recipes[0].missingIngredients).toEqual([
+      expect(result.recipes[0]?.missingIngredients).toEqual([
         "ajo",
         "aceite de oliva",
       ]);
-      expect(result.recipes[0].missingHerbsAndSpices).toEqual([
+      expect(result.recipes[0]?.missingHerbsAndSpices).toEqual([
         "pimentón",
         "comino",
       ]);

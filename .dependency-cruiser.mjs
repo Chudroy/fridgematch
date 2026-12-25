@@ -38,24 +38,37 @@ const config = {
     {
       name: "not-to-unresolvable",
       severity: "error",
-      comment: "Every import must resolve cleanly via tsconfig paths or node_modules.",
+      comment:
+        "Every import must resolve cleanly via tsconfig paths or node_modules.",
       from: {},
       to: {
         couldNotResolve: true,
       },
     },
     {
+      name: "no-deprecated-core",
+      severity: "error",
+      comment: "Avoid deprecated Node.js core modules.",
+      from: {},
+      to: {
+        dependencyTypes: ["deprecated"],
+      },
+    },
+    {
       name: "not-to-dev-dep",
       severity: "error",
       comment:
-        "Production source files must not import devDependencies (except PGlite in test-only DB fallback).",
+        "Production source files must not import devDependencies (except PGlite in src/db/index.ts test-only fallback).",
       from: {
         path: "^src/",
-        pathNot: ["\\.(?:test|spec)\\.(?:ts|tsx)$", "(^|/)__tests__/"],
+        pathNot: [
+          "^src/db/index\\.ts$",
+          "\\.(?:test|spec)\\.(?:ts|tsx)$",
+          "(^|/)__tests__/",
+        ],
       },
       to: {
         dependencyTypes: ["npm-dev"],
-        pathNot: ["node_modules/@electric-sql/pglite/"],
       },
     },
     {

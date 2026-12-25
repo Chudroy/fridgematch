@@ -70,10 +70,8 @@ export function combineDraftAndPaste(
   const before = draft.slice(0, start);
   const after = draft.slice(end);
 
-  const needsLeftComma =
-    before.trim().length > 0 && !/[\s,;]$/.test(before);
-  const needsRightComma =
-    after.trim().length > 0 && !/^[\s,;]/.test(after);
+  const needsLeftComma = before.trim().length > 0 && !/[\s,;]$/.test(before);
+  const needsRightComma = after.trim().length > 0 && !/^[\s,;]/.test(after);
 
   return [
     before,
@@ -159,7 +157,9 @@ export function ingredientsMatch(a: string, b: string): boolean {
   const leftForms = getPhraseMatchForms(left);
   const rightForms = getPhraseMatchForms(right);
   return leftForms.some((l) =>
-    rightForms.some((r) => containsWholePhrase(l, r) || containsWholePhrase(r, l))
+    rightForms.some(
+      (r) => containsWholePhrase(l, r) || containsWholePhrase(r, l)
+    )
   );
 }
 
@@ -183,7 +183,9 @@ export function toggleIngredientInPantry(
     return [...pantry];
   }
 
-  const remaining = pantry.filter((existing) => !ingredientsMatch(existing, cleaned));
+  const remaining = pantry.filter(
+    (existing) => !ingredientsMatch(existing, cleaned)
+  );
   if (remaining.length !== pantry.length) {
     return remaining;
   }

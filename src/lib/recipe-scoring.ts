@@ -259,7 +259,7 @@ export function partitionMissingIngredients(items: readonly string[]): {
   return { missingIngredients, missingHerbsAndSpices };
 }
 
-export interface RecipeMatchScore {
+interface RecipeMatchScore {
   matchedCount: number;
   countedMissingCount: number;
   herbsAndSpicesCount: number;

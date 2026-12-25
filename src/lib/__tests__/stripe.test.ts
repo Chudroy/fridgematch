@@ -41,6 +41,6 @@ describe("Stripe credit fulfillment", () => {
       .select({ credits: users.credits })
       .from(users)
       .where(eq(users.id, userId));
-    expect(row.credits).toBe(55);
+    expect(row?.credits).toBe(55);
   });
 });

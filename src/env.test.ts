@@ -37,7 +37,9 @@ describe("env configuration validation", () => {
     setTestEnv({ MOCK_MODE: "false", SEARCH_PROVIDER: "tavily" });
     vi.resetModules();
 
-    await expect(import("@/env")).rejects.toThrow(/Invalid environment configuration/);
+    await expect(import("@/env")).rejects.toThrow(
+      /Invalid environment configuration/
+    );
   });
 
   it("rejects short BETTER_AUTH_SECRET and missing search provider API keys when MOCK_MODE=false", async () => {
@@ -53,7 +55,9 @@ describe("env configuration validation", () => {
 
     setTestEnv({ ...baseProd, SEARCH_PROVIDER: "serper" });
     vi.resetModules();
-    await expect(import("@/env")).rejects.toThrow(/BETTER_AUTH_SECRET must be at least 32/);
+    await expect(import("@/env")).rejects.toThrow(
+      /BETTER_AUTH_SECRET must be at least 32/
+    );
 
     setTestEnv({
       ...baseProd,
@@ -61,7 +65,9 @@ describe("env configuration validation", () => {
       SEARCH_PROVIDER: "brave",
     });
     vi.resetModules();
-    await expect(import("@/env")).rejects.toThrow(/BRAVE_SEARCH_API_KEY is required/);
+    await expect(import("@/env")).rejects.toThrow(
+      /BRAVE_SEARCH_API_KEY is required/
+    );
   });
 
   it("parses complete production configuration and resolves live service modes", async () => {

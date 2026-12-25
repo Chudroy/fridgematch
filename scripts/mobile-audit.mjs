@@ -87,7 +87,9 @@ function findCachedPlaywrightChrome() {
 
   const entries = fs
     .readdirSync(cacheDir, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory() && entry.name.startsWith("chromium-"))
+    .filter(
+      (entry) => entry.isDirectory() && entry.name.startsWith("chromium-")
+    )
     .map((entry) => entry.name)
     .sort()
     .reverse();
@@ -143,7 +145,9 @@ function resolveChromiumExecutable() {
 
 async function ensureServerReachable(baseUrl) {
   try {
-    const response = await fetch(baseUrl, { signal: AbortSignal.timeout(3000) });
+    const response = await fetch(baseUrl, {
+      signal: AbortSignal.timeout(3000),
+    });
     if (!response.ok && response.status >= 500) {
       throw new Error(`HTTP ${response.status}`);
     }
@@ -164,7 +168,11 @@ async function collectMetrics(page) {
 
       function isVisible(el) {
         const cs = getComputedStyle(el);
-        if (cs.display === "none" || cs.visibility === "hidden" || Number(cs.opacity) === 0) {
+        if (
+          cs.display === "none" ||
+          cs.visibility === "hidden" ||
+          Number(cs.opacity) === 0
+        ) {
           return false;
         }
         const rect = el.getBoundingClientRect();
@@ -173,9 +181,18 @@ async function collectMetrics(page) {
 
       function isClippedByAncestor(el) {
         let parent = el.parentElement;
-        while (parent && parent !== document.body && parent !== document.documentElement) {
+        while (
+          parent &&
+          parent !== document.body &&
+          parent !== document.documentElement
+        ) {
           const ovx = getComputedStyle(parent).overflowX;
-          if (ovx === "hidden" || ovx === "clip" || ovx === "auto" || ovx === "scroll") {
+          if (
+            ovx === "hidden" ||
+            ovx === "clip" ||
+            ovx === "auto" ||
+            ovx === "scroll"
+          ) {
             return true;
           }
           parent = parent.parentElement;
@@ -187,7 +204,10 @@ async function collectMetrics(page) {
         const tag = el.tagName.toLowerCase();
         const id = el.id ? `#${el.id}` : "";
         const aria = el.getAttribute("aria-label");
-        const text = (aria || el.textContent || "").replace(/\s+/g, " ").trim().slice(0, 42);
+        const text = (aria || el.textContent || "")
+          .replace(/\s+/g, " ")
+          .trim()
+          .slice(0, 42);
         return `${tag}${id}${text ? `("${text}")` : ""}`;
       }
 
@@ -217,7 +237,8 @@ async function collectMetrics(page) {
         }
 
         const isSrOnly =
-          el.classList.contains("sr-only") || (rect.width <= 1 && rect.height <= 1);
+          el.classList.contains("sr-only") ||
+          (rect.width <= 1 && rect.height <= 1);
         const allowTruncate = el.getAttribute("data-allow-truncate") === "true";
         const isLeafText =
           el.children.length === 0 && (el.textContent || "").trim().length > 0;
@@ -257,7 +278,8 @@ async function collectMetrics(page) {
 
       const primaryTargetViolations = [];
       const compactTargets = [];
-      const primaryCtaRegex = /^(buscar recetas|actualizar recetas|find recipes|update recipes)$/i;
+      const primaryCtaRegex =
+        /^(buscar recetas|actualizar recetas|find recipes|update recipes)$/i;
 
       const interactiveEls = document.querySelectorAll(
         'button, a[href], input, select, textarea, [role="tab"]'
@@ -342,10 +364,19 @@ async function collectMetrics(page) {
 }
 
 async function waitForDialog(page, state) {
-  await page.locator('[role="dialog"]').first().waitFor({ state, timeout: 10_000 });
+  await page
+    .locator('[role="dialog"]')
+    .first()
+    .waitFor({ state, timeout: 10_000 });
 }
 
-async function captureState(page, outDir, viewportName, stateName, failOnCompact) {
+async function captureState(
+  page,
+  outDir,
+  viewportName,
+  stateName,
+  failOnCompact
+) {
   const vpDir = path.join(outDir, viewportName);
   fs.mkdirSync(vpDir, { recursive: true });
   const screenshotPath = path.join(vpDir, `${stateName}.png`);
@@ -355,7 +386,9 @@ async function captureState(page, outDir, viewportName, stateName, failOnCompact
 
   const hardFailures = [];
   if (metrics.overflowX) {
-    hardFailures.push(`overflowX (${metrics.scrollWidth} > ${metrics.viewportW})`);
+    hardFailures.push(
+      `overflowX (${metrics.scrollWidth} > ${metrics.viewportW})`
+    );
   }
   if (metrics.overflowingCount > 0) {
     hardFailures.push(`${metrics.overflowingCount} overflowing element(s)`);
@@ -364,7 +397,9 @@ async function captureState(page, outDir, viewportName, stateName, failOnCompact
     hardFailures.push(`${metrics.truncatedCount} truncated text node(s)`);
   }
   if (metrics.smallInputs.length > 0) {
-    hardFailures.push(`${metrics.smallInputs.length} input(s) < ${MIN_MOBILE_INPUT_FONT}px`);
+    hardFailures.push(
+      `${metrics.smallInputs.length} input(s) < ${MIN_MOBILE_INPUT_FONT}px`
+    );
   }
   if (metrics.primaryTargetViolations.length > 0) {
     hardFailures.push(
@@ -372,7 +407,9 @@ async function captureState(page, outDir, viewportName, stateName, failOnCompact
     );
   }
   if (failOnCompact && metrics.compactTargetsCount > 0) {
-    hardFailures.push(`${metrics.compactTargetsCount} compact target(s) < ${MIN_COMPACT_SIZE}px`);
+    hardFailures.push(
+      `${metrics.compactTargetsCount} compact target(s) < ${MIN_COMPACT_SIZE}px`
+    );
   }
 
   return {
@@ -385,7 +422,13 @@ async function captureState(page, outDir, viewportName, stateName, failOnCompact
   };
 }
 
-async function runViewportAudit(browser, baseUrl, outDir, viewport, failOnCompact) {
+async function runViewportAudit(
+  browser,
+  baseUrl,
+  outDir,
+  viewport,
+  failOnCompact
+) {
   const context = await browser.newContext({
     viewport: { width: viewport.width, height: viewport.height },
     deviceScaleFactor: 2,
@@ -415,7 +458,13 @@ async function runViewportAudit(browser, baseUrl, outDir, viewport, failOnCompac
     await page.reload({ waitUntil: "networkidle" });
     await waitForDialog(page, "visible");
     stateResults.push(
-      await captureState(page, outDir, viewport.name, "01-intro-modal-es", failOnCompact)
+      await captureState(
+        page,
+        outDir,
+        viewport.name,
+        "01-intro-modal-es",
+        failOnCompact
+      )
     );
 
     // 2. Pantry home in Spanish + comma-separated entry (auto-commits on delimiter)
@@ -423,12 +472,20 @@ async function runViewportAudit(browser, baseUrl, outDir, viewport, failOnCompac
     await waitForDialog(page, "hidden");
     const pantryInput = page.locator("#pantry-ingredient-input");
     await pantryInput.fill("tomates, ajo, aceite de oliva, patatas");
-    await page.getByRole("button", { name: "Quitar tomates", exact: true }).waitFor({
-      state: "visible",
-      timeout: 5_000,
-    });
+    await page
+      .getByRole("button", { name: "Quitar tomates", exact: true })
+      .waitFor({
+        state: "visible",
+        timeout: 5_000,
+      });
     stateResults.push(
-      await captureState(page, outDir, viewport.name, "02-home-pantry-es", failOnCompact)
+      await captureState(
+        page,
+        outDir,
+        viewport.name,
+        "02-home-pantry-es",
+        failOnCompact
+      )
     );
 
     // 2b. Fridge photo AI prompt modal in Spanish
@@ -447,14 +504,23 @@ async function runViewportAudit(browser, baseUrl, outDir, viewport, failOnCompac
     await waitForDialog(page, "hidden");
 
     // 3. Auth modal in Spanish
-    await page.getByRole("button", { name: /Cuenta gratis|Iniciar sesión/i }).first().click();
+    await page
+      .getByRole("button", { name: /Cuenta gratis|Iniciar sesión/i })
+      .first()
+      .click();
     await waitForDialog(page, "visible");
     await page.getByRole("button", { name: /Continuar con Google/i }).waitFor({
       state: "visible",
       timeout: 5_000,
     });
     stateResults.push(
-      await captureState(page, outDir, viewport.name, "03-auth-modal-es", failOnCompact)
+      await captureState(
+        page,
+        outDir,
+        viewport.name,
+        "03-auth-modal-es",
+        failOnCompact
+      )
     );
 
     // 4. Mocked search results + tapped missing ingredient chip + sticky update bar
@@ -465,25 +531,46 @@ async function runViewportAudit(browser, baseUrl, outDir, viewport, failOnCompac
       state: "visible",
       timeout: 10_000,
     });
-    await page.getByRole("button", { name: /comino/i }).first().click();
-    await page.getByRole("button", { name: /^Actualizar recetas$/i }).first().waitFor({
-      state: "visible",
-      timeout: 5_000,
-    });
+    await page
+      .getByRole("button", { name: /comino/i })
+      .first()
+      .click();
+    await page
+      .getByRole("button", { name: /^Actualizar recetas$/i })
+      .first()
+      .waitFor({
+        state: "visible",
+        timeout: 5_000,
+      });
     stateResults.push(
-      await captureState(page, outDir, viewport.name, "04-results-and-sticky-es", failOnCompact)
+      await captureState(
+        page,
+        outDir,
+        viewport.name,
+        "04-results-and-sticky-es",
+        failOnCompact
+      )
     );
 
     // 5. Switch to English & replay intro modal via help button
     await page.getByRole("button", { name: /^en$/i }).click();
-    await page.getByRole("button", { name: /Update recipes|Find recipes/i }).first().waitFor({
-      state: "visible",
-      timeout: 10_000,
-    });
+    await page
+      .getByRole("button", { name: /Update recipes|Find recipes/i })
+      .first()
+      .waitFor({
+        state: "visible",
+        timeout: 10_000,
+      });
     await page.getByRole("button", { name: /How FridgeMatch works/i }).click();
     await waitForDialog(page, "visible");
     stateResults.push(
-      await captureState(page, outDir, viewport.name, "05-intro-modal-en", failOnCompact)
+      await captureState(
+        page,
+        outDir,
+        viewport.name,
+        "05-intro-modal-en",
+        failOnCompact
+      )
     );
 
     // 6. Signed-in collapsed header & account dropdown menu in Spanish
@@ -540,7 +627,10 @@ async function runViewportAudit(browser, baseUrl, outDir, viewport, failOnCompac
         body: JSON.stringify({ recipes: [] }),
       });
     });
-    await page.getByRole("button", { name: /Iniciar sesión/i }).first().click();
+    await page
+      .getByRole("button", { name: /Iniciar sesión/i })
+      .first()
+      .click();
     await waitForDialog(page, "visible");
     const authDialog = page.locator('[role="dialog"]').first();
     await authDialog.getByRole("button", { name: /^Iniciar sesión$/i }).click();
@@ -662,7 +752,9 @@ async function main() {
   if (failedRows.length > 0) {
     console.error("\nFailed states:");
     for (const row of failedRows) {
-      console.error(`- [${row.viewport}] ${row.state}: ${row.hardFailures.join(", ")}`);
+      console.error(
+        `- [${row.viewport}] ${row.state}: ${row.hardFailures.join(", ")}`
+      );
       console.error(`  Screenshot: ${row.screenshot}`);
     }
     process.exit(1);

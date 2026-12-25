@@ -3,12 +3,17 @@ import { z } from "zod";
 const emptyToUndefined = (val: unknown) =>
   typeof val === "string" && val.trim() === "" ? undefined : val;
 
-const optionalString = z.preprocess(emptyToUndefined, z.string().min(1).optional());
+const optionalString = z.preprocess(
+  emptyToUndefined,
+  z.string().min(1).optional()
+);
 const optionalUrl = z.preprocess(emptyToUndefined, z.string().url().optional());
 
 const envSchema = z
   .object({
-    NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+    NODE_ENV: z
+      .enum(["development", "test", "production"])
+      .default("development"),
     MOCK_MODE: z
       .enum(["true", "false"])
       .default("false")
@@ -30,7 +35,9 @@ const envSchema = z
     EMAIL_FROM: optionalString,
 
     // Web Search
-    SEARCH_PROVIDER: z.enum(["tavily", "serper", "brave", "mock"]).default("tavily"),
+    SEARCH_PROVIDER: z
+      .enum(["tavily", "serper", "brave", "mock"])
+      .default("tavily"),
     TAVILY_API_KEY: optionalString,
     SERPER_API_KEY: optionalString,
     BRAVE_SEARCH_API_KEY: optionalString,
@@ -49,7 +56,9 @@ const envSchema = z
       emptyToUndefined,
       z.coerce.number().int().min(1).max(10_000).default(30)
     ),
-    LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
+    LOG_LEVEL: z
+      .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
+      .default("info"),
   })
   .superRefine((data, ctx) => {
     if (data.MOCK_MODE) {
@@ -85,7 +94,8 @@ const envSchema = z
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["TAVILY_API_KEY"],
-        message: "TAVILY_API_KEY is required when SEARCH_PROVIDER=tavily and MOCK_MODE=false.",
+        message:
+          "TAVILY_API_KEY is required when SEARCH_PROVIDER=tavily and MOCK_MODE=false.",
       });
     }
 
@@ -93,7 +103,8 @@ const envSchema = z
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["SERPER_API_KEY"],
-        message: "SERPER_API_KEY is required when SEARCH_PROVIDER=serper and MOCK_MODE=false.",
+        message:
+          "SERPER_API_KEY is required when SEARCH_PROVIDER=serper and MOCK_MODE=false.",
       });
     }
 
@@ -101,12 +112,13 @@ const envSchema = z
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["BRAVE_SEARCH_API_KEY"],
-        message: "BRAVE_SEARCH_API_KEY is required when SEARCH_PROVIDER=brave and MOCK_MODE=false.",
+        message:
+          "BRAVE_SEARCH_API_KEY is required when SEARCH_PROVIDER=brave and MOCK_MODE=false.",
       });
     }
   });
 
-export type Env = z.infer<typeof envSchema>;
+type Env = z.infer<typeof envSchema>;
 
 function parseEnv(): Env {
   // During Next.js static build or vitest without env file, fall back safely if MOCK_MODE is unset only in test

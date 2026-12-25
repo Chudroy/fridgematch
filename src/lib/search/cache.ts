@@ -3,10 +3,10 @@ import { db, ensureDbReady } from "@/db";
 import { searchCache } from "@/db/schema";
 import type { DietaryFilter, RecipeResult } from "@/lib/types";
 
-export const CACHE_TTL_DAYS = 7;
-export const CACHE_TTL_MS = CACHE_TTL_DAYS * 24 * 60 * 60 * 1000;
+const CACHE_TTL_DAYS = 7;
+const CACHE_TTL_MS = CACHE_TTL_DAYS * 24 * 60 * 60 * 1000;
 
-export interface CachedSearchHit {
+interface CachedSearchHit {
   cacheKey: string;
   results: RecipeResult[];
   sourceProvider: string;
@@ -25,7 +25,9 @@ export async function getCachedSearch(
   const [row] = await db
     .select()
     .from(searchCache)
-    .where(and(eq(searchCache.cacheKey, cacheKey), gt(searchCache.expiresAt, now)))
+    .where(
+      and(eq(searchCache.cacheKey, cacheKey), gt(searchCache.expiresAt, now))
+    )
     .limit(1);
 
   if (!row) {
@@ -55,7 +57,7 @@ export async function countRecentLiveSearches(
   await ensureDbReady();
   const cutoff = new Date(Date.now() - windowMs);
 
-  const [{ total }] = await db
+  const [row] = await db
     .select({ total: count() })
     .from(searchCache)
     .where(
@@ -65,7 +67,7 @@ export async function countRecentLiveSearches(
       )
     );
 
-  return total;
+  return row?.total ?? 0;
 }
 
 export async function setCachedSearch(params: {

@@ -6,7 +6,7 @@ export { DIETARY_FILTERS, type DietaryFilter };
 
 export type SearchProvider = "tavily" | "serper" | "brave" | "mock";
 
-export const dietaryFilterSchema = z.enum(DIETARY_FILTERS);
+const dietaryFilterSchema = z.enum(DIETARY_FILTERS);
 
 export function isSafeHttpUrl(raw: string): boolean {
   try {
@@ -17,12 +17,12 @@ export function isSafeHttpUrl(raw: string): boolean {
   }
 }
 
-export const httpUrlSchema = z
+const httpUrlSchema = z
   .string()
   .url("Valid recipe URL is required.")
   .refine(isSafeHttpUrl, "Recipe URL must use http or https.");
 
-export const recipeResultSchema = z.object({
+const recipeResultSchema = z.object({
   title: z.string().min(1).max(200),
   url: httpUrlSchema,
   sourceDomain: z.string().min(1).max(120),
@@ -60,8 +60,6 @@ export const searchRequestSchema = z.object({
   locale: z.enum(SUPPORTED_LOCALES).optional(),
 });
 
-export type SearchRequest = z.infer<typeof searchRequestSchema>;
-
 export interface SearchResponse {
   cacheKey: string;
   cacheHit: boolean;
@@ -90,8 +88,6 @@ export const saveRecipeSchema = z.object({
   missingIngredients: z.array(z.string().max(80)).max(30).default([]),
 });
 
-export type SaveRecipeInput = z.infer<typeof saveRecipeSchema>;
-
 export interface SavedRecipeRecord {
   id: string;
   userId: string;
@@ -111,4 +107,33 @@ export interface SessionUser {
   email: string;
   image: string | null;
   credits: number;
+}
+
+export interface RateLimitInfo {
+  limit: number;
+  remaining: number;
+  resetAt: string | null;
+}
+
+export interface AppServices {
+  database: "postgres" | "pglite-test";
+  search: SearchProvider;
+  ai: "openai" | "mock";
+  stripe: "stripe" | "mock";
+  oauthGithub: boolean;
+  oauthGoogle: boolean;
+}
+
+export interface MeResponse {
+  user: SessionUser | null;
+  rateLimit: RateLimitInfo | null;
+  mockMode: boolean;
+  stripeTestMode: boolean;
+  testTopUpClaimed: boolean;
+  packCredits: number;
+  services: AppServices;
+}
+
+export interface InitialAppData extends MeResponse {
+  savedRecipes: SavedRecipeRecord[];
 }

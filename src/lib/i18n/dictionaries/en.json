@@ -1,4 +1,7 @@
 {
+  "common": {
+    "close": "Close"
+  },
   "meta": {
     "title": "FridgeMatch — Cook with what you have",
     "description": "Enter what is already in your fridge to find real recipes from across the web, ranked by what you have on hand."
