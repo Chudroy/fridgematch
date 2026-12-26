@@ -58,13 +58,13 @@
           <rect x="34" y="60" width="122" height="76" rx="8" fill="#171b24" stroke="#60a5fa" stroke-width="1.5" />
           <text x="95" y="83" fill="#60a5fa" font-size="9.5" font-weight="700" text-anchor="middle">1. APP + MOCK</text>
           <text x="95" y="102" fill="#e6ebf5" font-size="10.5" font-weight="700" text-anchor="middle">localhost:3000</text>
-          <text x="95" y="119" fill="#98a2b8" font-size="9" text-anchor="middle">page.route /api/search</text>
+          <text x="95" y="119" fill="#98a2b8" font-size="9" text-anchor="middle">context.route mocks</text>
 
           <!-- Stage 2 -->
           <rect x="174" y="60" width="122" height="76" rx="8" fill="#171b24" stroke="#a78bfa" stroke-width="1.5" />
           <text x="235" y="83" fill="#a78bfa" font-size="9.5" font-weight="700" text-anchor="middle">2. PLAYWRIGHT</text>
           <text x="235" y="102" fill="#e6ebf5" font-size="10.5" font-weight="700" text-anchor="middle">360×800 / 390×844</text>
-          <text x="235" y="119" fill="#98a2b8" font-size="9" text-anchor="middle">5 states · es-ES + en</text>
+          <text x="235" y="119" fill="#98a2b8" font-size="9" text-anchor="middle">7 states · es-ES + en</text>
 
           <!-- Stage 3 -->
           <rect x="314" y="60" width="122" height="76" rx="8" fill="#171b24" stroke="#34d399" stroke-width="1.5" />
@@ -75,7 +75,7 @@
           <!-- Stage 4 -->
           <rect x="454" y="60" width="122" height="76" rx="8" fill="#171b24" stroke="#fbbf24" stroke-width="1.5" />
           <text x="515" y="83" fill="#fbbf24" font-size="9.5" font-weight="700" text-anchor="middle">4. ARTIFACTS</text>
-          <text x="515" y="102" fill="#e6ebf5" font-size="10.5" font-weight="700" text-anchor="middle">10 Full-Page PNGs</text>
+          <text x="515" y="102" fill="#e6ebf5" font-size="10.5" font-weight="700" text-anchor="middle">14 Full-Page PNGs</text>
           <text x="515" y="119" fill="#98a2b8" font-size="9" text-anchor="middle">+ report.json</text>
 
           <!-- Stage 5 -->
@@ -105,7 +105,7 @@
           <path d="M 655 136 L 655 216" fill="none" stroke="#34d399" stroke-width="1.5" marker-end="url(#ma-ok)" />
           <rect x="210" y="218" width="490" height="44" rx="8" fill="#171b24" stroke="#34d399" stroke-width="1.6" />
           <text x="455" y="237" fill="#34d399" font-size="10.5" font-weight="700" text-anchor="middle">PASS → FULL REPO QUALITY GATES</text>
-          <text x="455" y="253" fill="#e6ebf5" font-size="9.5" text-anchor="middle">pnpm lint · pnpm typecheck · pnpm deps:check · pnpm test:coverage · pnpm build · SonarQube</text>
+          <text x="455" y="253" fill="#e6ebf5" font-size="9.5" text-anchor="middle">pnpm check (lint · typecheck · deps · knip · prettier · coverage · build) · pnpm test:e2e · SonarQube</text>
         </svg>
       </div>
 
@@ -152,28 +152,31 @@ pnpm audit:mobile --fail-on-compact   <span class="cm"># also fail on advisory &
       </div>
 
       <p>
-        Every viewport (<code>360×800</code> and <code>390×844</code>, <code>isMobile: true</code>, <code>hasTouch: true</code>, <code>deviceScaleFactor: 2</code>) steps through 5 deterministic states:
+        Every viewport (<code>360×800</code> and <code>390×844</code>, <code>isMobile: true</code>, <code>hasTouch: true</code>, <code>deviceScaleFactor: 2</code>) steps through 7 deterministic states (14 total states &amp; screenshots):
       </p>
 
       <ol>
         <li><code>01-intro-modal-es</code> — First-time visitor onboarding modal in Spanish after clearing <code>localStorage</code>.</li>
         <li><code>02-home-pantry-es</code> — Pantry screen after entering a comma-separated list (<code>tomates, ajo, aceite de oliva, patatas</code>).</li>
-        <li><code>03-auth-modal-es</code> — Sign-in dialog with Google/GitHub buttons and Email / Magic Link tabs.</li>
+        <li><code>02b-fridge-prompt-modal-es</code> — Copyable fridge-photo AI prompt modal opened from the pantry card.</li>
+        <li><code>03-auth-modal-es</code> — Sign-in dialog with Email / Magic Link tabs (plus Google/GitHub OAuth buttons when configured).</li>
         <li><code>04-results-and-sticky-es</code> — Mocked search results plus tapping the missing <code>comino</code> chip to trigger the sticky update bar.</li>
         <li><code>05-intro-modal-en</code> — Switching locale to English via the header <code>EN</code> toggle and replaying the intro modal from <code>?</code>.</li>
+        <li><code>06-signed-in-account-menu-es</code> — Mocked signed-in flow in Spanish inspecting the collapsed header (credits pill + account trigger) and open account dropdown.</li>
       </ol>
 
       <div class="code-block">
         <div class="code-header"><span>scripts/mobile-audit.mjs — Core DOM Assertions (excerpt)</span><button class="copy-btn" type="button">Copy</button></div>
-<pre><span class="cm">// Exclude visually-hidden sr-only nodes (e.g. Base UI dialog close "Close" span)</span>
+<pre><span class="cm">// Exclude visually-hidden sr-only nodes and intentional user-data ellipsis (data-allow-truncate)</span>
 <span class="kw">const</span> isSrOnly =
   el.classList.<span class="fn">contains</span>(<span class="str">"sr-only"</span>) || (rect.width &lt;= <span class="num">1</span> &amp;&amp; rect.height &lt;= <span class="num">1</span>);
+<span class="kw">const</span> allowTruncate = el.<span class="fn">getAttribute</span>(<span class="str">"data-allow-truncate"</span>) === <span class="str">"true"</span>;
 <span class="kw">const</span> isLeafText =
   el.children.length === <span class="num">0</span> &amp;&amp; (el.textContent || <span class="str">""</span>).<span class="fn">trim</span>().length &gt; <span class="num">0</span>;
 <span class="kw">const</span> clipsText =
   cs.overflowX === <span class="str">"hidden"</span> || cs.overflowX === <span class="str">"clip"</span> || cs.textOverflow === <span class="str">"ellipsis"</span>;
 
-<span class="kw">if</span> (!isSrOnly &amp;&amp; isLeafText &amp;&amp; clipsText &amp;&amp; el.scrollWidth &gt; el.clientWidth + <span class="num">2</span>) {
+<span class="kw">if</span> (!isSrOnly &amp;&amp; !allowTruncate &amp;&amp; isLeafText &amp;&amp; clipsText &amp;&amp; el.scrollWidth &gt; el.clientWidth + <span class="num">2</span>) {
   truncated.<span class="fn">push</span>({ el: <span class="fn">describe</span>(el), scrollW: el.scrollWidth, clientW: el.clientWidth });
 }
 
@@ -253,7 +256,7 @@ pnpm audit:mobile --fail-on-compact   <span class="cm"># also fail on advisory &
           <h3>Hard Floors (Fail Exit Code 1)</h3>
           <ul>
             <li><strong>Zero horizontal overflow:</strong> <code>scrollWidth === viewportW</code> and zero unclipped elements past <code>viewportW + 1</code> or <code>-1</code>.</li>
-            <li><strong>Zero visible text truncation:</strong> Excluding <code>sr-only</code> accessibility spans.</li>
+            <li><strong>Zero visible text truncation:</strong> Excluding <code>sr-only</code> accessibility spans and user-supplied names/emails marked <code>data-allow-truncate="true"</code>.</li>
             <li><strong>Primary CTAs &amp; modal close ≥ 44px:</strong> Search/Update submit, dialog CTAs, Google/GitHub buttons, and <code>data-slot="dialog-close"</code>.</li>
             <li><strong>Inputs ≥ 16px on mobile:</strong> Prevents iOS Safari from auto-zooming on focus.</li>
           </ul>
@@ -284,14 +287,14 @@ Fix any horizontal overflow, clipped/truncated text, awkwardly wrapped badges,
 &lt;16px mobile inputs, &lt;44px primary CTAs/modal close buttons, or sticky :hover glitches
 with the smallest safe Tailwind/CSS change.
 
-Re-run `pnpm audit:mobile` after every edit until all 10 states report PASS, then re-inspect
+Re-run `pnpm audit:mobile` after every edit until all 14 states report PASS, then re-inspect
 the updated PNGs visually. Finish by running:
-`pnpm lint &amp;&amp; pnpm typecheck &amp;&amp; pnpm deps:check &amp;&amp; pnpm test:coverage &amp;&amp; pnpm build`</pre>
+`pnpm check` (plus `pnpm test:e2e` against the running server)</pre>
       </div>
 
       <div class="callout warn">
-        <div class="callout-title">When to Extend the Script</div>
-        Add a new numbered state inside <code>runViewportAudit()</code> whenever FridgeMatch introduces a new primary flow (for example, the signed-in <code>Saved recipes</code> view or the Stripe <code>UpgradeModal</code>) so the audit loop keeps covering every screen users tap on mobile.
+        <div class="callout-title">CI Integration &amp; Extending the Script</div>
+        <code>.github/workflows/ci.yml</code> automatically runs both <code>pnpm audit:mobile</code> and <code>pnpm test:e2e</code> whenever UI, i18n, or Playwright audit files change, uploading <code>/tmp/mobile-audit</code> as an artifact. Add a new numbered state inside <code>runViewportAudit()</code> whenever FridgeMatch introduces a new primary flow (for example, the signed-in <code>Saved recipes</code> view or the Stripe <code>UpgradeModal</code>) so the audit loop keeps covering every screen users tap on mobile.
       </div>
 
       <div class="page-nav">

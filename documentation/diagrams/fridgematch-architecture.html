@@ -6264,14 +6264,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       </div>
     </div>
 
-    <script id="archify-explanations-data" type="application/json">{"web_ui":"Single-page client workspace rendered at / that bootstraps session and service status from /api/me, submits ingredient searches, manages saved recipes, and launches auth or Chef Pack checkout flows.","auth":"Handles email/password, magic link, optional GitHub/Google OAuth, and 1-click demo sign-in. API routes validate session cookies through getSessionUser.","search_api":"Normalizes ingredients and dietary filters, enforces anonymous 24h IP rate limits or atomic credit deduction (with refund on upstream error), checks 7-day search_cache, and runs web search plus AI extraction on misses.","recipes_api":"Authenticated GET, POST, and DELETE endpoints for user recipe bookmarks with unique (user_id, recipe_url) enforcement.","billing_api":"Creates Stripe Checkout sessions for the 50-credit Chef Pack (or fulfills immediately in mock mode), verifies webhook signatures, and atomically records stripe_events while incrementing users.credits.","db":"Uses node-postgres when DATABASE_URL is set, or lazily initializes local embedded PGlite in mock mode. Stores Better Auth tables, search_cache, saved_recipes, stripe_events, and rate_limits.","web_search":"Retrieves live recipe snippets from the configured search provider on cache miss, or falls back to a curated mock recipe catalog when no search API key is set.","openai":"Extracts schema-validated recipe objects from search snippets via Vercel AI SDK generateText with Output.object, drops any URL not verbatim in snippets, and ranks by fewest missing ingredients.","stripe":"Hosts Chef Pack payment checkout and delivers signed checkout.session.completed webhook events back to /api/webhooks/stripe."}</script>
+    <script id="archify-explanations-data" type="application/json">{"web_ui":"Single-page client workspace rendered at / with server-bootstrapped initial data, bilingual en/es-ES pantry input, fridge-photo AI prompt helper, herb/spice scoring toggle, saved recipes view, and Auth/Upgrade modals.","proxy":"Next.js 16 proxy enforcing optional timing-safe Basic Auth (SITE_LOCK_PASSWORD) on preview deployments while bypassing /api/webhooks/stripe and /api/health.","search_api":"Validates Unicode ingredients, hashes normalized query + locale + v:6, enforces anonymous 3/24h IP sliding-window limits or daily live-search circuit breaker (30/24h), deducts 1 credit atomically on cache miss (refunding on failure), and writes non-empty results to 7-day search_cache.","recipes_api":"Authenticated GET, POST, and DELETE endpoints for user bookmarks enforcing session ownership (anti-IDOR), unique (user_id, recipe_url) constraints (409), safe http(s) URLs, and a 200-recipe cap per user.","auth":"Stateful DB-backed auth supporting verified email/password (requireEmailVerification: true), magic links, and optional GitHub/Google OAuth with per-IP rate limits and HttpOnly cookies. /api/auth/mock-magic-link returns 404 when MOCK_MODE=false.","billing_api":"Creates Stripe Checkout sessions (10-credit one-time demo pack in test/mock mode; 50-credit Chef Pack in live mode), fails closed with 503 when MOCK_MODE=false and Stripe is unconfigured, verifies raw-body HMAC webhooks, defers unpaid async sessions, and records stripe_events + credit increments atomically.","web_search":"Retrieves live recipe results on cache miss (or curated EN/ES mock catalogs) and enriches up to 8 candidate pages with Schema.org Recipe JSON-LD over HTTPS:443 with pre-resolved non-private DNS, max 1 redirect, 512 KB cap, and 3s timeout.","openai":"Extracts schema-validated recipes from \u003cuntrusted_web_snippets\u003e via Vercel AI SDK generateText + Output.object, partitions matched / missing / herb-spice ingredients, drops any URL not verbatim in allowedUrls, and ranks deterministically.","db":"Single PostgreSQL datastore accessed via node-postgres Pool in dev (Docker Postgres 19) and prod (Neon), with in-memory PGlite strictly for Vitest. Holds users, sessions, accounts, verifications, search_cache, rate_limits, saved_recipes, and stripe_events.","auth_providers":"Optional GitHub/Google OAuth sign-in providers and Resend REST API email delivery for verification links and magic links (mocked in-memory when MOCK_MODE=true).","stripe":"Hosts $5 Chef Pack checkout sessions and emits HMAC-signed checkout.session.completed and checkout.session.async_payment_succeeded webhooks directly to /api/webhooks/stripe (bypassing proxy Basic Auth)."}</script>
 
-    <script id="archify-source-evidence-data" type="application/json">{"schemaVersion":1,"verified":true,"repository":{"url":"https://github.com/Chudroy/fridgematch","revision":"adc9dd2c842ee69d01ca0e470c6d08e54039eade","shortRevision":"adc9dd2","label":"Chudroy/fridgematch","href":"https://github.com/Chudroy/fridgematch/tree/adc9dd2c842ee69d01ca0e470c6d08e54039eade"},"referenceCount":19,"nodes":{"web_ui":[{"path":"src/app/page.tsx","line":1,"endLine":5,"label":"Home entry","href":"https://github.com/Chudroy/fridgematch/blob/adc9dd2c842ee69d01ca0e470c6d08e54039eade/src/app/page.tsx#L1-L5"},{"path":"src/components/fridgematch-app.tsx","line":62,"endLine":155,"label":"App shell \u0026 bootstrap","href":"https://github.com/Chudroy/fridgematch/blob/adc9dd2c842ee69d01ca0e470c6d08e54039eade/src/components/fridgematch-app.tsx#L62-L155"}],"auth":[{"path":"src/lib/auth.ts","line":31,"endLine":97,"label":"Better Auth config","href":"https://github.com/Chudroy/fridgematch/blob/adc9dd2c842ee69d01ca0e470c6d08e54039eade/src/lib/auth.ts#L31-L97"},{"path":"src/app/api/auth/[...all]/route.ts","line":7,"endLine":17,"label":"Auth handler","href":"https://github.com/Chudroy/fridgematch/blob/adc9dd2c842ee69d01ca0e470c6d08e54039eade/src/app/api/auth/%5B...all%5D/route.ts#L7-L17"},{"path":"src/lib/session.ts","line":9,"endLine":37,"label":"Session lookup","href":"https://github.com/Chudroy/fridgematch/blob/adc9dd2c842ee69d01ca0e470c6d08e54039eade/src/lib/session.ts#L9-L37"}],"search_api":[{"path":"src/app/api/search/route.ts","line":22,"endLine":175,"label":"Search pipeline","href":"https://github.com/Chudroy/fridgematch/blob/adc9dd2c842ee69d01ca0e470c6d08e54039eade/src/app/api/search/route.ts#L22-L175"},{"path":"src/lib/rate-limit.ts","line":44,"endLine":91,"label":"IP sliding window","href":"https://github.com/Chudroy/fridgematch/blob/adc9dd2c842ee69d01ca0e470c6d08e54039eade/src/lib/rate-limit.ts#L44-L91"},{"path":"src/lib/credits.ts","line":10,"endLine":45,"label":"Atomic credit ops","href":"https://github.com/Chudroy/fridgematch/blob/adc9dd2c842ee69d01ca0e470c6d08e54039eade/src/lib/credits.ts#L10-L45"}],"recipes_api":[{"path":"src/app/api/recipes/saved/route.ts","line":19,"endLine":153,"label":"Saved recipes CRUD","href":"https://github.com/Chudroy/fridgematch/blob/adc9dd2c842ee69d01ca0e470c6d08e54039eade/src/app/api/recipes/saved/route.ts#L19-L153"}],"billing_api":[{"path":"src/app/api/checkout/route.ts","line":12,"endLine":84,"label":"Checkout route","href":"https://github.com/Chudroy/fridgematch/blob/adc9dd2c842ee69d01ca0e470c6d08e54039eade/src/app/api/checkout/route.ts#L12-L84"},{"path":"src/app/api/webhooks/stripe/route.ts","line":11,"endLine":83,"label":"Webhook verification","href":"https://github.com/Chudroy/fridgematch/blob/adc9dd2c842ee69d01ca0e470c6d08e54039eade/src/app/api/webhooks/stripe/route.ts#L11-L83"},{"path":"src/lib/stripe.ts","line":40,"endLine":96,"label":"Credit fulfillment tx","href":"https://github.com/Chudroy/fridgematch/blob/adc9dd2c842ee69d01ca0e470c6d08e54039eade/src/lib/stripe.ts#L40-L96"}],"db":[{"path":"src/db/index.ts","line":118,"endLine":160,"label":"Driver selection","href":"https://github.com/Chudroy/fridgematch/blob/adc9dd2c842ee69d01ca0e470c6d08e54039eade/src/db/index.ts#L118-L160"},{"path":"src/db/schema.ts","line":17,"endLine":141,"label":"Drizzle schema","href":"https://github.com/Chudroy/fridgematch/blob/adc9dd2c842ee69d01ca0e470c6d08e54039eade/src/db/schema.ts#L17-L141"}],"web_search":[{"path":"src/lib/search/web-search.ts","line":37,"endLine":156,"label":"Provider clients","href":"https://github.com/Chudroy/fridgematch/blob/adc9dd2c842ee69d01ca0e470c6d08e54039eade/src/lib/search/web-search.ts#L37-L156"},{"path":"src/lib/search/web-search.ts","line":431,"endLine":452,"label":"Provider dispatch","href":"https://github.com/Chudroy/fridgematch/blob/adc9dd2c842ee69d01ca0e470c6d08e54039eade/src/lib/search/web-search.ts#L431-L452"}],"openai":[{"path":"src/lib/search/extract-recipes.ts","line":88,"endLine":166,"label":"Extract \u0026 verify URLs","href":"https://github.com/Chudroy/fridgematch/blob/adc9dd2c842ee69d01ca0e470c6d08e54039eade/src/lib/search/extract-recipes.ts#L88-L166"}],"stripe":[{"path":"src/app/api/checkout/route.ts","line":21,"endLine":60,"label":"Checkout session","href":"https://github.com/Chudroy/fridgematch/blob/adc9dd2c842ee69d01ca0e470c6d08e54039eade/src/app/api/checkout/route.ts#L21-L60"},{"path":"src/app/api/webhooks/stripe/route.ts","line":27,"endLine":76,"label":"Signed event intake","href":"https://github.com/Chudroy/fridgematch/blob/adc9dd2c842ee69d01ca0e470c6d08e54039eade/src/app/api/webhooks/stripe/route.ts#L27-L76"}]}}</script>
+    <script id="archify-source-evidence-data" type="application/json">{"schemaVersion":1,"verified":true,"repository":{"url":"git@github.com:Chudroy/fridgematch","revision":"79c1d6514be6ba2425075222cae8a0edbf2290fb","shortRevision":"79c1d65","label":"Chudroy/fridgematch","linkMode":"local-only"},"referenceCount":25,"nodes":{"web_ui":[{"path":"src/app/page.tsx","line":1,"endLine":11,"label":"SSR Home entry"},{"path":"src/components/fridgematch-app.tsx","line":660,"endLine":777,"label":"App shell \u0026 modals"}],"proxy":[{"path":"src/proxy.ts","line":12,"endLine":55,"label":"Proxy Basic Auth gate"}],"search_api":[{"path":"src/app/api/search/route.ts","line":124,"endLine":240,"label":"Search pipeline"},{"path":"src/lib/rate-limit.ts","line":60,"endLine":115,"label":"IP sliding window"},{"path":"src/lib/credits.ts","line":10,"endLine":47,"label":"Atomic credit ops"}],"recipes_api":[{"path":"src/app/api/recipes/saved/route.ts","line":41,"endLine":191,"label":"Saved recipes CRUD"},{"path":"src/app/api/recipes/saved/[id]/route.ts","line":12,"endLine":46,"label":"Ownership-scoped DELETE"}],"auth":[{"path":"src/lib/auth.ts","line":106,"endLine":215,"label":"Better Auth config"},{"path":"src/app/api/auth/[...all]/route.ts","line":7,"endLine":17,"label":"Auth handler"},{"path":"src/lib/session.ts","line":8,"endLine":36,"label":"Session lookup"}],"billing_api":[{"path":"src/app/api/checkout/route.ts","line":25,"endLine":119,"label":"Checkout route"},{"path":"src/app/api/webhooks/stripe/route.ts","line":14,"endLine":111,"label":"Webhook verification"},{"path":"src/lib/stripe.ts","line":76,"endLine":154,"label":"Credit fulfillment tx"}],"web_search":[{"path":"src/lib/search/web-search.ts","line":394,"endLine":424,"label":"Provider dispatch"},{"path":"src/lib/search/recipe-jsonld.ts","line":95,"endLine":128,"label":"SSRF URL/DNS guard"},{"path":"src/lib/search/recipe-jsonld.ts","line":487,"endLine":538,"label":"JSON-LD enrichment"}],"openai":[{"path":"src/lib/search/extract-recipes.ts","line":122,"endLine":256,"label":"Extract \u0026 verify URLs"},{"path":"src/lib/recipe-scoring.ts","line":296,"endLine":326,"label":"Deterministic ranking"}],"db":[{"path":"src/db/index.ts","line":21,"endLine":102,"label":"Lazy proxy \u0026 drivers"},{"path":"src/db/schema.ts","line":16,"endLine":179,"label":"8-table Drizzle schema"}],"auth_providers":[{"path":"src/lib/auth.ts","line":39,"endLine":99,"label":"Resend email delivery"},{"path":"src/lib/auth.ts","line":166,"endLine":183,"label":"OAuth providers"}],"stripe":[{"path":"src/app/api/checkout/route.ts","line":42,"endLine":88,"label":"Checkout session"},{"path":"src/app/api/webhooks/stripe/route.ts","line":30,"endLine":100,"label":"Signed webhook intake"}]}}</script>
     <script id="archify-i18n-data" type="application/json">{"locale":"en","messages":{"viewer.kind.frontend":"Frontend","viewer.kind.backend":"Backend","viewer.kind.database":"Database","viewer.kind.cloud":"Cloud","viewer.kind.security":"Security","viewer.kind.messagebus":"Message bus","viewer.kind.external":"External","viewer.kind.neutral":"Neutral","viewer.kind.node":"Node","viewer.kind.start":"Start","viewer.kind.active":"Active","viewer.kind.waiting":"Waiting","viewer.kind.decision":"Decision","viewer.kind.success":"Success","viewer.kind.failure":"Failure","viewer.toolbar.actions":"Diagram actions","viewer.diagnosis.button":"Code Analysis","viewer.diagnosis.title":"Architecture Diagnosis","viewer.diagnosis.local":"Built into Archify, runs locally","viewer.diagnosis.starMapTitle":"Radial star map","viewer.diagnosis.starMap":"Explore dependencies across files and functions in a radial star map.","viewer.diagnosis.modelTitle":"Rotatable 3D model","viewer.diagnosis.model":"Rotate a 3D model to see how modules connect.","viewer.diagnosis.countsTitle":"Issues per component","viewer.diagnosis.counts":"See issue counts on each component in this diagram, including the most crowded areas, dependency cycles, and dependencies the diagram doesn’t show.","viewer.diagnosis.findingsTitle":"Source and AI fixes","viewer.diagnosis.findings":"Open the source behind each finding and hand it to an AI as a fix task.","viewer.diagnosis.ask":"Ask your AI assistant:","viewer.diagnosis.prompt":"Use Archify to create an architecture diagram for this project and start Architecture Diagnosis.","viewer.diagnosis.copy":"Copy prompt","viewer.theme.toggle.title":"Toggle theme (T)","viewer.theme.toggle":"Toggle color theme","viewer.theme.dark":"Dark","viewer.theme.light":"Light","viewer.preset.choose.title":"Choose visual style (S cycles)","viewer.preset.choose":"Choose visual style","viewer.preset.style":"Style","viewer.preset.menu":"Visual style","viewer.preset.identity":"Visual identity","viewer.preset.cycles":"to cycle","viewer.preset.classic":"Classic","viewer.preset.classic.short":"Classic","viewer.preset.classic.hint":"Stable technical default","viewer.preset.flow":"Signal Flow","viewer.preset.flow.short":"Flow","viewer.preset.flow.hint":"Motion-forward presentation","viewer.preset.blueprint":"Blueprint","viewer.preset.blueprint.hint":"Engineering review","viewer.preset.editorial":"Editorial","viewer.preset.editorial.hint":"Publication and launch notes","viewer.preset.badge.signalFlow":"SIGNAL FLOW","viewer.preset.badge.blueprint":"BLUEPRINT / REV 01","viewer.preset.badge.editorial":"EDITORIAL / FIELD NOTE","viewer.preset.badge.editorialPlate":"ARCHIFY / PLATE 04","viewer.preset.current":"Visual style: {style}. Choose visual style","viewer.motion.live":"Live","viewer.motion.still":"Still","viewer.motion.pause":"Pause motion","viewer.motion.resume":"Resume motion","viewer.motion.reduced":"Motion paused by reduced-motion preference","viewer.motion.hidden":"Motion paused while this page is hidden","viewer.motion.yielding":"Pause motion; currently yielding to {owner}","viewer.motion.yielding.title":"Live preview enabled · yielding to {owner}","viewer.owner.route":"Route Probe","viewer.owner.lens":"Semantic Lens","viewer.owner.relationship":"Relationship Preview","viewer.owner.intent":"Intent Trace","viewer.owner.focus":"semantic focus","viewer.owner.legend":"legend preview","viewer.owner.reader":"reader interaction","viewer.present.enter":"Enter presentation stage","viewer.present.enter.title":"Presentation stage (F)","viewer.present.exit":"Exit presentation stage","viewer.present.exit.title":"Exit presentation stage (F or Escape)","viewer.present.present":"Present","viewer.present.exit.label":"Exit","viewer.export.button":"Export","viewer.export.button.title":"Export diagram (E)","viewer.export.diagram":"Export diagram","viewer.export.menu":"Export","viewer.export.subtitle":"Portable, clean outputs","viewer.export.share":"Share","viewer.export.shareCard":"Share Card","viewer.export.routeShareCard":"Route Share Card","viewer.export.reachShareCard":"Reach Share Card","viewer.export.copyDiagram":"Copy diagram","viewer.export.clipboardPng":"PNG to clipboard","viewer.export.raster":"Raster images","viewer.export.image":"Image","viewer.export.lossless":"Lossless image","viewer.export.compact":"Compact image","viewer.export.modern":"Modern image","viewer.export.vectorMotion":"Vector and motion","viewer.export.vectorMotion.heading":"Vector \u0026 motion","viewer.export.editable":"Editable vector","viewer.export.svg.auto":"SVG · Auto","viewer.export.svg.auto.hint":"Matches host theme","viewer.export.svg.light":"SVG · Light","viewer.export.svg.light.hint":"Always light","viewer.export.svg.dark":"SVG · Dark","viewer.export.svg.dark.hint":"Always dark","viewer.export.motion6s":"6s motion","viewer.export.unsupported":"Not supported by this browser","viewer.export.clipboardUnsupported":"Clipboard image write not supported by this browser","viewer.export.clipboardUnsupported.short":"Clipboard image write not supported in this browser.","viewer.export.motionUnavailable":"Motion capture unavailable in this browser","viewer.export.webmUnavailable":"WebM unavailable in this browser","viewer.export.failed":"Export failed: {message}","viewer.export.unknownVariant":"Unknown Share Card variant: {variant}","viewer.export.routeRequired":"Trace a route before exporting a Route Share Card","viewer.export.reachRequired":"Trace authored reach before exporting a Reach Share Card","viewer.export.unknown":"unknown","viewer.export.routeFailed":"Route Share Card export failed: {message}","viewer.export.reachFailed":"Reach Share Card export failed: {message}","viewer.export.copyFailed":"Copy failed: {message}","viewer.export.copiedPng":"Copied PNG to clipboard","viewer.export.downloadedRoute":"Downloaded Route Share Card","viewer.export.downloadedReach":"Downloaded Reach Share Card","viewer.export.downloadedWebm":"Downloaded WebM","viewer.export.recording":"Recording 6 seconds of motion…","viewer.export.card.routeSummary.one":"Path: {source} → {target} · {count} step","viewer.export.card.routeSummary.other":"Path: {source} → {target} · {count} steps","viewer.export.card.reachSummary":"Authored {direction} from {origin} · {nodes} · {links} · max {hops}","viewer.export.card.node.one":"{count} node","viewer.export.card.node.other":"{count} nodes","viewer.export.card.link.one":"{count} link","viewer.export.card.link.other":"{count} links","viewer.export.card.hop.one":"{count} hop","viewer.export.card.hop.other":"{count} hops","viewer.export.card.routeBadge":"ARCHIFY · ROUTE · {hops}","viewer.export.card.reachBadge":"ARCHIFY · {direction} REACH","viewer.export.direction.upstream":"Upstream","viewer.export.direction.downstream":"Downstream","viewer.export.error.canvasUnavailable":"Canvas unavailable for {label}","viewer.export.error.contextUnavailable":"2D canvas context unavailable for {label}","viewer.export.error.toBlobUnavailable":"canvas.toBlob unavailable for {label}","viewer.export.error.toBlobNull":"canvas.toBlob returned no data for {label}","viewer.export.error.variantsCombined":"Share Card variants cannot be combined","viewer.export.error.viewerState":"Share Card export could not remove temporary viewer state","viewer.export.error.routeState":"Route Card export could not preserve the resolved route safely","viewer.export.error.reachState":"Reach Card export could not preserve authored reach safely","viewer.export.error.webmRequirements":"WebM motion export requires a trace animation and browser MediaRecorder support","viewer.export.error.mediaRecorder":"MediaRecorder failed","viewer.export.error.emptyWebm":"MediaRecorder produced an empty WebM","viewer.export.error.webmBackground":"SVG background could not be loaded for WebM export","viewer.guide.title":"Explore this system","viewer.focus.selectedNodes":"{count} selected nodes","viewer.guide.eyebrow":"Diagram guide","viewer.guide.close":"Close diagram guide","viewer.guide.inspecting":"Inspecting compiled semantics","viewer.guide.actions":"Diagram exploration actions","viewer.guide.find":"Find any node","viewer.guide.find.hint":"Search labels, responsibilities, kinds, and stable IDs.","viewer.guide.route":"Trace a route","viewer.guide.route.aria":"Trace a directed route","viewer.guide.route.hint":"Ask how two semantic nodes connect in authored direction.","viewer.guide.map":"See the whole system","viewer.guide.map.hint":"Open Semantic Radar with a live viewport and stable nodes.","viewer.guide.lens":"Compare semantic kinds","viewer.guide.lens.hint":"Count roles, reveal their traffic, and compare direct authored links.","viewer.guide.present":"Enter Presentation Stage","viewer.guide.present.hint":"Give the live diagram the viewport without changing export.","viewer.guide.shortcuts":"Additional keyboard shortcuts","viewer.guide.shortcut.export":"Export","viewer.guide.shortcut.theme":"Theme","viewer.guide.shortcut.style":"Style","viewer.guide.shortcut.reset":"Reset","viewer.guide.shortcut.zoomIn":"Zoom in","viewer.guide.shortcut.zoomOut":"Zoom out","viewer.guide.shortcut.close":"Close","viewer.guide.credit":"Find Archify useful? A star on GitHub helps","viewer.guide.star":"Star","viewer.feedback.label":"Feedback and support","viewer.feedback.tagline":"Turn anything you want to understand, plan, or share into an interactive visual.","viewer.feedback.trigger":"Feedback","viewer.feedback.issue":"Open an issue","viewer.feedback.issueHint":"Bug report or suggestion","viewer.feedback.email":"Send email","viewer.feedback.copyEmail":"Copy email address","viewer.feedback.starPrompt":"If Archify helped you","viewer.feedback.star":"Star","viewer.feedback.starLabel":"Star Archify on GitHub","viewer.feedback.starTitle":"Support Archify on GitHub","viewer.feedback.starBody":"Every star helps us keep building and sharing it openly.","viewer.guide.facts":"{nodes} · {relationships}","viewer.guide.fact.node.one":"{count} semantic node","viewer.guide.fact.node.other":"{count} semantic nodes","viewer.guide.fact.relationship.one":"{count} relationship","viewer.guide.fact.relationship.other":"{count} relationships","viewer.guide.open":"Open diagram guide","viewer.finder.title":"Find a node","viewer.finder.close":"Close node finder","viewer.finder.placeholder":"Search labels or IDs","viewer.finder.search":"Search diagram nodes","viewer.finder.results":"Diagram nodes","viewer.finder.empty":"No matching nodes","viewer.finder.result.focus":"Focus {label}","viewer.finder.result.routeStart":"Choose {label} as route start","viewer.finder.result.routeTarget":"Choose {label} as route destination, {links}","viewer.finder.status.empty":"No matching nodes","viewer.finder.status.count.one":"{count} matching node","viewer.finder.status.count.other":"{count} matching nodes","viewer.finder.noun.nodes":"nodes","viewer.finder.link.one":"{count} link","viewer.finder.link.other":"{count} links","viewer.finder.result.focus.one":"Focus {label}, {count} related connection","viewer.finder.result.focus.other":"Focus {label}, {count} related connections","viewer.finder.status.filtered":"{visible} of {available} {noun}","viewer.finder.status.all":"{available} {noun}","viewer.passport.eyebrow":"Semantic passport","viewer.passport.metadata":"Node metadata","viewer.passport.evidence":"Verified source evidence","viewer.passport.verified":"Verified source","viewer.passport.verificationScope":"Verified against local Git at the pinned revision. Remote access has not been checked.","viewer.passport.payload":"Payload","viewer.passport.payload.role.request":"Request","viewer.passport.payload.role.response":"Response","viewer.passport.payload.role.flow":"Flow","viewer.passport.payload.diff":"{added} added · {removed} removed · {modified} changed · {unchanged} unchanged","viewer.passport.payload.unchanged":"{count} unchanged fields","viewer.passport.payload.sample":"Sample payload (read-only)","viewer.passport.payload.after":"Payload after this change (read-only)","viewer.passport.payload.before":"Payload before this change (read-only)","viewer.passport.payload.field.added":"Added {path}: {after}","viewer.passport.payload.field.removed":"Removed {path}: {before}","viewer.passport.payload.field.modified":"Changed {path}: {before} → {after}","viewer.passport.payload.field.unchanged":"{path}: {after}","viewer.passport.reach":"Authored reach","viewer.passport.reach.trace":"Trace authored reachability","viewer.passport.upstream":"Upstream","viewer.passport.downstream":"Downstream","viewer.passport.upstream.trace":"Trace upstream authored reachability","viewer.passport.downstream.trace":"Trace downstream authored reachability","viewer.passport.close":"Close semantic passport","viewer.passport.move":"Move semantic passport. Drag, use arrow keys, or press Home to reset.","viewer.passport.copy":"Copy link","viewer.passport.copy.focus":"Copy link to focused node","viewer.passport.relations":"Relations","viewer.passport.relations.show":"Show connected relationships","viewer.passport.relations.hide":"Hide connected relationships","viewer.passport.relations.list":"Connected relationships","viewer.passport.copyRelation":"Copy relation","viewer.passport.copyNode":"Copy node","viewer.passport.copyPinned":"Copy link to pinned relationship","viewer.passport.copySource":"Copy link to source node","viewer.passport.copy.focused.success":"Focused node link copied","viewer.passport.copy.pinned.success":"Pinned relationship link copied","viewer.passport.copy.focused.failed":"Could not copy focused node link","viewer.passport.copy.pinned.failed":"Could not copy pinned relationship link","viewer.passport.relationship.none":"No connected relationships","viewer.passport.relationship.count.one":"{count} relation","viewer.passport.relationship.count.other":"{count} relations","viewer.passport.relationship.show.one":"Show {count} connected relationship","viewer.passport.relationship.show.other":"Show {count} connected relationships","viewer.passport.relationship.summary":"{out} outgoing · {in} incoming{loops}","viewer.passport.relationship.loops":" · {count} loop","viewer.passport.relationship.explorer":"Direct relationship explorer","viewer.passport.relationship.help":"Use arrow keys to explore relationships. Press Enter or Space to pin details; Escape clears.","viewer.passport.relationship.loopsBack":"loops back","viewer.passport.relationship.connectsTo":"connects to","viewer.passport.relationship.connectsFrom":"connects from","viewer.passport.relationship.pinned":"Pinned relationship · {from} → {to} · {label}","viewer.passport.relationship.inspect":"Inspect relationship {index} of {total}: {from} to {to}, {label}. Press Enter for details.","viewer.passport.relationship.group.out":"Outgoing","viewer.passport.relationship.group.in":"Incoming","viewer.passport.relationship.group.loop":"Self loops","viewer.passport.relationship.row":"{group}: {relationship}, {neighbor}","viewer.passport.relationship.direction.out":"OUT →","viewer.passport.relationship.direction.in":"← IN","viewer.passport.relationship.direction.loop":"LOOP","viewer.passport.sourceCount.one":"{count} verified source reference","viewer.passport.sourceCount.other":"{count} verified source references","viewer.passport.repository.open":"Open verified repository revision {revision}","viewer.passport.source.open":"Open verified source {path} at revision {revision}","viewer.passport.source.openLink":"Open ↗","viewer.passport.reach.upstream.one":"Trace {count} upstream authored node","viewer.passport.reach.upstream.other":"Trace {count} upstream authored nodes","viewer.passport.reach.downstream.one":"Trace {count} downstream authored node","viewer.passport.reach.downstream.other":"Trace {count} downstream authored nodes","viewer.passport.reach.noUpstream":"No upstream authored nodes","viewer.passport.reach.noDownstream":"No downstream authored nodes","viewer.passport.reach.status":"{direction} · {nodes} nodes · {links} links · max {hops} hops","viewer.route.eyebrow":"Path","viewer.route.start":"Click where the path starts","viewer.route.start.find":"Find start","viewer.route.start.find.aria":"Find a route start","viewer.route.copy":"Copy link","viewer.route.copy.aria":"Copy link to traced route","viewer.route.clear":"Clear","viewer.route.clear.aria":"Clear route probe","viewer.route.traced":"Path","viewer.route.pickTwo":"Click two nodes on the diagram","viewer.route.pickOne":"Click a node on the diagram","viewer.route.controls":"Route journey controls","viewer.route.previous":"Previous route position","viewer.route.play":"Play route journey","viewer.route.pause":"Pause route journey","viewer.route.replay":"Replay route journey","viewer.route.next":"Next route position","viewer.route.journey":"Journey","viewer.route.pause.label":"Pause","viewer.route.replay.label":"Replay","viewer.route.overview":"Overview","viewer.route.overview.aria":"Show complete route overview","viewer.route.instructions":"Click a start, then an end. Paths follow the arrows.","viewer.route.destination":"Where does the path from {label} end?","viewer.route.destination.find":"Find target","viewer.route.destination.find.aria":"Find a reachable route destination","viewer.route.differentDestination":"Choose a different destination","viewer.route.distinct":"Pick two different nodes.","viewer.route.unreachable":"Cannot reach {label} from here","viewer.route.unreachable.detail":"{target} cannot be reached from {source} along the arrows. Pick a highlighted node.","viewer.route.start.instructions":"Next, pick the end. Only nodes you can reach will light up.","viewer.route.copy.success":"Traced route link copied","viewer.route.copy.failed":"Could not copy traced route link","viewer.route.position":"Route position {index} of {total}: {label}","viewer.route.step":"Step {index} of {total} · {phase} · {label}","viewer.route.motionRequired":"Automatic journey requires Live motion","viewer.route.trigger.clear":"Clear traced route","viewer.route.overview.status":"{nodes} · {hops} · shortest path","viewer.route.overview.node.one":"{count} node","viewer.route.overview.node.other":"{count} nodes","viewer.route.overview.hop.one":"{count} step","viewer.route.overview.hop.other":"{count} steps","viewer.route.phase.playing":"Playing","viewer.route.phase.complete":"Complete","viewer.route.phase.inspecting":"Inspecting","viewer.route.destination.count.one":"{count} reachable node is highlighted. Click it.","viewer.route.destination.count.other":"{count} reachable nodes are highlighted. Click one.","viewer.route.noOutgoing":"No arrows lead out of this node. Clear it and pick another start.","viewer.route.result.title":"{source} to {target}","viewer.route.finder.source.title":"Choose route start","viewer.route.finder.source.placeholder":"Search route sources","viewer.route.finder.source.empty":"No matching route sources","viewer.route.finder.source.results":"Nodes that can start a route","viewer.route.finder.source.noun":"route sources","viewer.route.finder.source.badge":"start","viewer.route.finder.target.title":"Destination from {label}","viewer.route.finder.target.placeholder":"Search reachable destinations","viewer.route.finder.target.empty":"No matching reachable destinations","viewer.route.finder.target.results":"Reachable route destinations","viewer.route.finder.target.noun":"reachable destinations","viewer.route.hop.one":"{count} hop","viewer.route.hop.other":"{count} hops","viewer.lens.eyebrow":"Semantic lens","viewer.lens.title":"Compare system roles","viewer.lens.close":"Close semantic lens","viewer.lens.instruction":"Choose up to two semantic kinds. One reveals its real traffic; two compare only direct authored relationships.","viewer.lens.kinds":"Semantic kinds","viewer.lens.choose":"Choose a kind to inspect its nodes and touching relationships.","viewer.lens.copy":"Copy link to semantic lens","viewer.lens.clear":"Clear semantic lens","viewer.lens.open":"Open semantic lens","viewer.lens.openActive":"Open active semantic lens","viewer.lens.legend":"Semantic legend","viewer.lens.legend.inspect.one":"Inspect {label}, {count} node","viewer.lens.legend.inspect.other":"Inspect {label}, {count} nodes","viewer.lens.kind.count.one":"{label}, {count} node","viewer.lens.kind.count.other":"{label}, {count} nodes","viewer.lens.compare.one":"{first} → {second}: {forward} · {second} → {first}: {reverse} · {count} direct relationship","viewer.lens.compare.other":"{first} → {second}: {forward} · {second} → {first}: {reverse} · {count} direct relationships","viewer.lens.single":"{nodes} · {relationships} · connected peers remain visible","viewer.lens.node.one":"{count} {label} node","viewer.lens.node.other":"{count} {label} nodes","viewer.lens.relationship.one":"{count} touching relationship","viewer.lens.relationship.other":"{count} touching relationships","viewer.radar.title":"Semantic radar","viewer.radar.building":"Building overview","viewer.radar.openFull":"Open full semantic radar","viewer.radar.open":"Open radar","viewer.radar.close":"Close semantic radar","viewer.radar.surface":"Diagram overview. Click a node to focus it, or use arrow keys to pan.","viewer.radar.click":"Click node","viewer.radar.drag":"Drag to pan","viewer.radar.space":"Semantic radar needs more MAP space.","viewer.radar.nodes":"Semantic diagram radar nodes","viewer.radar.focus":"Focus {label} from Semantic Radar","viewer.radar.status":"{count} nodes · {viewport}","viewer.radar.fullMap":"{count} nodes · full map","viewer.radar.compacted":"Radar compacted to avoid covering the Semantic Passport or MAP controls.","viewer.radar.cancelWaiting":"Cancel semantic radar waiting for more MAP space","viewer.radar.needsSpace":"Semantic radar needs more visible MAP space","viewer.radar.viewport.full":"full map","viewer.radar.viewport.width":"{percent}% width","viewer.radar.viewport.scale":"{percent}% viewport","viewer.nav.controls":"Diagram view controls","viewer.nav.route":"Trace a directed route","viewer.nav.route.title":"Trace route (R)","viewer.nav.route.short":"ROUTE","viewer.nav.radar":"Open semantic radar","viewer.nav.radar.title":"Semantic radar (M)","viewer.nav.radar.short":"MAP","viewer.nav.lens":"Open semantic lens","viewer.nav.lens.title":"Semantic lens (L)","viewer.nav.lens.short":"LENS","viewer.nav.find":"Find a node","viewer.nav.find.title":"Find a node (/)","viewer.outline.title":"Node index","viewer.rail.show":"Notes \u0026 index","viewer.rail.controls":"Side panel","viewer.rail.collapse":"Collapse side panel","viewer.rail.bottom":"Move panel below the diagram","viewer.rail.right":"Move panel beside the diagram","viewer.nav.guide":"Open diagram guide","viewer.nav.guide.title":"Diagram guide (?)","viewer.nav.zoomOut":"Zoom out","viewer.nav.zoomOut.title":"Zoom out (-)","viewer.nav.reset":"Reset diagram view","viewer.nav.reset.title":"Reset view (0)","viewer.nav.read":"READ","viewer.nav.zoomIn":"Zoom in","viewer.nav.zoomIn.title":"Zoom in (+)","viewer.nav.camera":"{hint}. Reset diagram view","viewer.nav.camera.title":"{semantic}{hint} · reset view (0)","viewer.nav.camera.semantic":"Semantic camera active · ","viewer.nav.level.map":"MAP","viewer.nav.level.read":"READ","viewer.nav.level.full":"FULL","viewer.nav.level.auto":"AUTO","viewer.nav.detail.map":"Zoom in to reveal relationship labels and node context","viewer.nav.detail.read":"Zoom in again to reveal tags and annotations","viewer.nav.detail.full":"Full diagram detail","viewer.intent.summary":"{label}. {out} outgoing, {in} incoming{loops}. {total} connections. Press Enter for details.","viewer.intent.loops":", {count} self loop","viewer.common.copied":"Copied","viewer.common.copyFailed":"Copy failed","viewer.common.copyLink":"Copy link","viewer.common.clear":"Clear","viewer.common.close":"Close","viewer.passport.explain":"Explain","viewer.passport.explain.show":"Show the explanation for this node","viewer.passport.explanation":"Explanation","viewer.passport.explanation.back":"{label} explanation. Activate to return to the passport","viewer.passport.explanation.backLink":"Back to passport","viewer.passport.drilldowns":"Child diagrams","viewer.passport.drilldowns.list":"Open a child diagram","viewer.passport.drilldowns.hint":"Ctrl+click or double-click opens the first entry","viewer.passport.drilldowns.open":"Open {label}","viewer.passport.back":"Back to parent","viewer.passport.back.aria":"Return to the parent diagram","viewer.nav.back":"Back","viewer.nav.back.title":"Return to the parent diagram"}}</script>
     <!-- Main Diagram -->
     <div class="diagram-container" data-detail-level="read"
          data-preset-badge-editorial-plate="ARCHIFY / PLATE 04">
-      <svg viewBox="0 0 1263 536" role="img" lang="en" aria-labelledby="archify-diagram-title archify-diagram-description" data-animation="trace" data-preset="classic" data-quality-profile="showcase" data-node-ui="" data-reader-fit="intrinsic-height" data-reader-min-text="7.5" data-reader-primary-text="14">
+      <svg viewBox="0 0 1222 895" role="img" lang="en" aria-labelledby="archify-diagram-title archify-diagram-description" data-animation="trace" data-preset="classic" data-quality-profile="showcase" data-node-ui="" data-reader-fit="intrinsic-height" data-reader-min-text="7.5" data-reader-primary-text="14">
         <title id="archify-diagram-title">FridgeMatch System Architecture</title>
         <desc id="archify-diagram-description">An architecture diagram generated by Archify.</desc>
         <!-- Definitions -->
@@ -6318,251 +6318,292 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <rect width="100%" height="100%" fill="url(#grid)" />
 
         <!-- Boundaries (behind everything) -->
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="region" data-composition-frame-id="0" data-composition-frame-label="Next.js App Router (Server)" x="26" y="176" width="973" height="122" rx="12" class="c-region" stroke-width="1"/>
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="region" data-composition-frame-id="0" data-composition-frame-label="Next.js 16 App Router (Server)" x="325" y="165" width="506" height="522" rx="12" class="c-region" stroke-width="1"/>
 
         <!-- Connection paths (before components for correct z-order) -->
         <g data-graph-role="automatic-crossover" style="--step:0">
-          <path data-graph-role="automatic-crossover-underlay" d="M 517.55 108 L 517.55 214 Q 517.55 222 509.54999999999995 222 L 454 222" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="web_ui" data-edge-to="auth" data-edge-label="sign in / session" data-edge-key="0" data-edge-id="ui-to-auth" data-composition-points="517.55,108;517.55,222;454,222" data-composition-crossover="halo" data-composition-independent="true" d="M 517.55 108 L 517.55 214 Q 517.55 222 509.54999999999995 222 L 454 222" class="a-security" data-animate="edge" style="--step:0" stroke-width="1.5" marker-end="url(#arrowhead-security)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 212 387 L 355 387" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="web_ui" data-edge-to="proxy" data-edge-label="HTTPS + cookies" data-edge-key="0" data-edge-id="ui-to-proxy" data-composition-points="212,387;355,387" data-composition-crossover="halo" data-composition-independent="true" d="M 212 387 L 355 387" class="a-emphasis" data-animate="edge" style="--step:0" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:1">
-          <path data-graph-role="automatic-crossover-underlay" d="M 502.5 108 L 502.5 157 Q 502.5 165 494.5 165 L 163.5 165 Q 155.5 165 155.5 173 L 155.5 206" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="web_ui" data-edge-to="search_api" data-edge-label="ingredients + filters" data-edge-key="1" data-edge-id="ui-to-search" data-composition-points="502.5,108;502.5,165;155.5,165;155.5,206" data-composition-crossover="halo" data-composition-independent="true" d="M 502.5 108 L 502.5 157 Q 502.5 165 494.5 165 L 163.5 165 Q 155.5 165 155.5 173 L 155.5 206" class="a-emphasis" data-animate="edge" style="--step:1" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 487 407 L 623 407 Q 631 407 631 415 L 631 455" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="proxy" data-edge-to="auth" data-edge-label="sign in / verify" data-edge-key="1" data-edge-id="proxy-to-auth" data-composition-points="487,407;631,407;631,455" data-composition-crossover="halo" data-composition-independent="true" d="M 487 407 L 623 407 Q 631 407 631 415 L 631 455" class="a-security" data-animate="edge" style="--step:1" stroke-width="1.5" marker-end="url(#arrowhead-security)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:2">
-          <path data-graph-role="automatic-crossover-underlay" d="M 573 108 L 573 206" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="web_ui" data-edge-to="recipes_api" data-edge-label="save / list recipes" data-edge-key="2" data-edge-id="ui-to-recipes" data-composition-points="573,108;573,206" data-composition-crossover="halo" data-composition-independent="true" d="M 573 108 L 573 206" class="a-default" data-animate="edge" style="--step:2" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 436.05 351 L 436.05 239 Q 436.05 231 444.05 231 L 615 231" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="proxy" data-edge-to="search_api" data-edge-label="ingredients + locale" data-edge-key="2" data-edge-id="proxy-to-search" data-composition-points="436.05,351;436.05,231;615,231" data-composition-crossover="halo" data-composition-independent="true" d="M 436.05 351 L 436.05 239 Q 436.05 231 444.05 231 L 615 231" class="a-emphasis" data-animate="edge" style="--step:2" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:3">
-          <path data-graph-role="automatic-crossover-underlay" d="M 598 92 L 799 92 Q 807 92 807 100 L 807 206" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="web_ui" data-edge-to="billing_api" data-edge-label="buy Chef Pack" data-edge-key="3" data-edge-id="ui-to-billing" data-composition-points="598,92;807,92;807,206" data-composition-crossover="halo" data-composition-independent="true" d="M 598 92 L 799 92 Q 807 92 807 100 L 807 206" class="a-default" data-animate="edge" style="--step:3" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 487 378 L 615 378" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="proxy" data-edge-to="recipes_api" data-edge-label="save / list recipes" data-edge-key="3" data-edge-id="proxy-to-recipes" data-composition-points="487,378;615,378" data-composition-crossover="halo" data-composition-independent="true" d="M 487 378 L 615 378" class="a-default" data-animate="edge" style="--step:3" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:4">
-          <path data-graph-role="automatic-crossover-underlay" d="M 438 278 L 438 346 Q 438 354 446 354 L 541 354" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="auth" data-edge-to="db" data-edge-label="users &amp; sessions" data-edge-key="4" data-edge-id="auth-to-db" data-composition-points="438,278;438,354;541,354" data-composition-crossover="halo" data-composition-independent="true" d="M 438 278 L 438 346 Q 438 354 446 354 L 541 354" class="a-default" data-animate="edge" style="--step:4" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 435 423 L 435 623 Q 435 631 443 631 L 615 631" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="proxy" data-edge-to="billing_api" data-edge-label="buy Chef Pack" data-edge-key="4" data-edge-id="proxy-to-billing" data-composition-points="435,423;435,631;615,631" data-composition-crossover="halo" data-composition-independent="true" d="M 435 423 L 435 623 Q 435 631 443 631 L 615 631" class="a-default" data-animate="edge" style="--step:4" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:5">
-          <path data-graph-role="automatic-crossover-underlay" d="M 241 242 L 257 242 Q 265 242 265 250 L 265 373 Q 265 381 273 381 L 541 381" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="search_api" data-edge-to="db" data-edge-label="cache, rate limit, credits" data-edge-key="5" data-edge-id="search-to-db" data-composition-points="241,242;265,242;265,381;541,381" data-composition-crossover="halo" data-composition-independent="true" d="M 241 242 L 257 242 Q 265 242 265 250 L 265 373 Q 265 381 273 381 L 541 381" class="a-emphasis" data-animate="edge" style="--step:5" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 801 501 L 1010 501" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="auth" data-edge-to="auth_providers" data-edge-label="OAuth / Resend" data-edge-key="5" data-edge-id="auth-to-providers" data-composition-points="801,501;1010,501" data-composition-crossover="halo" data-composition-independent="true" d="M 801 501 L 1010 501" class="a-dashed" data-animate="edge" style="--step:5" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:6">
-          <path data-graph-role="automatic-crossover-underlay" d="M 148.5 278 L 148.5 338" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="search_api" data-edge-to="web_search" data-edge-label="on cache miss" data-edge-key="6" data-edge-id="search-to-web" data-composition-points="148.5,278;148.5,338" data-composition-crossover="halo" data-composition-independent="true" d="M 148.5 278 L 148.5 338" class="a-dashed" data-animate="edge" style="--step:6" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 801 484 L 897.5 484 Q 905.5 484 905.5 476 L 905.5 381 Q 905.5 373 913.5 373 L 1010 373" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="auth" data-edge-to="db" data-edge-label="users &amp; sessions" data-edge-key="6" data-edge-id="auth-to-db" data-composition-points="801,484;905.5,484;905.5,373;1010,373" data-composition-crossover="halo" data-composition-independent="true" d="M 801 484 L 897.5 484 Q 905.5 484 905.5 476 L 905.5 381 Q 905.5 373 913.5 373 L 1010 373" class="a-default" data-animate="edge" style="--step:6" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:7">
-          <path data-graph-role="automatic-crossover-underlay" d="M 56 242 L 46 242 Q 38 242 38 234 L 38 130 Q 38 122 46 122 L 129 122" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="search_api" data-edge-to="openai" data-edge-label="extract &amp; verify URLs" data-edge-key="7" data-edge-id="search-to-openai" data-composition-points="56,242;38,242;38,122;129,122" data-composition-crossover="halo" data-composition-independent="true" d="M 56 242 L 46 242 Q 38 242 38 234 L 38 130 Q 38 122 46 122 L 129 122" class="a-dashed" data-animate="edge" style="--step:7" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 801 231 L 1088 231 Q 1096 231 1096 239 L 1096 310" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="search_api" data-edge-to="db" data-edge-label="cache, rate limit, credits" data-edge-key="7" data-edge-id="search-to-db" data-composition-points="801,231;1096,231;1096,310" data-composition-crossover="halo" data-composition-independent="true" d="M 801 231 L 1088 231 Q 1096 231 1096 239 L 1096 310" class="a-emphasis" data-animate="edge" style="--step:7" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:8">
-          <path data-graph-role="automatic-crossover-underlay" d="M 633.5 266 L 633.5 338" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="recipes_api" data-edge-to="db" data-edge-label="saved_recipes CRUD" data-edge-key="8" data-edge-id="recipes-to-db" data-composition-points="633.5,266;633.5,338" data-composition-crossover="halo" data-composition-independent="true" d="M 633.5 266 L 633.5 338" class="a-default" data-animate="edge" style="--step:8" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 639.5 195 L 639.5 112" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="search_api" data-edge-to="web_search" data-edge-label="cache miss + JSON-LD" data-edge-key="8" data-edge-id="search-to-web" data-composition-points="639.5,195;639.5,112" data-composition-crossover="halo" data-composition-independent="true" d="M 639.5 195 L 639.5 112" class="a-dashed" data-animate="edge" style="--step:8" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:9">
-          <path data-graph-role="automatic-crossover-underlay" d="M 969 235 L 1151 235 Q 1159 235 1159 243 L 1159 396" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="billing_api" data-edge-to="stripe" data-edge-label="create checkout" data-edge-key="9" data-edge-id="billing-to-stripe" data-composition-points="969,235;1159,235;1159,396" data-composition-crossover="halo" data-composition-independent="true" d="M 969 235 L 1151 235 Q 1159 235 1159 243 L 1159 396" class="a-default" data-animate="edge" style="--step:9" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 751 195 L 751 112" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="search_api" data-edge-to="openai" data-edge-label="extract &amp; allowlist" data-edge-key="9" data-edge-id="search-to-openai" data-composition-points="751,195;751,112" data-composition-crossover="halo" data-composition-independent="true" d="M 751 195 L 751 112" class="a-dashed" data-animate="edge" style="--step:9" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:10">
-          <path data-graph-role="automatic-crossover-underlay" d="M 1111 396 L 1111 270 Q 1111 262 1103 262 L 969 262" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="stripe" data-edge-to="billing_api" data-edge-label="signed webhook" data-edge-key="10" data-edge-id="stripe-to-billing" data-composition-points="1111,396;1111,262;969,262" data-composition-crossover="halo" data-composition-independent="true" d="M 1111 396 L 1111 270 Q 1111 262 1103 262 L 969 262" class="a-security" data-animate="edge" style="--step:10" stroke-width="1.5" marker-end="url(#arrowhead-security)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 801 359 L 1010 359" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="recipes_api" data-edge-to="db" data-edge-label="saved_recipes CRUD" data-edge-key="10" data-edge-id="recipes-to-db" data-composition-points="801,359;1010,359" data-composition-crossover="halo" data-composition-independent="true" d="M 801 359 L 1010 359" class="a-default" data-animate="edge" style="--step:10" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:11">
-          <path data-graph-role="automatic-crossover-underlay" d="M 807 278 L 807 346 Q 807 354 799 354 L 726 354" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="billing_api" data-edge-to="db" data-edge-label="idempotent credit tx" data-edge-key="11" data-edge-id="billing-to-db" data-composition-points="807,278;807,354;726,354" data-composition-crossover="halo" data-composition-independent="true" d="M 807 278 L 807 346 Q 807 354 799 354 L 726 354" class="a-default" data-animate="edge" style="--step:11" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 801 611 L 1190 611 Q 1198 611 1198 603 L 1198 414 Q 1198 406 1190 406 L 1182 406" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="billing_api" data-edge-to="db" data-edge-label="idempotent credit tx" data-edge-key="11" data-edge-id="billing-to-db" data-composition-points="801,611;1198,611;1198,406;1182,406" data-composition-crossover="halo" data-composition-independent="true" d="M 801 611 L 1190 611 Q 1198 611 1198 603 L 1198 414 Q 1198 406 1190 406 L 1182 406" class="a-security" data-animate="edge" style="--step:11" stroke-width="1.5" marker-end="url(#arrowhead-security)"/>
+        </g>
+        <g data-graph-role="automatic-crossover" style="--step:12">
+          <path data-graph-role="automatic-crossover-underlay" d="M 701 667 L 701 755" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="billing_api" data-edge-to="stripe" data-edge-label="create checkout" data-edge-key="12" data-edge-id="billing-to-stripe" data-composition-points="701,667;701,755" data-composition-crossover="halo" data-composition-independent="true" d="M 701 667 L 701 755" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        </g>
+        <g data-graph-role="automatic-crossover" style="--step:13">
+          <path data-graph-role="automatic-crossover-underlay" d="M 715 755 L 715 667" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="stripe" data-edge-to="billing_api" data-edge-label="signed webhook (bypass)" data-edge-key="13" data-edge-id="stripe-to-billing" data-composition-points="715,755;715,667" data-composition-crossover="halo" data-composition-independent="true" d="M 715 755 L 715 667" class="a-security" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead-security)"/>
         </g>
 
         <!-- Components -->
-        <g id="node-web_ui" data-node-id="web_ui" data-node-label="Browser Client" tabindex="0" role="button" aria-label="Focus Browser Client, Next.js React UI, Architecture component" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="Next.js React UI" data-node-context="Architecture component">
-          <title>Browser Client · Next.js React UI · Architecture component</title>
-          <rect x="449" y="48" width="149" height="60" rx="8" class="c-mask"/>
-          <rect x="449" y="48" width="149" height="60" rx="8" class="c-frontend" data-animate="node" style="--step:0" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(455 54) scale(0.6875)">
+        <g id="node-web_ui" data-node-id="web_ui" data-node-label="Browser UI" tabindex="0" role="button" aria-label="Focus Browser UI, Next.js React (en / es-ES), Architecture component" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="Next.js React (en / es-ES)" data-node-context="Architecture component">
+          <title>Browser UI · Next.js React (en / es-ES) · Architecture component</title>
+          <rect x="40" y="355" width="172" height="64" rx="8" class="c-mask"/>
+          <rect x="40" y="355" width="172" height="64" rx="8" class="c-frontend" data-animate="node" style="--step:0" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(46 361) scale(0.6875)">
             <rect x="2" y="3" width="12" height="10" rx="2"/>
             <path d="M2 6.5h12"/>
             <circle cx="4.1" cy="4.8" r=".7" class="sigil-fill"/>
             <circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="523.5" y="76" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Browser Client</text>
-        <text data-detail="context" x="523.5" y="92" class="t-muted" font-size="10.5" text-anchor="middle">Next.js React UI</text>
+          <text data-node-label="" data-detail-anchor="" x="126" y="385" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">Browser UI</text>
+        <text data-detail="context" x="126" y="401" class="t-muted" font-size="10.5" text-anchor="middle">Next.js React (en / es-ES)</text>
         </g>
 
-        <g id="node-auth" data-node-id="auth" data-node-label="Better Auth" tabindex="0" role="button" aria-label="Focus Better Auth, /api/auth + /api/demo, Next.js App Router (Server)" aria-pressed="false" data-node-kind="security" data-node-sublabel="/api/auth + /api/demo" data-node-tag="Sessions &amp; OAuth" data-node-context="Next.js App Router (Server)">
-          <title>Better Auth · /api/auth + /api/demo · Next.js App Router (Server) · Sessions &amp; OAuth</title>
-          <rect x="313" y="206" width="141" height="72" rx="8" class="c-mask"/>
-          <rect x="313" y="206" width="141" height="72" rx="8" class="c-security" data-animate="node" style="--step:1" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(319 212) scale(0.6875)">
+        <g id="node-proxy" data-node-id="proxy" data-node-label="Edge Proxy" tabindex="0" role="button" aria-label="Focus Edge Proxy, src/proxy.ts, Next.js 16 App Router (Server)" aria-pressed="false" data-node-kind="security" data-node-sublabel="src/proxy.ts" data-node-tag="Optional site lock" data-node-context="Next.js 16 App Router (Server)">
+          <title>Edge Proxy · src/proxy.ts · Next.js 16 App Router (Server) · Optional site lock</title>
+          <rect x="355" y="351" width="132" height="72" rx="8" class="c-mask"/>
+          <rect x="355" y="351" width="132" height="72" rx="8" class="c-security" data-animate="node" style="--step:1" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(361 357) scale(0.6875)">
             <path d="M8 2.2 13 4v3.5c0 3.1-1.8 5.4-5 6.5-3.2-1.1-5-3.4-5-6.5V4Z"/>
             <path d="m5.8 8 1.5 1.5 3-3"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="383.5" y="240" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">Better Auth</text>
-        <text data-detail="context" x="383.5" y="256" class="t-muted" font-size="10.5" text-anchor="middle">/api/auth + /api/demo</text>
-        <text data-detail="fine" x="383.5" y="270" class="t-security" font-size="7" text-anchor="middle">Sessions &amp; OAuth</text>
+          <text data-node-label="" data-detail-anchor="" x="421" y="385" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">Edge Proxy</text>
+        <text data-detail="context" x="421" y="401" class="t-muted" font-size="10.5" text-anchor="middle">src/proxy.ts</text>
+        <text data-detail="fine" x="421" y="415" class="t-security" font-size="7" text-anchor="middle">Optional site lock</text>
         </g>
 
-        <g id="node-search_api" data-node-id="search_api" data-node-label="Search Orchestrator" tabindex="0" role="button" aria-label="Focus Search Orchestrator, POST /api/search, Next.js App Router (Server)" aria-pressed="false" data-node-kind="backend" data-node-sublabel="POST /api/search" data-node-tag="Cache + Credits" data-node-context="Next.js App Router (Server)">
-          <title>Search Orchestrator · POST /api/search · Next.js App Router (Server) · Cache + Credits</title>
-          <rect x="56" y="206" width="185" height="72" rx="8" class="c-mask"/>
-          <rect x="56" y="206" width="185" height="72" rx="8" class="c-backend" data-animate="node" style="--step:2" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(62 212) scale(0.6875)">
+        <g id="node-search_api" data-node-id="search_api" data-node-label="Search Orchestrator" tabindex="0" role="button" aria-label="Focus Search Orchestrator, POST /api/search, Next.js 16 App Router (Server)" aria-pressed="false" data-node-kind="backend" data-node-sublabel="POST /api/search" data-node-tag="Cache + Credits" data-node-context="Next.js 16 App Router (Server)">
+          <title>Search Orchestrator · POST /api/search · Next.js 16 App Router (Server) · Cache + Credits</title>
+          <rect x="615" y="195" width="186" height="72" rx="8" class="c-mask"/>
+          <rect x="615" y="195" width="186" height="72" rx="8" class="c-backend" data-animate="node" style="--step:3" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(621 201) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="148.5" y="240" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Search Orchestrator</text>
-        <text data-detail="context" x="148.5" y="256" class="t-muted" font-size="10.5" text-anchor="middle">POST /api/search</text>
-        <text data-detail="fine" x="148.5" y="270" class="t-backend" font-size="7" text-anchor="middle">Cache + Credits</text>
+          <text data-node-label="" data-detail-anchor="" x="708" y="229" class="t-primary" font-size="12.1" font-weight="600" text-anchor="middle">Search Orchestrator</text>
+        <text data-detail="context" x="708" y="245" class="t-muted" font-size="10.5" text-anchor="middle">POST /api/search</text>
+        <text data-detail="fine" x="708" y="259" class="t-backend" font-size="7" text-anchor="middle">Cache + Credits</text>
         </g>
 
-        <g id="node-recipes_api" data-node-id="recipes_api" data-node-label="Saved Recipes API" tabindex="0" role="button" aria-label="Focus Saved Recipes API, /api/recipes/saved, Next.js App Router (Server)" aria-pressed="false" data-node-kind="backend" data-node-sublabel="/api/recipes/saved" data-node-context="Next.js App Router (Server)">
-          <title>Saved Recipes API · /api/recipes/saved · Next.js App Router (Server)</title>
-          <rect x="548" y="206" width="171" height="60" rx="8" class="c-mask"/>
-          <rect x="548" y="206" width="171" height="60" rx="8" class="c-backend" data-animate="node" style="--step:3" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(554 212) scale(0.6875)">
+        <g id="node-recipes_api" data-node-id="recipes_api" data-node-label="Saved Recipes API" tabindex="0" role="button" aria-label="Focus Saved Recipes API, /api/recipes/saved, Next.js 16 App Router (Server)" aria-pressed="false" data-node-kind="backend" data-node-sublabel="/api/recipes/saved" data-node-context="Next.js 16 App Router (Server)">
+          <title>Saved Recipes API · /api/recipes/saved · Next.js 16 App Router (Server)</title>
+          <rect x="615" y="330" width="186" height="64" rx="8" class="c-mask"/>
+          <rect x="615" y="330" width="186" height="64" rx="8" class="c-backend" data-animate="node" style="--step:4" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(621 336) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="633.5" y="234" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Saved Recipes API</text>
-        <text data-detail="context" x="633.5" y="250" class="t-muted" font-size="10.5" text-anchor="middle">/api/recipes/saved</text>
+          <text data-node-label="" data-detail-anchor="" x="708" y="360" class="t-primary" font-size="13.5" font-weight="600" text-anchor="middle">Saved Recipes API</text>
+        <text data-detail="context" x="708" y="376" class="t-muted" font-size="10.5" text-anchor="middle">/api/recipes/saved</text>
         </g>
 
-        <g id="node-billing_api" data-node-id="billing_api" data-node-label="Billing &amp; Webhooks" tabindex="0" role="button" aria-label="Focus Billing &amp; Webhooks, /api/checkout + /webhooks, Next.js App Router (Server)" aria-pressed="false" data-node-kind="backend" data-node-sublabel="/api/checkout + /webhooks" data-node-tag="Idempotent tx" data-node-context="Next.js App Router (Server)">
-          <title>Billing &amp; Webhooks · /api/checkout + /webhooks · Next.js App Router (Server) · Idempotent tx</title>
-          <rect x="791" y="206" width="178" height="72" rx="8" class="c-mask"/>
-          <rect x="791" y="206" width="178" height="72" rx="8" class="c-backend" data-animate="node" style="--step:4" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(797 212) scale(0.6875)">
+        <g id="node-auth" data-node-id="auth" data-node-label="Better Auth" tabindex="0" role="button" aria-label="Focus Better Auth, /api/auth/*, Next.js 16 App Router (Server)" aria-pressed="false" data-node-kind="security" data-node-sublabel="/api/auth/*" data-node-tag="Sessions &amp; OAuth" data-node-context="Next.js 16 App Router (Server)">
+          <title>Better Auth · /api/auth/* · Next.js 16 App Router (Server) · Sessions &amp; OAuth</title>
+          <rect x="615" y="455" width="186" height="72" rx="8" class="c-mask"/>
+          <rect x="615" y="455" width="186" height="72" rx="8" class="c-security" data-animate="node" style="--step:2" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(621 461) scale(0.6875)">
+            <path d="M8 2.2 13 4v3.5c0 3.1-1.8 5.4-5 6.5-3.2-1.1-5-3.4-5-6.5V4Z"/>
+            <path d="m5.8 8 1.5 1.5 3-3"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="708" y="489" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">Better Auth</text>
+        <text data-detail="context" x="708" y="505" class="t-muted" font-size="10.5" text-anchor="middle">/api/auth/*</text>
+        <text data-detail="fine" x="708" y="519" class="t-security" font-size="7" text-anchor="middle">Sessions &amp; OAuth</text>
+        </g>
+
+        <g id="node-billing_api" data-node-id="billing_api" data-node-label="Billing &amp; Webhooks" tabindex="0" role="button" aria-label="Focus Billing &amp; Webhooks, /api/checkout + /webhooks, Next.js 16 App Router (Server)" aria-pressed="false" data-node-kind="backend" data-node-sublabel="/api/checkout + /webhooks" data-node-tag="Idempotent tx" data-node-context="Next.js 16 App Router (Server)">
+          <title>Billing &amp; Webhooks · /api/checkout + /webhooks · Next.js 16 App Router (Server) · Idempotent tx</title>
+          <rect x="615" y="595" width="186" height="72" rx="8" class="c-mask"/>
+          <rect x="615" y="595" width="186" height="72" rx="8" class="c-backend" data-animate="node" style="--step:5" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(621 601) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="880" y="240" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Billing &amp; Webhooks</text>
-        <text data-detail="context" x="880" y="256" class="t-muted" font-size="10.5" text-anchor="middle">/api/checkout + /webhooks</text>
-        <text data-detail="fine" x="880" y="270" class="t-backend" font-size="7" text-anchor="middle">Idempotent tx</text>
+          <text data-node-label="" data-detail-anchor="" x="708" y="629" class="t-primary" font-size="12.7" font-weight="600" text-anchor="middle">Billing &amp; Webhooks</text>
+        <text data-detail="context" x="708" y="645" class="t-muted" font-size="10.5" text-anchor="middle">/api/checkout + /webhooks</text>
+        <text data-detail="fine" x="708" y="659" class="t-backend" font-size="7" text-anchor="middle">Idempotent tx</text>
         </g>
 
-        <g id="node-db" data-node-id="db" data-node-label="PostgreSQL / PGlite" tabindex="0" role="button" aria-label="Focus PostgreSQL / PGlite, Drizzle ORM (8 tables), Architecture component" aria-pressed="false" data-node-kind="database" data-node-sublabel="Drizzle ORM (8 tables)" data-node-tag="Remote or embedded" data-node-context="Architecture component">
-          <title>PostgreSQL / PGlite · Drizzle ORM (8 tables) · Architecture component · Remote or embedded</title>
-          <rect x="541" y="338" width="185" height="72" rx="8" class="c-mask"/>
-          <rect x="541" y="338" width="185" height="72" rx="8" class="c-database" data-animate="node" style="--step:5" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(547 344) scale(0.6875)">
+        <g id="node-web_search" data-node-id="web_search" data-node-label="Web Search + JSON-LD" tabindex="0" role="button" aria-label="Focus Web Search + JSON-LD, Tavily / Serper / Brave, Architecture component" aria-pressed="false" data-node-kind="external" data-node-sublabel="Tavily / Serper / Brave" data-node-tag="SSRF-safe fetch" data-node-context="Architecture component">
+          <title>Web Search + JSON-LD · Tavily / Serper / Brave · Architecture component · SSRF-safe fetch</title>
+          <rect x="470" y="40" width="194" height="72" rx="8" class="c-mask"/>
+          <rect x="470" y="40" width="194" height="72" rx="8" class="c-external" data-animate="node" style="--step:9" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(476 46) scale(0.6875)">
+            <rect x="2.5" y="5" width="8.5" height="8" rx="1.5"/>
+            <path d="M8 2.5h5.5V8M13.5 2.5 7.5 8.5"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="567" y="74" class="t-primary" font-size="12.1" font-weight="600" text-anchor="middle">Web Search + JSON-LD</text>
+        <text data-detail="context" x="567" y="90" class="t-muted" font-size="10.5" text-anchor="middle">Tavily / Serper / Brave</text>
+        <text data-detail="fine" x="567" y="104" class="t-external" font-size="7" text-anchor="middle">SSRF-safe fetch</text>
+        </g>
+
+        <g id="node-openai" data-node-id="openai" data-node-label="OpenAI LLM" tabindex="0" role="button" aria-label="Focus OpenAI LLM, AI SDK (gpt-4o-mini), Architecture component" aria-pressed="false" data-node-kind="external" data-node-sublabel="AI SDK (gpt-4o-mini)" data-node-tag="3-bucket extract" data-node-context="Architecture component">
+          <title>OpenAI LLM · AI SDK (gpt-4o-mini) · Architecture component · 3-bucket extract</title>
+          <rect x="735" y="40" width="152" height="72" rx="8" class="c-mask"/>
+          <rect x="735" y="40" width="152" height="72" rx="8" class="c-external" data-animate="node" style="--step:10" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(741 46) scale(0.6875)">
+            <rect x="2.5" y="5" width="8.5" height="8" rx="1.5"/>
+            <path d="M8 2.5h5.5V8M13.5 2.5 7.5 8.5"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="811" y="74" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">OpenAI LLM</text>
+        <text data-detail="context" x="811" y="90" class="t-muted" font-size="10.5" text-anchor="middle">AI SDK (gpt-4o-mini)</text>
+        <text data-detail="fine" x="811" y="104" class="t-external" font-size="7" text-anchor="middle">3-bucket extract</text>
+        </g>
+
+        <g id="node-db" data-node-id="db" data-node-label="PostgreSQL 19" tabindex="0" role="button" aria-label="Focus PostgreSQL 19, Drizzle ORM (8 tables), Architecture component" aria-pressed="false" data-node-kind="database" data-node-sublabel="Drizzle ORM (8 tables)" data-node-tag="Neon / Docker / PGlite" data-node-context="Architecture component">
+          <title>PostgreSQL 19 · Drizzle ORM (8 tables) · Architecture component · Neon / Docker / PGlite</title>
+          <rect x="1010" y="310" width="172" height="112" rx="8" class="c-mask"/>
+          <rect x="1010" y="310" width="172" height="112" rx="8" class="c-database" data-animate="node" style="--step:7" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(1016 316) scale(0.6875)">
             <ellipse cx="8" cy="4" rx="5" ry="2"/>
             <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="633.5" y="372" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">PostgreSQL / PGlite</text>
-        <text data-detail="context" x="633.5" y="388" class="t-muted" font-size="10.5" text-anchor="middle">Drizzle ORM (8 tables)</text>
-        <text data-detail="fine" x="633.5" y="402" class="t-database" font-size="7" text-anchor="middle">Remote or embedded</text>
+          <text data-node-label="" data-detail-anchor="" x="1096" y="364" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">PostgreSQL 19</text>
+        <text data-detail="context" x="1096" y="380" class="t-muted" font-size="10.5" text-anchor="middle">Drizzle ORM (8 tables)</text>
+        <text data-detail="fine" x="1096" y="414" class="t-database" font-size="7" text-anchor="middle">Neon / Docker / PGlite</text>
         </g>
 
-        <g id="node-web_search" data-node-id="web_search" data-node-label="Web Search API" tabindex="0" role="button" aria-label="Focus Web Search API, Tavily / Serper / Brave, Architecture component" aria-pressed="false" data-node-kind="external" data-node-sublabel="Tavily / Serper / Brave" data-node-tag="Mock fallback" data-node-context="Architecture component">
-          <title>Web Search API · Tavily / Serper / Brave · Architecture component · Mock fallback</title>
-          <rect x="72" y="338" width="153" height="72" rx="8" class="c-mask"/>
-          <rect x="72" y="338" width="153" height="72" rx="8" class="c-external" data-animate="node" style="--step:7" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(78 344) scale(0.6875)">
+        <g id="node-auth_providers" data-node-id="auth_providers" data-node-label="OAuth &amp; Resend" tabindex="0" role="button" aria-label="Focus OAuth &amp; Resend, GitHub · Google · Email, Architecture component" aria-pressed="false" data-node-kind="external" data-node-sublabel="GitHub · Google · Email" data-node-context="Architecture component">
+          <title>OAuth &amp; Resend · GitHub · Google · Email · Architecture component</title>
+          <rect x="1010" y="485" width="172" height="64" rx="8" class="c-mask"/>
+          <rect x="1010" y="485" width="172" height="64" rx="8" class="c-external" data-animate="node" style="--step:6" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(1016 491) scale(0.6875)">
             <rect x="2.5" y="5" width="8.5" height="8" rx="1.5"/>
             <path d="M8 2.5h5.5V8M13.5 2.5 7.5 8.5"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="148.5" y="372" class="t-primary" font-size="12.5" font-weight="600" text-anchor="middle">Web Search API</text>
-        <text data-detail="context" x="148.5" y="388" class="t-muted" font-size="10.5" text-anchor="middle">Tavily / Serper / Brave</text>
-        <text data-detail="fine" x="148.5" y="402" class="t-external" font-size="7" text-anchor="middle">Mock fallback</text>
-        </g>
-
-        <g id="node-openai" data-node-id="openai" data-node-label="OpenAI LLM" tabindex="0" role="button" aria-label="Focus OpenAI LLM, AI SDK (gpt-4o-mini), Architecture component" aria-pressed="false" data-node-kind="external" data-node-sublabel="AI SDK (gpt-4o-mini)" data-node-tag="Mock fallback" data-node-context="Architecture component">
-          <title>OpenAI LLM · AI SDK (gpt-4o-mini) · Architecture component · Mock fallback</title>
-          <rect x="129" y="86" width="134" height="72" rx="8" class="c-mask"/>
-          <rect x="129" y="86" width="134" height="72" rx="8" class="c-external" data-animate="node" style="--step:8" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(135 92) scale(0.6875)">
-            <rect x="2.5" y="5" width="8.5" height="8" rx="1.5"/>
-            <path d="M8 2.5h5.5V8M13.5 2.5 7.5 8.5"/>
-          </g>
-          <text data-node-label="" data-detail-anchor="" x="196" y="120" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">OpenAI LLM</text>
-        <text data-detail="context" x="196" y="136" class="t-muted" font-size="10.5" text-anchor="middle">AI SDK (gpt-4o-mini)</text>
-        <text data-detail="fine" x="196" y="150" class="t-external" font-size="7" text-anchor="middle">Mock fallback</text>
+          <text data-node-label="" data-detail-anchor="" x="1096" y="515" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">OAuth &amp; Resend</text>
+        <text data-detail="context" x="1096" y="531" class="t-muted" font-size="10.5" text-anchor="middle">GitHub · Google · Email</text>
         </g>
 
         <g id="node-stripe" data-node-id="stripe" data-node-label="Stripe" tabindex="0" role="button" aria-label="Focus Stripe, Checkout &amp; Webhooks, Architecture component" aria-pressed="false" data-node-kind="external" data-node-sublabel="Checkout &amp; Webhooks" data-node-tag="Mock fallback" data-node-context="Architecture component">
           <title>Stripe · Checkout &amp; Webhooks · Architecture component · Mock fallback</title>
-          <rect x="1095" y="396" width="128" height="72" rx="8" class="c-mask"/>
-          <rect x="1095" y="396" width="128" height="72" rx="8" class="c-external" data-animate="node" style="--step:10" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(1101 402) scale(0.6875)">
+          <rect x="615" y="755" width="186" height="72" rx="8" class="c-mask"/>
+          <rect x="615" y="755" width="186" height="72" rx="8" class="c-external" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(621 761) scale(0.6875)">
             <rect x="2.5" y="5" width="8.5" height="8" rx="1.5"/>
             <path d="M8 2.5h5.5V8M13.5 2.5 7.5 8.5"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="1159" y="430" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">Stripe</text>
-        <text data-detail="context" x="1159" y="446" class="t-muted" font-size="10.5" text-anchor="middle">Checkout &amp; Webhooks</text>
-        <text data-detail="fine" x="1159" y="460" class="t-external" font-size="7" text-anchor="middle">Mock fallback</text>
+          <text data-node-label="" data-detail-anchor="" x="708" y="789" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">Stripe</text>
+        <text data-detail="context" x="708" y="805" class="t-muted" font-size="10.5" text-anchor="middle">Checkout &amp; Webhooks</text>
+        <text data-detail="fine" x="708" y="819" class="t-external" font-size="7" text-anchor="middle">Mock fallback</text>
         </g>
 
         <!-- Connection labels -->
-        <g data-detail="context" data-edge-from="web_ui" data-edge-to="auth" data-edge-label="sign in / session" data-edge-key="0" data-edge-id="ui-to-auth">
-          <rect x="424.2111111111115" y="189.77499999999998" width="91.6" height="14" rx="3" class="c-mask"/>
-          <text x="470.0111111111115" y="199.77499999999998" class="t-edge-security" font-size="10" font-weight="500" textLength="87.6" lengthAdjust="spacingAndGlyphs" text-anchor="middle">sign in / session</text>
+        <g data-detail="context" data-edge-from="web_ui" data-edge-to="proxy" data-edge-label="HTTPS + cookies" data-edge-key="0" data-edge-id="ui-to-proxy">
+          <rect x="242.5" y="367" width="82" height="14" rx="3" class="c-mask"/>
+          <text x="283.5" y="377" class="t-edge-emphasis" font-size="10" font-weight="500" textLength="78" lengthAdjust="spacingAndGlyphs" text-anchor="middle">HTTPS + cookies</text>
         </g>
-        <g data-detail="context" data-edge-from="web_ui" data-edge-to="search_api" data-edge-label="ingredients + filters" data-edge-key="1" data-edge-id="ui-to-search">
-          <rect x="389.70000000000005" y="143.75" width="110.8" height="14" rx="3" class="c-mask"/>
-          <text x="445.1" y="153.75" class="t-edge-emphasis" font-size="10" font-weight="500" textLength="106.8" lengthAdjust="spacingAndGlyphs" text-anchor="middle">ingredients + filters</text>
+        <g data-detail="context" data-edge-from="proxy" data-edge-to="auth" data-edge-label="sign in / verify" data-edge-key="1" data-edge-id="proxy-to-auth">
+          <rect x="537.6490566037737" y="408.11111111111137" width="86.8" height="14" rx="3" class="c-mask"/>
+          <text x="581.0490566037737" y="418.11111111111137" class="t-edge-security" font-size="10" font-weight="500" textLength="82.8" lengthAdjust="spacingAndGlyphs" text-anchor="middle">sign in / verify</text>
         </g>
-        <g data-detail="context" data-edge-from="web_ui" data-edge-to="recipes_api" data-edge-label="save / list recipes" data-edge-key="2" data-edge-id="ui-to-recipes">
-          <rect x="574.525827814571" y="150" width="101.2" height="14" rx="3" class="c-mask"/>
-          <text x="625.125827814571" y="160" class="t-edge-default" font-size="10" font-weight="500" textLength="97.2" lengthAdjust="spacingAndGlyphs" text-anchor="middle">save / list recipes</text>
+        <g data-detail="context" data-edge-from="proxy" data-edge-to="search_api" data-edge-label="ingredients + locale" data-edge-key="2" data-edge-id="proxy-to-search">
+          <rect x="324.05" y="284" width="106" height="14" rx="3" class="c-mask"/>
+          <text x="377.05" y="294" class="t-edge-emphasis" font-size="10" font-weight="500" textLength="102" lengthAdjust="spacingAndGlyphs" text-anchor="middle">ingredients + locale</text>
         </g>
-        <g data-detail="context" data-edge-from="web_ui" data-edge-to="billing_api" data-edge-label="buy Chef Pack" data-edge-key="3" data-edge-id="ui-to-billing">
-          <rect x="770.8" y="129" width="72.4" height="14" rx="3" class="c-mask"/>
-          <text x="807" y="139" class="t-edge-default" font-size="10" font-weight="500" textLength="68.4" lengthAdjust="spacingAndGlyphs" text-anchor="middle">buy Chef Pack</text>
+        <g data-detail="context" data-edge-from="proxy" data-edge-to="recipes_api" data-edge-label="save / list recipes" data-edge-key="3" data-edge-id="proxy-to-recipes">
+          <rect x="500.4" y="358" width="101.2" height="14" rx="3" class="c-mask"/>
+          <text x="551" y="368" class="t-edge-default" font-size="10" font-weight="500" textLength="97.2" lengthAdjust="spacingAndGlyphs" text-anchor="middle">save / list recipes</text>
         </g>
-        <g data-detail="context" data-edge-from="auth" data-edge-to="db" data-edge-label="users &amp; sessions" data-edge-key="4" data-edge-id="auth-to-db">
-          <rect x="446.1" y="334" width="86.8" height="14" rx="3" class="c-mask"/>
-          <text x="489.5" y="344" class="t-edge-default" font-size="10" font-weight="500" textLength="82.8" lengthAdjust="spacingAndGlyphs" text-anchor="middle">users &amp; sessions</text>
+        <g data-detail="context" data-edge-from="proxy" data-edge-to="billing_api" data-edge-label="buy Chef Pack" data-edge-key="4" data-edge-id="proxy-to-billing">
+          <rect x="488.8" y="611" width="72.4" height="14" rx="3" class="c-mask"/>
+          <text x="525" y="621" class="t-edge-default" font-size="10" font-weight="500" textLength="68.4" lengthAdjust="spacingAndGlyphs" text-anchor="middle">buy Chef Pack</text>
         </g>
-        <g data-detail="context" data-edge-from="search_api" data-edge-to="db" data-edge-label="cache, rate limit, credits" data-edge-key="5" data-edge-id="search-to-db">
-          <rect x="271" y="304.5" width="134.8" height="14" rx="3" class="c-mask"/>
-          <text x="338.4" y="314.5" class="t-edge-emphasis" font-size="10" font-weight="500" textLength="130.8" lengthAdjust="spacingAndGlyphs" text-anchor="middle">cache, rate limit, credits</text>
+        <g data-detail="context" data-edge-from="auth" data-edge-to="auth_providers" data-edge-label="OAuth / Resend" data-edge-key="5" data-edge-id="auth-to-providers">
+          <rect x="866.9" y="511" width="77.2" height="14" rx="3" class="c-mask"/>
+          <text x="905.5" y="521" class="t-edge-dashed" font-size="10" font-weight="500" textLength="73.2" lengthAdjust="spacingAndGlyphs" text-anchor="middle">OAuth / Resend</text>
         </g>
-        <g data-detail="context" data-edge-from="search_api" data-edge-to="web_search" data-edge-label="on cache miss" data-edge-key="6" data-edge-id="search-to-web">
-          <rect x="70.1" y="301" width="72.4" height="14" rx="3" class="c-mask"/>
-          <text x="106.3" y="311" class="t-edge-dashed" font-size="10" font-weight="500" textLength="68.4" lengthAdjust="spacingAndGlyphs" text-anchor="middle">on cache miss</text>
+        <g data-detail="context" data-edge-from="auth" data-edge-to="db" data-edge-label="users &amp; sessions" data-edge-key="6" data-edge-id="auth-to-db">
+          <rect x="862.1" y="408.5" width="86.8" height="14" rx="3" class="c-mask"/>
+          <text x="905.5" y="418.5" class="t-edge-default" font-size="10" font-weight="500" textLength="82.8" lengthAdjust="spacingAndGlyphs" text-anchor="middle">users &amp; sessions</text>
         </g>
-        <g data-detail="context" data-edge-from="search_api" data-edge-to="openai" data-edge-label="extract &amp; verify URLs" data-edge-key="7" data-edge-id="search-to-openai">
-          <rect x="0" y="107.02325581395337" width="110.8" height="14" rx="3" class="c-mask"/>
-          <text x="55.4" y="117.02325581395337" class="t-edge-dashed" font-size="10" font-weight="500" textLength="106.8" lengthAdjust="spacingAndGlyphs" text-anchor="middle">extract &amp; verify URLs</text>
+        <g data-detail="context" data-edge-from="search_api" data-edge-to="db" data-edge-label="cache, rate limit, credits" data-edge-key="7" data-edge-id="search-to-db">
+          <rect x="1028.6" y="250.5" width="134.8" height="14" rx="3" class="c-mask"/>
+          <text x="1096" y="260.5" class="t-edge-emphasis" font-size="10" font-weight="500" textLength="130.8" lengthAdjust="spacingAndGlyphs" text-anchor="middle">cache, rate limit, credits</text>
         </g>
-        <g data-detail="context" data-edge-from="recipes_api" data-edge-to="db" data-edge-label="saved_recipes CRUD" data-edge-key="8" data-edge-id="recipes-to-db">
-          <rect x="531.0999999999999" y="277" width="96.39999999999999" height="14" rx="3" class="c-mask"/>
-          <text x="579.3" y="287" class="t-edge-default" font-size="10" font-weight="500" textLength="92.39999999999999" lengthAdjust="spacingAndGlyphs" text-anchor="middle">saved_recipes CRUD</text>
+        <g data-detail="context" data-edge-from="search_api" data-edge-to="web_search" data-edge-label="cache miss + JSON-LD" data-edge-key="8" data-edge-id="search-to-web">
+          <rect x="531.7649006622523" y="146.5" width="106" height="14" rx="3" class="c-mask"/>
+          <text x="584.7649006622523" y="156.5" class="t-edge-dashed" font-size="10" font-weight="500" textLength="102" lengthAdjust="spacingAndGlyphs" text-anchor="middle">cache miss + JSON-LD</text>
         </g>
-        <g data-detail="context" data-edge-from="billing_api" data-edge-to="stripe" data-edge-label="create checkout" data-edge-key="9" data-edge-id="billing-to-stripe">
-          <rect x="1118" y="295.5" width="82" height="14" rx="3" class="c-mask"/>
-          <text x="1159" y="305.5" class="t-edge-default" font-size="10" font-weight="500" textLength="78" lengthAdjust="spacingAndGlyphs" text-anchor="middle">create checkout</text>
+        <g data-detail="context" data-edge-from="search_api" data-edge-to="openai" data-edge-label="extract &amp; allowlist" data-edge-key="9" data-edge-id="search-to-openai">
+          <rect x="700.4" y="175" width="101.2" height="14" rx="3" class="c-mask"/>
+          <text x="751" y="185" class="t-edge-dashed" font-size="10" font-weight="500" textLength="97.2" lengthAdjust="spacingAndGlyphs" text-anchor="middle">extract &amp; allowlist</text>
         </g>
-        <g data-detail="context" data-edge-from="stripe" data-edge-to="billing_api" data-edge-label="signed webhook" data-edge-key="10" data-edge-id="stripe-to-billing">
-          <rect x="1027.8000000000002" y="322" width="77.2" height="14" rx="3" class="c-mask"/>
-          <text x="1066.4" y="332" class="t-edge-security" font-size="10" font-weight="500" textLength="73.2" lengthAdjust="spacingAndGlyphs" text-anchor="middle">signed webhook</text>
+        <g data-detail="context" data-edge-from="recipes_api" data-edge-to="db" data-edge-label="saved_recipes CRUD" data-edge-key="10" data-edge-id="recipes-to-db">
+          <rect x="857.3" y="339" width="96.39999999999999" height="14" rx="3" class="c-mask"/>
+          <text x="905.5" y="349" class="t-edge-default" font-size="10" font-weight="500" textLength="92.39999999999999" lengthAdjust="spacingAndGlyphs" text-anchor="middle">saved_recipes CRUD</text>
         </g>
         <g data-detail="context" data-edge-from="billing_api" data-edge-to="db" data-edge-label="idempotent credit tx" data-edge-key="11" data-edge-id="billing-to-db">
-          <rect x="695" y="309" width="106" height="14" rx="3" class="c-mask"/>
-          <text x="748" y="319" class="t-edge-default" font-size="10" font-weight="500" textLength="102" lengthAdjust="spacingAndGlyphs" text-anchor="middle">idempotent credit tx</text>
+          <rect x="1057" y="596.1724137931052" width="106" height="14" rx="3" class="c-mask"/>
+          <text x="1110" y="606.1724137931052" class="t-edge-security" font-size="10" font-weight="500" textLength="102" lengthAdjust="spacingAndGlyphs" text-anchor="middle">idempotent credit tx</text>
+        </g>
+        <g data-detail="context" data-edge-from="billing_api" data-edge-to="stripe" data-edge-label="create checkout" data-edge-key="12" data-edge-id="billing-to-stripe">
+          <rect x="613" y="704" width="82" height="14" rx="3" class="c-mask"/>
+          <text x="654" y="714" class="t-edge-default" font-size="10" font-weight="500" textLength="78" lengthAdjust="spacingAndGlyphs" text-anchor="middle">create checkout</text>
+        </g>
+        <g data-detail="context" data-edge-from="stripe" data-edge-to="billing_api" data-edge-label="signed webhook (bypass)" data-edge-key="13" data-edge-id="stripe-to-billing">
+          <rect x="721" y="704" width="120.39999999999999" height="14" rx="3" class="c-mask"/>
+          <text x="781.2" y="714" class="t-edge-security" font-size="10" font-weight="500" textLength="116.39999999999999" lengthAdjust="spacingAndGlyphs" text-anchor="middle">signed webhook (bypass)</text>
         </g>
 
         <!-- Boundary labels (foreground masks keep routes out of titles) -->
-        <g data-graph-role="structural-frame-label" data-composition-frame-id="0" data-composition-frame-kind="region" data-composition-frame-label="Next.js App Router (Server)">
-          <rect data-graph-role="structural-frame-label-mask" x="163.5" y="186" width="155.79999999999998" height="16" rx="3" class="c-mask"/>
-          <text data-boundary-label="" x="167.5" y="199" class="t-cloud" font-size="9" font-weight="600">Next.js App Router (Server)</text>
+        <g data-graph-role="structural-frame-label" data-composition-frame-id="0" data-composition-frame-kind="region" data-composition-frame-label="Next.js 16 App Router (Server)">
+          <rect data-graph-role="structural-frame-label-mask" x="329" y="175" width="172" height="16" rx="3" class="c-mask"/>
+          <text data-boundary-label="" x="333" y="188" class="t-cloud" font-size="9" font-weight="600">Next.js 16 App Router (Server)</text>
         </g>
 
         <!-- Legend -->
         <g data-legend="" data-legend-bridge="">
-          <text x="40" y="500" class="t-primary" font-size="12" font-weight="650">Legend</text>
-          <g data-legend-semantic-kind="frontend" data-legend-kind="frontend" data-legend-label="Frontend" data-legend-x="40" data-legend-baseline="520" data-legend-width="93">
-            <rect x="40" y="511" width="16" height="10" rx="2.5" class="c-frontend" stroke-width="1"/>
-            <text x="62" y="520" class="t-muted" font-size="10" font-weight="500">Frontend</text>
+          <text x="40" y="859" class="t-primary" font-size="12" font-weight="650">Legend</text>
+          <g data-legend-semantic-kind="frontend" data-legend-kind="frontend" data-legend-label="Frontend" data-legend-x="40" data-legend-baseline="879" data-legend-width="93">
+            <rect x="40" y="870" width="16" height="10" rx="2.5" class="c-frontend" stroke-width="1"/>
+            <text x="62" y="879" class="t-muted" font-size="10" font-weight="500">Frontend</text>
           </g>
-          <g data-legend-semantic-kind="backend" data-legend-kind="backend" data-legend-label="Backend" data-legend-x="155" data-legend-baseline="520" data-legend-width="87">
-            <rect x="155" y="511" width="16" height="10" rx="2.5" class="c-backend" stroke-width="1"/>
-            <text x="177" y="520" class="t-muted" font-size="10" font-weight="500">Backend</text>
+          <g data-legend-semantic-kind="backend" data-legend-kind="backend" data-legend-label="Backend" data-legend-x="155" data-legend-baseline="879" data-legend-width="87">
+            <rect x="155" y="870" width="16" height="10" rx="2.5" class="c-backend" stroke-width="1"/>
+            <text x="177" y="879" class="t-muted" font-size="10" font-weight="500">Backend</text>
           </g>
-          <g data-legend-semantic-kind="database" data-legend-kind="database" data-legend-label="Database" data-legend-x="264" data-legend-baseline="520" data-legend-width="93">
-            <rect x="264" y="511" width="16" height="10" rx="2.5" class="c-database" stroke-width="1"/>
-            <text x="286" y="520" class="t-muted" font-size="10" font-weight="500">Database</text>
+          <g data-legend-semantic-kind="database" data-legend-kind="database" data-legend-label="Database" data-legend-x="264" data-legend-baseline="879" data-legend-width="93">
+            <rect x="264" y="870" width="16" height="10" rx="2.5" class="c-database" stroke-width="1"/>
+            <text x="286" y="879" class="t-muted" font-size="10" font-weight="500">Database</text>
           </g>
-          <g data-legend-semantic-kind="security" data-legend-kind="security" data-legend-label="Security" data-legend-x="379" data-legend-baseline="520" data-legend-width="93">
-            <rect x="379" y="511" width="16" height="10" rx="2.5" class="c-security" stroke-width="1"/>
-            <text x="401" y="520" class="t-muted" font-size="10" font-weight="500">Security</text>
+          <g data-legend-semantic-kind="security" data-legend-kind="security" data-legend-label="Security" data-legend-x="379" data-legend-baseline="879" data-legend-width="93">
+            <rect x="379" y="870" width="16" height="10" rx="2.5" class="c-security" stroke-width="1"/>
+            <text x="401" y="879" class="t-muted" font-size="10" font-weight="500">Security</text>
           </g>
-          <g data-legend-semantic-kind="external" data-legend-kind="external" data-legend-label="External" data-legend-x="494" data-legend-baseline="520" data-legend-width="93">
-            <rect x="494" y="511" width="16" height="10" rx="2.5" class="c-external" stroke-width="1"/>
-            <text x="516" y="520" class="t-muted" font-size="10" font-weight="500">External</text>
+          <g data-legend-semantic-kind="external" data-legend-kind="external" data-legend-label="External" data-legend-x="494" data-legend-baseline="879" data-legend-width="93">
+            <rect x="494" y="870" width="16" height="10" rx="2.5" class="c-external" stroke-width="1"/>
+            <text x="516" y="879" class="t-muted" font-size="10" font-weight="500">External</text>
           </g>
         </g>
       </svg>
@@ -6767,34 +6808,36 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       <div class="card">
         <div class="card-header">
           <div class="card-dot emerald"></div>
-          <h3>Search &amp; Caching</h3>
+          <h3>Single-Database Monolith</h3>
         </div>
         <ul>
-          <li>7-day search_cache serves repeat queries without deducting credits</li>
-          <li>Anonymous callers get 3 searches/24h (IP hash); signed-in users spend 1 credit per live miss, refunded on upstream error</li>
-          <li>AI extractor drops any URL not present verbatim in search snippets</li>
+          <li>All state lives in 8 PostgreSQL tables via Drizzle ORM (no Redis or message broker)</li>
+          <li>7-day SHA-256 search_cache keys on normalized ingredients, dietary filters, locale, and v:6</li>
+          <li>Tests run real SQL migrations in-process via PGlite; local dev uses Docker Postgres 19</li>
         </ul>
       </div>
 
       <div class="card">
         <div class="card-header">
           <div class="card-dot rose"></div>
-          <h3>Auth &amp; Billing</h3>
+          <h3>Security &amp; Spend Guardrails</h3>
         </div>
         <ul>
-          <li>Better Auth supports email/password, magic links, optional GitHub/Google OAuth, and 1-click /api/demo sign-in</li>
-          <li>API routes validate Better Auth session cookies via getSessionUser</li>
-          <li>Stripe webhook verifies stripe-signature and fulfills 50 Chef Pack credits atomically via stripe_events</li>
+          <li>SSRF-hardened JSON-LD fetcher enforces HTTPS:443, non-private DNS, 1 redirect, 512 KB / 3s caps</li>
+          <li>Strict prod CSP (no unsafe-eval), edge-trusted IP rate limits, daily live-search breaker (30/24h)</li>
+          <li>Atomic credit deduction before paid APIs with automatic refund on upstream failure</li>
         </ul>
       </div>
 
       <div class="card">
         <div class="card-header">
           <div class="card-dot amber"></div>
-          <h3>Local Mock Mode</h3>
+          <h3>Billing Integrity</h3>
         </div>
         <ul>
-          <li>When MOCK_MODE=true or keys are unset, falls back to embedded PGlite, curated mock recipes, deterministic extraction, and instant mock checkout</li>
+          <li>Server-derived pack catalog: 10 credits (one-time) in test/mock mode; 50 credits in live mode</li>
+          <li>Raw-body HMAC webhook verification defers unpaid async sessions until settlement</li>
+          <li>Transactional stripe_events idempotency prevents double-crediting under retries</li>
         </ul>
       </div>
     </div>
@@ -6861,7 +6904,101 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         </button>
       </div>
     </details>
-  </footer>
+  <!-- archify-update-notice:start --><style data-archify-update-notice-style="">.archify-update-notice{display:flex;justify-content:center;box-sizing:border-box;width:100%;margin:16px 0 20px;grid-column:1/-1;flex:1 0 100%;font:500 11px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;letter-spacing:0;text-align:center}
+.page-feedback>.archify-update-notice{margin:0}
+.archify-update-notice[data-header]{position:absolute;width:max-content;margin:0;z-index:10}
+.archify-update-notice__pill{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;column-gap:8px;row-gap:2px;box-sizing:border-box;width:max-content;max-width:calc(100% - 32px);padding:2px 2px 2px 12px;border:1px solid rgba(100,116,139,.30);border-radius:14px;background:rgba(255,255,255,.88);color:#475569}
+.archify-update-notice[data-header] .archify-update-notice__pill{flex-wrap:nowrap;max-width:none;white-space:nowrap}
+.archify-update-notice__link,.archify-update-notice__copy{color:#0f766e;text-decoration:underline;text-underline-offset:2px}
+.archify-update-notice__copy{font:inherit;background:none;border:0;padding:0;cursor:pointer}
+.archify-update-notice__close{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:999px;color:#64748b;cursor:pointer;font-size:14px;line-height:1}
+.archify-update-notice__close:hover{background:rgba(100,116,139,.16)}
+.archify-update-notice__close:focus-within{outline:2px solid currentColor;outline-offset:1px}
+.archify-update-notice__dismiss{position:absolute;width:1px;height:1px;margin:0;opacity:0;pointer-events:none}
+.archify-update-notice:has(.archify-update-notice__dismiss:checked){display:none}
+html[data-theme="dark"] .archify-update-notice__pill{background:rgba(15,23,42,.80);color:#cbd5e1;border-color:rgba(148,163,184,.28)}
+html[data-theme="dark"] :is(.archify-update-notice__link,.archify-update-notice__copy){color:#5eead4}
+html[data-theme="dark"] .archify-update-notice__close{color:#94a3b8}
+@media (prefers-color-scheme:dark){html:not([data-theme]) .archify-update-notice__pill{background:rgba(15,23,42,.80);color:#cbd5e1;border-color:rgba(148,163,184,.28)}html:not([data-theme]) :is(.archify-update-notice__link,.archify-update-notice__copy){color:#5eead4}}
+html .archify-update-notice[data-header] .archify-update-notice__pill{border-color:color-mix(in srgb,var(--panel-border,#94a3b8) 85%,transparent);background:color-mix(in srgb,var(--panel,#fff) 78%,transparent);box-shadow:0 1px 2px rgba(15,23,42,.04),0 8px 20px -14px rgba(15,23,42,.22);backdrop-filter:blur(12px)}
+html[data-present="true"] .archify-update-notice,html[data-embed="true"] .archify-update-notice{display:none}
+@media (min-width:1080px){html:not([data-present="true"], [data-embed="true"]):has(.archify-update-notice[data-viewer]) .header-row{width:fit-content;max-width:100%}}
+@media print{.archify-update-notice{display:none!important}}</style>
+<div class="archify-update-notice no-print" data-archify-update-notice="" data-installed-version="3.3.5" data-available-version="3.4.0" role="note" aria-label="Archify update"><div class="archify-update-notice__pill"><span class="archify-update-notice__text">↑ Archify 3.4.0 available</span><button class="archify-update-notice__copy" type="button" hidden data-prompt="Update my installed Archify skill to 3.4.0 (confirm my current install method and scope first, then follow https://archify.si/llms.txt)." data-copied-label="Copied for Agent"><span aria-live="polite">Copy update prompt</span></button><a class="archify-update-notice__link" href="https://github.com/tt-a1i/archify/releases/tag/v3.4.0" target="_blank" rel="noopener noreferrer">Notes</a><label class="archify-update-notice__close" title="Dismiss update notice"><input class="archify-update-notice__dismiss" type="checkbox" aria-label="Dismiss update notice"><span aria-hidden="true">×</span></label></div><script>(() => {
+  const notice = document.currentScript.parentElement;
+  const copy = notice.querySelector('.archify-update-notice__copy');
+  const label = copy.firstElementChild;
+  const originalLabel = label.textContent;
+  let resetLabel;
+  copy.hidden = false;
+  copy.addEventListener('click', async () => {
+    const prompt = copy.dataset.prompt;
+    try {
+      await navigator.clipboard.writeText(prompt);
+    } catch {
+      const textarea = document.createElement('textarea');
+      textarea.value = prompt;
+      textarea.readOnly = true;
+      textarea.style.cssText = 'position:fixed;inset:0 auto auto 0;opacity:0';
+      document.body.append(textarea);
+      textarea.focus({ preventScroll: true });
+      textarea.select();
+      try {
+        if (!document.execCommand('copy')) return;
+      } catch {
+        return;
+      } finally {
+        textarea.remove();
+        copy.focus({ preventScroll: true });
+      }
+    }
+    label.textContent = copy.dataset.copiedLabel;
+    copy.dataset.copied = 'true';
+    clearTimeout(resetLabel);
+    resetLabel = setTimeout(() => {
+      label.textContent = originalLabel;
+      delete copy.dataset.copied;
+    }, 2000);
+  });
+
+  const header = document.querySelector('.header');
+  const toolbar = document.querySelector('.toolbar');
+  const title = header?.querySelector('h1');
+  const root = document.documentElement;
+  if (!title || !toolbar || root.matches('[data-archify-artifact="explainer"], [data-hosted="explainer"]')) return;
+  const row = title.closest('.header-row') || title;
+  const footer = notice.parentElement;
+  notice.dataset.viewer = '';
+  const wide = matchMedia('(min-width: 1080px)');
+  const pill = notice.firstElementChild;
+  function dock() {
+    if (!notice.isConnected) {
+      observer.disconnect();
+      return;
+    }
+    const box = pill.getBoundingClientRect();
+    if (!box.width) return;
+    const heading = row.getBoundingClientRect();
+    const left = Math.max(heading.right, title.getBoundingClientRect().right) + 12;
+    const right = toolbar.getBoundingClientRect().left - 12;
+    if (!wide.matches || right - left < box.width) {
+      if (notice.hasAttribute('data-header')) {
+        delete notice.dataset.header;
+        footer.append(notice);
+      }
+      return;
+    }
+    notice.style.left = (left + (right - left - box.width) / 2 + scrollX) + 'px';
+    notice.style.top = (heading.top + (heading.height - box.height) / 2 + scrollY) + 'px';
+    if (!notice.hasAttribute('data-header')) {
+      notice.dataset.header = '';
+      document.body.append(notice);
+    }
+  }
+  const observer = new ResizeObserver(() => requestAnimationFrame(dock));
+  for (const element of new Set([root, header, row, title, toolbar, pill])) observer.observe(element);
+})();</script></div><!-- archify-update-notice:end -->
+</footer>
 
   <dialog id="code-analysis-dialog" class="no-print" aria-labelledby="code-analysis-title">
     <header class="analysis-info-header">

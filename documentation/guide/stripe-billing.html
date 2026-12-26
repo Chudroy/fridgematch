@@ -89,7 +89,7 @@
 
           <!-- Step 6 -->
           <line x1="345" y1="238" x2="775" y2="238" stroke="#34d399" stroke-width="1.8" marker-end="url(#arr-g)" />
-          <text x="560" y="231" fill="#a7f3d0" font-size="10.5" text-anchor="middle">6. BEGIN TX: INSERT stripe_events ON CONFLICT DO NOTHING → UPDATE users.credits + 50</text>
+          <text x="560" y="231" fill="#a7f3d0" font-size="10.5" text-anchor="middle">6. BEGIN TX: FOR UPDATE → INSERT stripe_events ON CONFLICT DO NOTHING → credits + 10/50</text>
         </svg>
       </div>
 
@@ -107,22 +107,32 @@
           <div class="step-panel active">
             <h3>Part A1: Creating a Hosted Checkout Session (<code>POST /api/checkout</code>)</h3>
             <p>
-              When a signed-in user clicks "Continue to Stripe Checkout ($5)" in <code>UpgradeModal</code>, the server verifies their session via <code>getSessionUser</code> and asks Stripe to create a hosted payment page. Crucially, the server attaches <code>metadata: { userId: user.id, credits: "50" }</code> to the session—Stripe will echo this metadata back to our webhook later so we know <em>which</em> user paid.
+              When a signed-in user clicks checkout in <code>UpgradeModal</code>, the server verifies their session via <code>getSessionUser</code>, resolves the active pack with <code>getActiveCreditPack()</code> (<strong>10 credits</strong> one-time demo cap in mock or <code>sk_test_</code> mode; <strong>50 credits</strong> in <code>sk_live_</code> mode), blocks repeat demo claims with HTTP <code>409</code>, and asks Stripe to create a hosted payment page with localized copy and <code>metadata: { userId, packId, credits }</code>.
             </p>
             <div class="code-block">
-              <div class="code-header"><span>src/app/api/checkout/route.ts (lines 22–47)</span><button class="copy-btn" type="button">Copy</button></div>
-<pre><span class="kw">const</span> session = <span class="kw">await</span> stripe.checkout.sessions.<span class="fn">create</span>({
+              <div class="code-header"><span>src/app/api/checkout/route.ts (lines 35–75)</span><button class="copy-btn" type="button">Copy</button></div>
+<pre><span class="kw">const</span> isTestOrMock = <span class="fn">isStripeTestOrMockMode</span>();
+<span class="kw">if</span> (isTestOrMock &amp;&amp; (<span class="kw">await</span> <span class="fn">hasUserClaimedTestTopUp</span>(user.id))) {
+  <span class="kw">throw new</span> <span class="fn">ConflictError</span>(apiMsg.demoTopUpAlreadyClaimed);
+}
+
+<span class="kw">const</span> pack = <span class="fn">getActiveCreditPack</span>(); <span class="cm">// 10 credits (sk_test_/mock) or 50 credits (sk_live_)</span>
+<span class="kw">const</span> session = <span class="kw">await</span> stripe.checkout.sessions.<span class="fn">create</span>({
   mode: <span class="str">"payment"</span>,
+  locale: locale === <span class="str">"es"</span> ? <span class="str">"es"</span> : <span class="str">"en"</span>,
   customer_email: user.email,
   line_items: [{
     quantity: <span class="num">1</span>,
     price_data: {
-      currency: CHEF_PACK.currency,      <span class="cm">// "usd"</span>
-      unit_amount: CHEF_PACK.priceCents, <span class="cm">// 500 ($5.00 in cents)</span>
-      product_data: { name: <span class="str">`${CHEF_PACK.name} (${CHEF_PACK.credits} Credits)`</span> },
+      currency: pack.currency,      <span class="cm">// "usd"</span>
+      unit_amount: pack.priceCents, <span class="cm">// 500 ($5.00 in cents)</span>
+      product_data: {
+        name: apiMsg.<span class="fn">packName</span>(isTestOrMock, pack.credits),
+        description: apiMsg.<span class="fn">packDescription</span>(isTestOrMock, pack.credits),
+      },
     },
   }],
-  metadata: { userId: user.id, packId: CHEF_PACK.id, credits: <span class="fn">String</span>(CHEF_PACK.credits) },
+  metadata: { userId: user.id, packId: pack.id, credits: <span class="fn">String</span>(pack.credits) },
   success_url: <span class="str">`${env.NEXT_PUBLIC_APP_URL}/?checkout=success`</span>,
   cancel_url: <span class="str">`${env.NEXT_PUBLIC_APP_URL}/?checkout=cancelled`</span>,
 });</pre>
@@ -130,65 +140,83 @@
           </div>
 
           <div class="step-panel">
-            <h3>Part A2: How Local Mock Checkout Exercises the Real Transaction</h3>
+            <h3>Part A2: How Local Mock Checkout Exercises the Real Transaction (Fail-Closed in Prod)</h3>
             <p>
-              If <code>STRIPE_SECRET_KEY</code> is unset in <code>MOCK_MODE=true</code>, <code>POST /api/checkout</code> skips the network call to Stripe, generates a synthetic <code>evt_mock_&lt;uuid&gt;</code>, and calls the <strong>exact same</strong> <code>fulfillCreditPack()</code> Postgres transaction that the real webhook uses.
+              If <code>STRIPE_SECRET_KEY</code> is unset while <code>MOCK_MODE=false</code>, <code>POST /api/checkout</code> fails closed with HTTP <code>503 BILLING_UNAVAILABLE</code>. Only when <code>MOCK_MODE=true</code> does it generate a synthetic <code>evt_mock_&lt;uuid&gt;</code> and call the <strong>exact same</strong> <code>fulfillCreditPack()</code> Postgres transaction (with <code>enforceSingleTestTopUp: true</code>) that the real webhook uses.
             </p>
             <div class="code-block">
-              <div class="code-header"><span>src/app/api/checkout/route.ts (lines 66–73)</span><button class="copy-btn" type="button">Copy</button></div>
-<pre><span class="kw">const</span> mockEventId = <span class="str">`evt_mock_${crypto.randomUUID()}`</span>;
+              <div class="code-header"><span>src/app/api/checkout/route.ts (lines 91–105)</span><button class="copy-btn" type="button">Copy</button></div>
+<pre><span class="kw">if</span> (!env.MOCK_MODE) {
+  <span class="kw">throw new</span> <span class="fn">AppError</span>(apiMsg.billingUnavailable, <span class="num">503</span>, <span class="str">"BILLING_UNAVAILABLE"</span>);
+}
+
+<span class="kw">const</span> mockEventId = <span class="str">`evt_mock_${crypto.randomUUID()}`</span>;
 <span class="kw">const</span> result = <span class="kw">await</span> <span class="fn">fulfillCreditPack</span>({
   eventId: mockEventId,
   eventType: <span class="str">"checkout.session.completed"</span>,
   userId: user.id,
-  creditsToAdd: CHEF_PACK.credits,
+  creditsToAdd: pack.credits,
+  enforceSingleTestTopUp: <span class="kw">true</span>,
 });</pre>
             </div>
           </div>
 
           <div class="step-panel">
-            <h3>Part B1: Webhook Intake — Raw Body &amp; HMAC Signature Verification</h3>
+            <h3>Part B1: Webhook Intake — Raw Body, HMAC &amp; Settled-Funds Check</h3>
             <p>
-              After the card succeeds, Stripe's servers send an HTTP <code>POST</code> directly to <code>/api/webhooks/stripe</code>. Because this endpoint is public on the internet, <em>anyone</em> could send a fake JSON payload claiming they paid!
+              After checkout completes, Stripe's servers send an HTTP <code>POST</code> directly to <code>/api/webhooks/stripe</code>. Because this endpoint is public on the internet, <em>anyone</em> could send a fake JSON payload claiming they paid.
             </p>
             <p>
-              Stripe prevents spoofing by signing the exact raw request bytes with our shared <code>STRIPE_WEBHOOK_SECRET</code> using HMAC-SHA256 and sending the signature in the <code>stripe-signature</code> header.
+              Stripe signs the exact raw request bytes with <code>STRIPE_WEBHOOK_SECRET</code> using HMAC-SHA256 in the <code>stripe-signature</code> header. After verifying the signature, the route handles both <code>checkout.session.completed</code> and <code>checkout.session.async_payment_succeeded</code>, deferring fulfillment whenever <code>payment_status === "unpaid"</code> and deriving credit counts from server-side <code>getActiveCreditPack().credits</code> instead of trusting unbounded metadata.
             </p>
             <div class="code-block">
-              <div class="code-header"><span>src/app/api/webhooks/stripe/route.ts (lines 26–43)</span><button class="copy-btn" type="button">Copy</button></div>
+              <div class="code-header"><span>src/app/api/webhooks/stripe/route.ts (lines 30–75)</span><button class="copy-btn" type="button">Copy</button></div>
 <pre><span class="cm">// MUST read raw text bytes — NEVER call request.json() before constructEvent()!</span>
 <span class="kw">const</span> rawBody = <span class="kw">await</span> request.<span class="fn">text</span>();
 <span class="kw">const</span> signature = request.headers.<span class="fn">get</span>(<span class="str">"stripe-signature"</span>);
-
 <span class="kw">if</span> (!signature) <span class="kw">throw new</span> <span class="fn">BadRequestError</span>(<span class="str">"Missing stripe-signature header."</span>);
 
-<span class="kw">let</span> event: <span class="type">Stripe.Event</span>;
-<span class="kw">try</span> {
-  event = stripe.webhooks.<span class="fn">constructEvent</span>(rawBody, signature, env.STRIPE_WEBHOOK_SECRET);
-} <span class="kw">catch</span> (err) {
-  <span class="kw">throw new</span> <span class="fn">BadRequestError</span>(<span class="str">"Invalid Stripe webhook signature."</span>);
+<span class="kw">const</span> event = stripe.webhooks.<span class="fn">constructEvent</span>(rawBody, signature, env.STRIPE_WEBHOOK_SECRET);
+
+<span class="kw">if</span> (event.type === <span class="str">"checkout.session.completed"</span> || event.type === <span class="str">"checkout.session.async_payment_succeeded"</span>) {
+  <span class="kw">const</span> session = event.data.object;
+  <span class="kw">if</span> (event.type === <span class="str">"checkout.session.completed"</span> &amp;&amp; session.payment_status === <span class="str">"unpaid"</span>) {
+    <span class="kw">return</span> NextResponse.<span class="fn">json</span>({ received: <span class="kw">true</span>, eventId: event.id, deferred: <span class="kw">true</span> });
+  }
+  <span class="kw">const</span> creditsToAdd = <span class="fn">getActiveCreditPack</span>().credits;
+  ...
 }</pre>
             </div>
           </div>
 
           <div class="step-panel">
-            <h3>Part B2: Atomic Postgres Transaction + <code>stripe_events</code> Idempotency</h3>
+            <h3>Part B2: Atomic Postgres Transaction + Row Lock + <code>stripe_events</code> Idempotency</h3>
             <p>
-              Stripe guarantees <strong>at-least-once delivery</strong>: if a network blip delays our HTTP <code>200</code> reply, Stripe will retry the exact same <code>checkout.session.completed</code> event (same <code>event.id</code>) multiple times.
+              Stripe guarantees <strong>at-least-once delivery</strong>: if a network blip delays our HTTP <code>200</code> reply, Stripe will retry the exact same event (same <code>event.id</code>) multiple times.
             </p>
             <p>
-              <code>fulfillCreditPack()</code> wraps two SQL statements in a single ACID transaction (<code>db.transaction</code>):
+              <code>fulfillCreditPack()</code> wraps the full fulfillment flow in a single ACID transaction (<code>db.transaction</code>):
             </p>
             <ol>
-              <li><code>INSERT INTO stripe_events (...) ON CONFLICT (event_id) DO NOTHING RETURNING event_id</code></li>
-              <li>If <code>insertedEvents.length === 0</code>, this event was already processed—return early without touching <code>users.credits</code>!</li>
-              <li>Otherwise, atomically run <code>UPDATE users SET credits = credits + 50 WHERE id = $1</code> and commit both together.</li>
+              <li>Lock the target user row with <code>SELECT id FROM users WHERE id = $1 FOR UPDATE</code> so concurrent top-ups serialize cleanly (recording an orphan event with <code>userId: null, creditsAdded: 0</code> if the user no longer exists).</li>
+              <li>When <code>enforceSingleTestTopUp</code> is enabled (mock / <code>sk_test_</code>), check <code>stripe_events</code> for any prior claim by that user and exit cleanly if already claimed.</li>
+              <li><code>INSERT INTO stripe_events (...) ON CONFLICT (event_id) DO NOTHING RETURNING event_id</code>; if 0 rows return, ignore the duplicate delivery.</li>
+              <li>Otherwise, atomically run <code>UPDATE users SET credits = credits + $creditsToAdd WHERE id = $1</code> and commit.</li>
             </ol>
             <div class="code-block">
-              <div class="code-header"><span>src/lib/stripe.ts (lines 47–83)</span><button class="copy-btn" type="button">Copy</button></div>
-<pre><span class="kw">return await</span> db.<span class="fn">transaction</span>(<span class="kw">async</span> (tx) => {
-  <span class="kw">const</span> insertedEvents = <span class="kw">await</span> tx
-    .<span class="fn">insert</span>(stripeEvents)
+              <div class="code-header"><span>src/lib/stripe.ts (lines 85–186)</span><button class="copy-btn" type="button">Copy</button></div>
+<pre><span class="kw">return</span> db.<span class="fn">transaction</span>(<span class="kw">async</span> (tx) =&gt; {
+  <span class="kw">const</span> [existingUser] = <span class="kw">await</span> tx.<span class="fn">select</span>({ id: users.id }).<span class="fn">from</span>(users)
+    .<span class="fn">where</span>(<span class="fn">eq</span>(users.id, params.userId)).<span class="fn">for</span>(<span class="str">"update"</span>).<span class="fn">limit</span>(<span class="num">1</span>);
+  <span class="kw">if</span> (!existingUser) { <span class="cm">/* record orphan stripe_events row with userId: null, creditsAdded: 0 */</span> }
+
+  <span class="kw">if</span> (params.enforceSingleTestTopUp) {
+    <span class="kw">const</span> [priorClaim] = <span class="kw">await</span> tx.<span class="fn">select</span>({ eventId: stripeEvents.eventId })
+      .<span class="fn">from</span>(stripeEvents).<span class="fn">where</span>(<span class="fn">eq</span>(stripeEvents.userId, params.userId)).<span class="fn">limit</span>(<span class="num">1</span>);
+    <span class="kw">if</span> (priorClaim) <span class="kw">return</span> { alreadyProcessed: <span class="kw">true</span>, creditsAdded: <span class="num">0</span>, creditsRemaining: <span class="kw">null</span> };
+  }
+
+  <span class="kw">const</span> insertedEvents = <span class="kw">await</span> tx.<span class="fn">insert</span>(stripeEvents)
     .<span class="fn">values</span>({ eventId: params.eventId, eventType: params.eventType, userId: params.userId, creditsAdded: params.creditsToAdd })
     .<span class="fn">onConflictDoNothing</span>({ target: stripeEvents.eventId })
     .<span class="fn">returning</span>({ eventId: stripeEvents.eventId });
@@ -197,8 +225,7 @@
     <span class="kw">return</span> { alreadyProcessed: <span class="kw">true</span>, creditsAdded: <span class="num">0</span>, creditsRemaining: <span class="kw">null</span> };
   }
 
-  <span class="kw">const</span> [updatedUser] = <span class="kw">await</span> tx
-    .<span class="fn">update</span>(users)
+  <span class="kw">const</span> [updatedUser] = <span class="kw">await</span> tx.<span class="fn">update</span>(users)
     .<span class="fn">set</span>({ credits: sql<span class="str">`${users.credits} + ${params.creditsToAdd}`</span>, updatedAt: <span class="kw">new</span> <span class="fn">Date</span>() })
     .<span class="fn">where</span>(<span class="fn">eq</span>(users.id, params.userId))
     .<span class="fn">returning</span>({ credits: users.credits });
@@ -228,7 +255,7 @@
         Two reasons:
         <ol style="margin-top:6px;margin-bottom:0">
           <li><strong>Security:</strong> Any user can manually type <code>https://yourapp.com/?checkout=success</code> in their address bar without paying a cent.</li>
-          <li><strong>Reliability:</strong> A user might pay successfully on Stripe and close their mobile browser tab before the redirect completes. Stripe's webhook still fires server-to-server, so their credits are still granted. In <code>fridgematch-app.tsx</code>, <code>?checkout=success</code> is purely a UI toast!</li>
+          <li><strong>Reliability:</strong> A user might pay successfully on Stripe and close their mobile browser tab before the redirect completes. Stripe's webhook still fires server-to-server, so their credits are still granted. In <code>fridgematch-app.tsx</code>, <code>?checkout=success</code> shows a UI toast and schedules brief <code>/api/me</code> refresh polls (<code>700ms</code>, <code>1800ms</code>, <code>3500ms</code>) so updated credits render once the webhook commits—never granting credits from the redirect itself!</li>
         </ol>
       </div>
 

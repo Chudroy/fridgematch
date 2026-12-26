@@ -46,7 +46,7 @@
       </ol>
 
       <div class="code-block">
-        <div class="code-header"><span>src/lib/session.ts (lines 9–36) — How Protected Routes Identify the Caller</span><button class="copy-btn" type="button">Copy</button></div>
+        <div class="code-header"><span>src/lib/session.ts (lines 8–36) — How Protected Routes Identify the Caller</span><button class="copy-btn" type="button">Copy</button></div>
 <pre><span class="kw">export async function</span> <span class="fn">getSessionUser</span>(requestHeaders?: <span class="type">Headers</span>): <span class="type">Promise&lt;SessionUser | null&gt;</span> {
   <span class="kw">await</span> <span class="fn">ensureDbReady</span>();
   <span class="kw">const</span> hdrs = requestHeaders ?? (<span class="kw">await</span> <span class="fn">headers</span>());
@@ -69,7 +69,7 @@
 
       <div class="callout">
         <div class="callout-title">Key Security Detail</div>
-        Look at <code>src/lib/auth.ts</code> lines 66–74: <code>credits</code> sets <code>input: false</code>. Without <code>input: false</code>, an attacker could craft a <code>POST /api/auth/sign-up/email</code> body containing <code>{"credits": 100000}</code> (mass assignment vulnerability). Setting <code>input: false</code> ensures Better Auth ignores client-supplied values and relies on the Postgres column default (<code>5</code>).
+        Look at <code>src/lib/auth.ts</code> lines 184–193: <code>credits</code> sets <code>input: false</code>. Without <code>input: false</code>, an attacker could craft a <code>POST /api/auth/sign-up/email</code> body containing <code>{"credits": 100000}</code> (mass assignment vulnerability). Setting <code>input: false</code> ensures Better Auth ignores client-supplied values and relies on the Postgres column default (<code>5</code>).
       </div>
 
       <h2>2. Access Tiers &amp; Bookmark Ownership</h2>
@@ -79,8 +79,8 @@
         Rather than maintaining a shared demo user with auto-refilling credits (which risks API credit abuse and cross-visitor state collisions), FridgeMatch uses a clean two-tier product flow:
       </p>
       <ol>
-        <li><strong>Anonymous Visitors (0-signup):</strong> Land directly on the search console with clickable sample ingredient presets (<code>SampleFridgePresets</code> in <code>src/components/fridgematch-app.tsx</code>) and <strong>3 free searches per 24 hours</strong> tracked by hashed IP in <code>rate_limits</code>.</li>
-        <li><strong>Signed-In Users (5 free credits):</strong> Signing in with Google, GitHub, Magic Link, or a verified Email/Password account (gated by <code>requireEmailVerification: true</code>) grants <code>5</code> starter search credits, dietary filters, saved recipe bookmarks, and Chef Pack top-ups via Stripe Checkout.</li>
+        <li><strong>Anonymous Visitors (0-signup):</strong> Land directly on the search console with clickable sample ingredient presets (<code>SampleFridgeLinks</code> in <code>src/components/pantry-panel.tsx</code>) and <strong>3 free searches per 24 hours</strong> tracked by hashed IP in <code>rate_limits</code>.</li>
+        <li><strong>Signed-In Users (5 free credits):</strong> Signing in with Google, GitHub, Magic Link, or a verified Email/Password account (gated by <code>requireEmailVerification: true</code> with localized Resend email delivery) grants <code>5</code> starter search credits, dietary filters, saved recipe bookmarks (up to <code>200</code>/user), and Chef Pack top-ups via Stripe Checkout.</li>
       </ol>
 
       <h3>How <code>/api/recipes/saved</code> Enforces Ownership (Preventing IDOR)</h3>
@@ -89,11 +89,12 @@
       </p>
 
       <div class="code-block">
-        <div class="code-header"><span>src/app/api/recipes/saved/[id]/route.ts (lines 20–35) — Ownership-Scoped Delete</span><button class="copy-btn" type="button">Copy</button></div>
+        <div class="code-header"><span>src/app/api/recipes/saved/[id]/route.ts (lines 20–39) — Ownership-Scoped Delete</span><button class="copy-btn" type="button">Copy</button></div>
 <pre><span class="kw">const</span> user = <span class="kw">await</span> <span class="fn">getSessionUser</span>(request.headers);
-<span class="kw">if</span> (!user) <span class="kw">throw new</span> <span class="fn">UnauthorizedError</span>(<span class="str">"Sign in to remove saved recipes."</span>);
+<span class="kw">if</span> (!user) <span class="kw">throw new</span> <span class="fn">UnauthorizedError</span>(apiMsg.signInToRemoveSaved);
 
 <span class="kw">const</span> { id } = <span class="kw">await</span> context.params;
+<span class="kw">await</span> <span class="fn">ensureDbReady</span>();
 
 <span class="cm">// Scoping by BOTH `id` AND `userId` ensures User A can never delete User B's bookmark</span>
 <span class="kw">const</span> deleted = <span class="kw">await</span> db
@@ -101,11 +102,12 @@
   .<span class="fn">where</span>(<span class="fn">and</span>(<span class="fn">eq</span>(savedRecipes.id, id), <span class="fn">eq</span>(savedRecipes.userId, user.id)))
   .<span class="fn">returning</span>({ id: savedRecipes.id });
 
-<span class="kw">if</span> (deleted.length === <span class="num">0</span>) <span class="kw">throw new</span> <span class="fn">NotFoundError</span>(<span class="str">"Saved recipe not found."</span>);</pre>
+<span class="kw">const</span> deletedRow = deleted[<span class="num">0</span>];
+<span class="kw">if</span> (!deletedRow) <span class="kw">throw new</span> <span class="fn">NotFoundError</span>(apiMsg.savedRecipeNotFound);</pre>
       </div>
 
       <p>
-        And on <code>POST /api/recipes/saved</code> (lines 97–106), even though the route checks if <code>(user_id, recipe_url)</code> exists first, two rapid double-clicks could pass that check simultaneously. The database's <code>saved_recipes_user_url_unique</code> index catches the race with PostgreSQL error code <code>23505</code>, which the route cleanly maps to HTTP <code>409 ConflictError</code> instead of a <code>500</code>.
+        And on <code>POST /api/recipes/saved</code> (lines 94–140), the route enforces both the per-user cap (<code>MAX_SAVED_RECIPES_PER_USER = 200</code>) and duplicate detection: even if two rapid double-clicks pass the fast-path duplicate check simultaneously, the database's <code>saved_recipes_user_url_unique</code> index catches the race with PostgreSQL error code <code>23505</code>, which the route cleanly maps to HTTP <code>409 ConflictError</code> instead of a <code>500</code>.
       </p>
 
       <div class="page-nav">

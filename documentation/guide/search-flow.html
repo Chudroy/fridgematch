@@ -55,24 +55,26 @@
           <div class="step-panel active">
             <h3>Step 1: Browser Request &amp; Zod Boundary Validation</h3>
             <p>
-              <code>src/components/fridgematch-app.tsx</code> sends <code>POST /api/search</code> with <code>{ ingredients, dietaryFilters }</code>. Before touching Postgres or any external API, <code>src/app/api/search/route.ts</code> parses raw JSON and validates it with <code>searchRequestSchema</code> (<code>src/lib/types.ts</code>).
+              <code>src/components/use-recipe-search.ts</code> sends <code>POST /api/search</code> with <code>{ ingredients, dietaryFilters, locale }</code>. Before touching Postgres or any external API, <code>parseNormalizedSearch()</code> in <code>src/app/api/search/route.ts</code> parses raw JSON and validates it with <code>searchRequestSchema</code> (<code>src/lib/types.ts</code>).
             </p>
             <ul>
-              <li>Max <strong>15 ingredients</strong>, each 1–40 chars matching <code>/^[a-zA-Z0-9\s,'-]+$/</code> (blocks prompt-injection payloads or giant strings at the door).</li>
-              <li><code>dietaryFilters</code> must be a subset of the 7 allowed enum values (<code>Vegan</code>, <code>Vegetarian</code>, <code>Gluten-Free</code>, <code>Dairy-Free</code>, <code>Low-FODMAP</code>, <code>Keto</code>, <code>High-Protein</code>), max 5.</li>
-              <li>Any failure throws a <code>ZodError</code>, which <code>handleApiError</code> converts into HTTP <code>400 VALIDATION_ERROR</code>.</li>
+              <li>Max <strong>15 ingredients</strong>, each 1–40 chars matching Unicode-safe <code>/^[\p{L}\p{N}\s,'-]+$/u</code> (allows Spanish accents like <em>calabacín</em> and <em>patatas</em> while blocking prompt-injection payloads or giant strings at the door).</li>
+              <li><code>dietaryFilters</code> must be a subset of the 7 allowed enum values (<code>Vegan</code>, <code>Vegetarian</code>, <code>Gluten-Free</code>, <code>Dairy-Free</code>, <code>Low-FODMAP</code>, <code>Keto</code>, <code>High-Protein</code>), max 5; optional <code>locale</code> must be <code>"en"</code> or <code>"es"</code> (falling back to cookie / <code>Accept-Language</code>).</li>
+              <li>Any failure throws a <code>ZodError</code>, which <code>handleApiError</code> converts into a localized HTTP <code>400 VALIDATION_ERROR</code>.</li>
             </ul>
             <div class="code-block">
-              <div class="code-header"><span>src/app/api/search/route.ts (lines 25–39)</span><button class="copy-btn" type="button">Copy</button></div>
+              <div class="code-header"><span>src/app/api/search/route.ts (lines 38–62)</span><button class="copy-btn" type="button">Copy</button></div>
 <pre><span class="kw">let</span> rawBody: <span class="type">unknown</span>;
 <span class="kw">try</span> {
   rawBody = <span class="kw">await</span> request.<span class="fn">json</span>();
 } <span class="kw">catch</span> {
-  <span class="kw">throw new</span> <span class="fn">BadRequestError</span>(<span class="str">"Request body must be valid JSON."</span>);
+  <span class="kw">throw new</span> <span class="fn">BadRequestError</span>(apiMsg.invalidJson);
 }
 
 <span class="cm">// Strict schema check before any DB or API work</span>
-<span class="kw">const</span> parsed = searchRequestSchema.<span class="fn">parse</span>(rawBody);</pre>
+<span class="kw">const</span> parsed = searchRequestSchema.<span class="fn">parse</span>(rawBody);
+<span class="kw">const</span> locale = parsed.locale ?? headerLocale;
+<span class="kw">const</span> normalized = <span class="fn">normalizeSearchInput</span>(parsed.ingredients, parsed.dietaryFilters, locale);</pre>
             </div>
           </div>
 
@@ -83,15 +85,15 @@
               Users type <code>["  Tomatoes", "Spinach ", "CHICKPEAS", "spinach"]</code> while another user types <code>["chickpeas", "tomatoes", "spinach"]</code>. If we cached raw input, we'd get a cache miss and pay for two identical OpenAI calls.
             </p>
             <p>
-              <code>normalizeSearchInput()</code> in <code>src/lib/search/normalize.ts</code> canonicalizes the query: trim, lowercase, collapse whitespace, deduplicate via <code>Set</code>, sort alphabetically, wrap with a schema version (<code>v: 1</code>), and hash with SHA-256.
+              <code>normalizeSearchInput()</code> in <code>src/lib/search/normalize.ts</code> canonicalizes the query: trim, lowercase, collapse whitespace, deduplicate via <code>Set</code>, sort alphabetically using the target <code>locale</code>, wrap with a schema version (<code>v: 6</code>) and <code>locale</code>, and hash with SHA-256.
             </p>
             <div class="code-block">
-              <div class="code-header"><span>src/lib/search/normalize.ts (lines 32–52)</span><button class="copy-btn" type="button">Copy</button></div>
-<pre><span class="kw">const</span> ingredients = Array.<span class="fn">from</span>(ingredientSet).<span class="fn">sort</span>((a, b) => a.<span class="fn">localeCompare</span>(b, <span class="str">"en"</span>));
-<span class="kw">const</span> dietaryFilters = Array.<span class="fn">from</span>(<span class="kw">new</span> <span class="fn">Set</span>(rawDietaryFilters)).<span class="fn">sort</span>((a, b) => a.<span class="fn">localeCompare</span>(b, <span class="str">"en"</span>));
+              <div class="code-header"><span>src/lib/search/normalize.ts (lines 30–46)</span><button class="copy-btn" type="button">Copy</button></div>
+<pre><span class="kw">const</span> ingredients = Array.<span class="fn">from</span>(ingredientSet).<span class="fn">sort</span>((a, b) =&gt; a.<span class="fn">localeCompare</span>(b, locale));
+<span class="kw">const</span> dietaryFilters = Array.<span class="fn">from</span>(<span class="kw">new</span> <span class="fn">Set</span>(rawDietaryFilters)).<span class="fn">sort</span>((a, b) =&gt; a.<span class="fn">localeCompare</span>(b, <span class="str">"en"</span>));
 
-<span class="cm">// Including `v: 1` lets us bust the entire cache cleanly if we ever change extraction format</span>
-<span class="kw">const</span> payload = JSON.<span class="fn">stringify</span>({ v: <span class="num">1</span>, ingredients, dietaryFilters });
+<span class="cm">// Including `v: 6` + `locale` isolates EN/ES results and lets schema upgrades miss old rows cleanly</span>
+<span class="kw">const</span> payload = JSON.<span class="fn">stringify</span>({ v: <span class="num">6</span>, locale, ingredients, dietaryFilters });
 <span class="kw">const</span> cacheKey = crypto.<span class="fn">createHash</span>(<span class="str">"sha256"</span>).<span class="fn">update</span>(payload).<span class="fn">digest</span>(<span class="str">"hex"</span>);</pre>
             </div>
           </div>
@@ -100,14 +102,14 @@
           <div class="step-panel">
             <h3>Step 3: Session Check &amp; Anonymous Sliding-Window Rate Limit</h3>
             <p>
-              Next, the route calls <code>getSessionUser(request.headers)</code>. Two authorization rules run immediately:
+              Next, the route calls <code>getSessionUser(request.headers)</code>. When unauthenticated, <code>enforceAnonymousPolicy()</code> enforces two rules immediately:
             </p>
             <ol>
-              <li><strong>Dietary filter gate:</strong> If <code>!user &amp;&amp; normalized.dietaryFilters.length &gt; 0</code>, reject with <code>401 UnauthorizedError</code>.</li>
-              <li><strong>Anonymous rate limit:</strong> If <code>!user</code>, extract IP from <code>x-forwarded-for</code> / <code>x-real-ip</code>, hash it with <code>SHA-256(ip + ":" + RATE_LIMIT_SALT)</code>, delete rows older than 24h from <code>rate_limits</code>, count remaining rows, and throw <code>429 RateLimitError</code> if <code>count &gt;= 3</code>.</li>
+              <li><strong>Dietary filter gate:</strong> If <code>!user &amp;&amp; normalized.dietaryFilters.length &gt; 0</code>, reject with localized <code>401 UnauthorizedError</code> without consuming rate-limit quota.</li>
+              <li><strong>Anonymous rate limit:</strong> Extract IP via unspoofable edge header priority (<code>x-vercel-forwarded-for</code> → <code>x-real-ip</code> → <code>x-forwarded-for</code>), hash it with <code>SHA-256(ip + ":" + RATE_LIMIT_SALT)</code>, prune rows older than 24h from <code>rate_limits</code>, count active rows, and throw localized <code>429 RateLimitError</code> if <code>count &gt;= 3</code>.</li>
             </ol>
             <div class="code-block">
-              <div class="code-header"><span>src/lib/rate-limit.ts (lines 51–80)</span><button class="copy-btn" type="button">Copy</button></div>
+              <div class="code-header"><span>src/lib/rate-limit.ts (lines 60–103)</span><button class="copy-btn" type="button">Copy</button></div>
 <pre><span class="cm">// 1. Prune expired entries outside the 24h sliding window for this hashed IP</span>
 <span class="kw">await</span> db.<span class="fn">delete</span>(rateLimits).<span class="fn">where</span>(
   <span class="fn">and</span>(<span class="fn">eq</span>(rateLimits.ipHash, ipHash), <span class="fn">lt</span>(rateLimits.windowTimestamp, windowStart))
@@ -120,23 +122,27 @@
   .<span class="fn">orderBy</span>(<span class="fn">asc</span>(rateLimits.windowTimestamp));
 
 <span class="kw">if</span> (activeEntries.length &gt;= ANON_SEARCH_LIMIT) {
-  <span class="kw">const</span> resetAt = <span class="kw">new</span> <span class="fn">Date</span>(activeEntries[<span class="num">0</span>].windowTimestamp.<span class="fn">getTime</span>() + RATE_LIMIT_WINDOW_MS);
-  <span class="kw">throw new</span> <span class="fn">RateLimitError</span>(resetAt, ANON_SEARCH_LIMIT); <span class="cm">// HTTP 429 + Retry-After header</span>
+  <span class="kw">const</span> oldest = activeEntries[<span class="num">0</span>];
+  <span class="kw">const</span> limitResetAt = <span class="kw">new</span> <span class="fn">Date</span>((oldest?.windowTimestamp.<span class="fn">getTime</span>() ?? now.<span class="fn">getTime</span>()) + RATE_LIMIT_WINDOW_MS);
+  <span class="kw">throw new</span> <span class="fn">RateLimitError</span>(limitResetAt, ANON_SEARCH_LIMIT, locale); <span class="cm">// HTTP 429 + Retry-After header</span>
 }</pre>
             </div>
           </div>
 
           <!-- Step 4 -->
           <div class="step-panel">
-            <h3>Step 4: PostgreSQL 7-Day Cache Lookup (Fast Path)</h3>
+            <h3>Step 4: PostgreSQL 7-Day Cache Lookup &amp; Daily Live Circuit Breaker</h3>
             <p>
               <code>getCachedSearch(normalized.cacheKey)</code> queries <code>search_cache</code> by primary key <code>cache_key</code> where <code>expires_at &gt; NOW()</code>.
             </p>
             <p>
               <strong>On a cache hit:</strong> It atomically increments <code>hit_count = hit_count + 1</code> and returns HTTP <code>200</code> immediately with <code>cacheHit: true</code> and <code>creditDeducted: false</code>. No web search, no OpenAI call, and <strong>zero credits spent</strong>.
             </p>
+            <p>
+              <strong>On a cache miss (live search mode):</strong> Before deducting any credit, <code>POST /api/search</code> checks <code>countRecentLiveSearches()</code> against <code>DAILY_LIVE_SEARCH_LIMIT</code> (default <code>30/24h</code>) and fails with HTTP <code>503 DAILY_CAPACITY_REACHED</code> if the global budget is exhausted—while cached searches above remain free and unlimited.
+            </p>
             <div class="code-block">
-              <div class="code-header"><span>src/lib/search/cache.ts (lines 19–40)</span><button class="copy-btn" type="button">Copy</button></div>
+              <div class="code-header"><span>src/lib/search/cache.ts (lines 19–43)</span><button class="copy-btn" type="button">Copy</button></div>
 <pre><span class="kw">const</span> [row] = <span class="kw">await</span> db.<span class="fn">select</span>().<span class="fn">from</span>(searchCache)
   .<span class="fn">where</span>(<span class="fn">and</span>(<span class="fn">eq</span>(searchCache.cacheKey, cacheKey), <span class="fn">gt</span>(searchCache.expiresAt, now)))
   .<span class="fn">limit</span>(<span class="num">1</span>);
@@ -154,7 +160,7 @@
           <div class="step-panel">
             <h3>Step 5: Atomic Credit Deduction (With Automatic Refund on Failure)</h3>
             <p>
-              Only on a <strong>cache miss</strong> for an authenticated user do we deduct 1 credit—and we do it <em>before</em> calling paid upstream APIs. Why not read <code>user.credits</code> in JS, check <code>&gt; 0</code>, and then update? Because two concurrent requests with 1 credit left would both read <code>1</code> and double-spend!
+              Only on a <strong>cache miss</strong> for an authenticated user (after passing the daily circuit breaker) do we deduct 1 credit—and we do it <em>before</em> calling paid upstream APIs. Why not read <code>user.credits</code> in JS, check <code>&gt; 0</code>, and then update? Because two concurrent requests with 1 credit left would both read <code>1</code> and double-spend!
             </p>
             <p>
               Instead, <code>deductSearchCredit()</code> in <code>src/lib/credits.ts</code> performs a single conditional SQL <code>UPDATE ... WHERE id = $1 AND credits &gt; 0 RETURNING credits</code>. PostgreSQL acquires a row-level lock on the user row, making the check-and-decrement strictly atomic.
@@ -173,49 +179,55 @@
             </div>
             <div class="callout warn">
               <div class="callout-title">Compensation Pattern</div>
-              In <code>src/app/api/search/route.ts</code> (lines 119–125), if either web search or OpenAI throws an error after deduction, the <code>catch</code> block calls <code>refundSearchCredit(user.id)</code> before re-throwing so users never lose a credit to an upstream outage.
+              In <code>runLiveSearchWithCredits()</code> (<code>src/app/api/search/route.ts</code>, lines 112–120), if either web search or OpenAI throws an error after deduction, the <code>catch</code> block calls <code>refundSearchCredit(user.id)</code> before re-throwing so users never lose a credit to an upstream outage.
             </div>
           </div>
 
           <!-- Step 6 -->
           <div class="step-panel">
-            <h3>Step 6: Live Web Search Retrieval (Tavily / Serper / Brave / Mock)</h3>
+            <h3>Step 6: Live Web Search Retrieval &amp; SSRF-Safe JSON-LD Enrichment</h3>
             <p>
-              <code>searchWebRecipes()</code> in <code>src/lib/search/web-search.ts</code> builds a query string like <code>"Vegan recipe using chickpeas, garlic, olive oil, spinach, tomatoes"</code> and dispatches to whichever provider is configured in <code>serviceModes.search</code>.
+              <code>searchWebRecipes()</code> in <code>src/lib/search/web-search.ts</code> builds a locale-aware query (<code>"Vegan recipe using chickpeas, garlic..."</code> for <code>en</code>; <code>"receta vegana con garbanzos, ajo..."</code> for <code>es</code>) and dispatches to whichever provider is configured in <code>serviceModes.search</code>.
             </p>
             <ul>
-              <li><strong>Timeout guard:</strong> Every external <code>fetch()</code> passes <code>signal: AbortSignal.timeout(12_000)</code> so a hung search provider cannot stall a serverless worker forever.</li>
-              <li><strong>Domain hygiene:</strong> Tavily explicitly excludes low-recipe-text social domains (<code>pinterest.com</code>, <code>youtube.com</code>, <code>tiktok.com</code>, <code>instagram.com</code>).</li>
-              <li><strong>Output:</strong> Up to 10 normalized <code>WebSearchSnippet</code> objects containing real <code>title</code>, <code>url</code>, <code>sourceDomain</code>, and <code>snippet</code>.</li>
+              <li><strong>Timeout &amp; JSON guards:</strong> <code>fetchUpstreamJson()</code> enforces <code>AbortSignal.timeout(15_000)</code> for Tavily and <code>12_000</code> ms for Serper/Brave, mapping network, HTTP, or JSON errors to <code>UpstreamServiceError</code> (<code>502</code>).</li>
+              <li><strong>Recipe card extraction &amp; domain hygiene:</strong> Tavily excludes <code>pinterest.com</code>, <code>youtube.com</code>, <code>tiktok.com</code>, and <code>instagram.com</code>, requests <code>include_raw_content: true</code>, and slices around the recipe's <code>Ingredients</code> heading via <code>extractRecipeExcerpt()</code> (up to 2,200 chars).</li>
+              <li><strong>SSRF-safe Schema.org JSON-LD enrichment:</strong> <code>enrichSnippetsWithJsonLd()</code> in <code>src/lib/search/recipe-jsonld.ts</code> fetches up to 8 candidate pages over HTTPS port 443 with pre-resolved non-private DNS validation, max 1 validated redirect, 512 KB byte cap, and 3s timeout to recover full <code>recipeIngredient</code> lists, ratings, review counts, and cook times.</li>
             </ul>
           </div>
 
           <!-- Step 7 -->
           <div class="step-panel">
-            <h3>Step 7: Vercel AI SDK <code>generateText</code> + <code>Output.object</code> + Strict URL Allowlist Guard</h3>
+            <h3>Step 7: Vercel AI SDK Extraction, 3-Bucket Partitioning &amp; URL Allowlist Guard</h3>
             <p>
-              <code>extractAndRankRecipes()</code> in <code>src/lib/search/extract-recipes.ts</code> hands the retrieved snippets to OpenAI (<code>gpt-4o-mini</code>) via Vercel AI SDK's <code>generateText({ model, output: Output.object({ schema: aiExtractedRecipesSchema }), instructions, prompt })</code>.
+              <code>extractAndRankRecipes()</code> in <code>src/lib/search/extract-recipes.ts</code> wraps candidate snippets inside <code>&lt;untrusted_web_snippets&gt;</code> tags and hands them to OpenAI (<code>gpt-4o-mini</code>) via Vercel AI SDK's <code>generateText({ model, output: Output.object({ schema: aiExtractedRecipesSchema }), instructions, prompt })</code>.
             </p>
             <p>
-              Structured outputs force the model to return JSON matching our Zod schema (<code>title</code>, <code>url</code>, <code>rating</code>, <code>matchedIngredients</code>, <code>missingIngredients</code>). Even so, <strong>we never trust the LLM blindly</strong>: we build an <code>allowedUrls = new Set(snippets.map(s =&gt; s.url))</code> and filter out any recipe whose URL was altered or hallucinated.
+              Structured outputs partition every extracted ingredient into three mutually exclusive arrays: <code>matchedIngredients</code>, <code>missingIngredients</code>, and <code>missingHerbsAndSpices</code>. Even so, <strong>we never trust the LLM blindly</strong>: TypeScript re-checks every URL against <code>allowedUrls</code> (built strictly from <code>isSafeHttpUrl</code> snippets), verifies matched items with <code>isIngredientInPantry()</code>, reclassifies stray items via <code>isHerbOrSpice()</code>, prefers Schema.org JSON-LD ratings/cook times, and clamps all text lengths.
             </p>
             <div class="code-block">
-              <div class="code-header"><span>src/lib/search/extract-recipes.ts</span><button class="copy-btn" type="button">Copy</button></div>
-<pre><span class="kw">const</span> allowedUrls = <span class="kw">new</span> <span class="fn">Set</span>(snippets.<span class="fn">map</span>((s) => s.url));
+              <div class="code-header"><span>src/lib/search/extract-recipes.ts (lines 140–248)</span><button class="copy-btn" type="button">Copy</button></div>
+<pre><span class="kw">const</span> allowedSnippetsByUrl = <span class="kw">new</span> <span class="fn">Map</span>(
+  snippets.<span class="fn">filter</span>((s) =&gt; <span class="fn">isSafeHttpUrl</span>(s.url)).<span class="fn">map</span>((s) =&gt; [s.url, s])
+);
+<span class="kw">const</span> allowedUrls = <span class="kw">new</span> <span class="fn">Set</span>(allowedSnippetsByUrl.<span class="fn">keys</span>());
 
 <span class="kw">const</span> { output } = <span class="kw">await</span> <span class="fn">generateText</span>({
   model: <span class="fn">openai</span>(env.OPENAI_MODEL), <span class="cm">// default: gpt-4o-mini</span>
   output: Output.<span class="fn">object</span>({ schema: aiExtractedRecipesSchema }),
-  instructions: <span class="str">"NEVER invent, alter, or hallucinate a URL. Every recipe.url MUST be copied verbatim..."</span>,
-  prompt: snippetContext,
+  instructions: <span class="fn">buildSystemPrompt</span>(locale),
+  prompt: <span class="str">`...&lt;untrusted_web_snippets&gt;\n${snippetContext}\n&lt;/untrusted_web_snippets&gt;`</span>,
 });
 
-<span class="cm">// Deterministic code guard: drop ANY URL not present verbatim in search snippets</span>
+<span class="cm">// Deterministic guard: drop any URL not verbatim in snippets, verify pantry matches, prefer JSON-LD meta</span>
 <span class="kw">const</span> verified = output.recipes
-  .<span class="fn">filter</span>((recipe) => allowedUrls.<span class="fn">has</span>(recipe.url))
-  .<span class="fn">map</span>((recipe) => ({ ...recipe, sourceDomain: <span class="fn">extractDomain</span>(recipe.url) }));
+  .<span class="fn">filter</span>((recipe) =&gt; allowedUrls.<span class="fn">has</span>(recipe.url))
+  .<span class="fn">slice</span>(<span class="num">0</span>, <span class="num">10</span>)
+  .<span class="fn">map</span>((recipe) =&gt; /* dedupe + isIngredientInPantry + isHerbOrSpice + clamp */)
+  .<span class="fn">filter</span>((recipe) =&gt; recipe.title.length &gt; <span class="num">0</span> &amp;&amp; recipe.matchedIngredients.length &gt; <span class="num">0</span>);
 
-<span class="cm">// Deterministic ranking: 1) fewest missing ingredients, 2) highest match ratio, 3) highest rating</span>
+<span class="cm">// Deterministic 4-tier ranking in src/lib/recipe-scoring.ts:</span>
+<span class="cm">// 1) fewest core missing, 2) highest match ratio, 3) fewest missing herbs/spices, 4) highest rating</span>
 <span class="kw">return</span> { aiProvider: <span class="str">"openai"</span>, recipes: <span class="fn">rankRecipes</span>(verified) };</pre>
             </div>
           </div>
@@ -224,7 +236,7 @@
           <div class="step-panel">
             <h3>Step 8: Write-Through Cache Persistence &amp; Response</h3>
             <p>
-              Finally, <code>setCachedSearch()</code> upserts the verified, ranked recipes into <code>search_cache</code> with a 7-day <code>expires_at</code> timestamp using <code>onConflictDoUpdate</code> (safe if two concurrent misses race to write the same <code>cache_key</code>).
+              Finally, if <code>extractionOutput.recipes.length &gt; 0</code> (<code>src/app/api/search/route.ts</code>, lines 190–199), <code>setCachedSearch()</code> upserts the verified, ranked recipes into <code>search_cache</code> with a 7-day <code>expires_at</code> timestamp using <code>onConflictDoUpdate</code> (safe if two concurrent misses race to write the same <code>cache_key</code>). Empty results are intentionally skipped so transient upstream blips never poison the cache.
             </p>
             <p>
               The route returns HTTP <code>200</code> with <code>cacheHit: false</code>, <code>latencyMs</code>, <code>recipes</code>, <code>creditsRemaining</code>, and <code>rateLimit</code> status so the UI updates immediately without needing a second <code>/api/me</code> call.
@@ -257,9 +269,9 @@
         <div class="card">
           <h3>FridgeMatch's Retrieval-Grounded Pipeline</h3>
           <ul>
-            <li><strong>Search API owns the URLs:</strong> Tavily/Serper/Brave retrieve real, live web pages.</li>
-            <li><strong>LLM only does structured extraction:</strong> <code>generateText</code> with <code>Output.object</code> parses unstructured snippets into typed <code>matchedIngredients</code> / <code>missingIngredients</code> arrays.</li>
-            <li><strong>Code owns correctness &amp; ranking:</strong> The <code>allowedUrls.has(recipe.url)</code> allowlist guarantees 0% hallucinated links, and <code>rankRecipes()</code> sorts deterministically in TypeScript.</li>
+            <li><strong>Search API &amp; JSON-LD own the URLs and ingredients:</strong> Tavily/Serper/Brave retrieve live web pages, and SSRF-hardened Schema.org JSON-LD parsing recovers complete ingredient lists, ratings, and cook times.</li>
+            <li><strong>LLM only does structured extraction:</strong> <code>generateText</code> with <code>Output.object</code> parses untrusted snippets into typed <code>matchedIngredients</code>, <code>missingIngredients</code>, and <code>missingHerbsAndSpices</code> arrays.</li>
+            <li><strong>Code owns correctness &amp; ranking:</strong> <code>allowedUrls.has(recipe.url)</code> + <code>isSafeHttpUrl</code> guarantee 0% hallucinated links, <code>isIngredientInPantry()</code> verifies matches, and <code>rankRecipes()</code> sorts deterministically in TypeScript.</li>
           </ul>
         </div>
       </div>

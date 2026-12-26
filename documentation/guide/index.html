@@ -218,15 +218,16 @@
 
       <div class="code-block">
         <div class="code-header">
-          <span>src/db/index.ts (lines 118–167) — Lazy DB Proxy &amp; Driver Selection</span>
+          <span>src/db/index.ts (lines 21–102) — Lazy DB Proxy, Driver Selection &amp; Test-Only PGlite</span>
           <button class="copy-btn" type="button">Copy</button>
         </div>
-<pre><span class="kw">export function</span> <span class="fn">getDb</span>(): <span class="type">AppDatabase</span> {
+<pre><span class="kw">function</span> <span class="fn">getDb</span>(): <span class="type">AppDatabase</span> {
   <span class="kw">if</span> (g.__fridgematchDb) <span class="kw">return</span> g.__fridgematchDb;
 
   <span class="kw">if</span> (env.DATABASE_URL) {
     <span class="cm">// Dev (Docker Compose PostgreSQL 19) &amp; production via node-postgres Pool</span>
     <span class="kw">const</span> pool = g.__fridgematchPool ?? <span class="kw">new</span> <span class="fn">Pool</span>({ connectionString: env.DATABASE_URL, max: <span class="num">10</span> });
+    g.__fridgematchPool = pool;
     g.__fridgematchDb = <span class="fn">drizzlePg</span>(pool, { schema });
     <span class="kw">return</span> g.__fridgematchDb;
   }
@@ -235,12 +236,7 @@
   <span class="kw">if</span> (env.NODE_ENV !== <span class="str">"test"</span>) {
     <span class="kw">throw new</span> <span class="fn">Error</span>(<span class="str">"DATABASE_URL is not configured. Start Postgres with `pnpm db:up`..."</span>);
   }
-
-  <span class="kw">if</span> (!g.__fridgematchPglite) {
-    g.__fridgematchPglite = <span class="kw">new</span> <span class="fn">PGlite</span>();
-  }
-  g.__fridgematchDb = <span class="fn">drizzlePglite</span>(g.__fridgematchPglite, { schema }) <span class="kw">as unknown as</span> <span class="type">AppDatabase</span>;
-  <span class="kw">return</span> g.__fridgematchDb;
+  <span class="kw">throw new</span> <span class="fn">Error</span>(<span class="str">"In-memory test database is not initialized. Call `await ensureDbReady()` first."</span>);
 }
 
 <span class="cm">// Why a JS Proxy? Importing `db` during `next build` must NOT open connections.</span>
@@ -250,7 +246,25 @@
     <span class="kw">const</span> value = Reflect.<span class="fn">get</span>(instance, prop, receiver);
     <span class="kw">return typeof</span> value === <span class="str">"function"</span> ? value.<span class="fn">bind</span>(instance) : value;
   },
-});</pre>
+});
+
+<span class="cm">// In Vitest without DATABASE_URL, dynamically load PGlite and apply real Drizzle migrations.</span>
+<span class="kw">export async function</span> <span class="fn">ensureDbReady</span>(): <span class="type">Promise&lt;void&gt;</span> {
+  <span class="kw">if</span> (env.DATABASE_URL) { <span class="fn">getDb</span>(); <span class="kw">return</span>; }
+  g.__fridgematchSchemaReady ??= (<span class="kw">async</span> () =&gt; {
+    <span class="kw">const</span> [{ PGlite }, { drizzle }, { migrate }] = <span class="kw">await</span> Promise.<span class="fn">all</span>([
+      <span class="kw">import</span>(<span class="str">"@electric-sql/pglite"</span>),
+      <span class="kw">import</span>(<span class="str">"drizzle-orm/pglite"</span>),
+      <span class="kw">import</span>(<span class="str">"drizzle-orm/pglite/migrator"</span>),
+    ]);
+    <span class="kw">const</span> pglite = <span class="kw">new</span> <span class="fn">PGlite</span>();
+    <span class="kw">await</span> pglite.waitReady;
+    <span class="kw">const</span> pgliteDb = <span class="fn">drizzle</span>(pglite, { schema });
+    <span class="kw">await</span> <span class="fn">migrate</span>(pgliteDb, { migrationsFolder: path.<span class="fn">resolve</span>(process.<span class="fn">cwd</span>(), <span class="str">"drizzle"</span>) });
+    g.__fridgematchDb = pgliteDb <span class="kw">as unknown as</span> <span class="type">AppDatabase</span>;
+  })();
+  <span class="kw">await</span> g.__fridgematchSchemaReady;
+}</pre>
       </div>
 
       <div class="callout">
@@ -265,7 +279,7 @@
       <ul>
         <li>Exporting <code>export async function POST(request: Request)</code> handles <code>POST</code> requests to that folder's URL path (e.g., <code>src/app/api/search/route.ts</code> → <code>POST /api/search</code>).</li>
         <li><code>export const dynamic = "force-dynamic"</code> tells Next.js never to statically cache the API response at build time.</li>
-        <li>Every route wraps its logic in <code>try { ... } catch (err) { return handleApiError(err, ...) }</code> (<code>src/lib/errors.ts</code>), which maps typed domain errors (<code>ZodError</code> → <code>400</code>, <code>UnauthorizedError</code> → <code>401</code>, <code>PaymentRequiredError</code> → <code>402</code>, <code>ConflictError</code> → <code>409</code>, <code>RateLimitError</code> → <code>429</code> with <code>Retry-After</code> header, <code>UpstreamServiceError</code> → <code>502</code>) into consistent JSON with a random <code>requestId</code>.</li>
+        <li>Every route wraps its logic in <code>try { ... } catch (err) { return handleApiError(err, context, locale) }</code> (<code>src/lib/errors.ts</code>), which maps typed domain errors (<code>ZodError</code> / <code>BadRequestError</code> → <code>400</code>, <code>UnauthorizedError</code> → <code>401</code>, <code>PaymentRequiredError</code> → <code>402</code>, <code>NotFoundError</code> → <code>404</code>, <code>ConflictError</code> → <code>409</code>, <code>RateLimitError</code> → <code>429</code> with <code>Retry-After</code> header, <code>UpstreamServiceError</code> → <code>502</code>, and <code>AppError</code> such as <code>503 DAILY_CAPACITY_REACHED</code> / <code>BILLING_UNAVAILABLE</code>) into localized JSON with a random <code>requestId</code>.</li>
       </ul>
 
       <div class="page-nav">

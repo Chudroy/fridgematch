@@ -6,18 +6,18 @@ This roadmap tracks every integration and hardening task required to move Fridge
 
 ## Current Architecture & Mock vs. Live Matrix
 
-FridgeMatch already implements the full backend request flow, Drizzle schema, Better Auth session layer, SHA-256 search cache, sliding-window rate limiter, and transactional Stripe fulfillment. What remains is connecting real external services and closing a few production code gaps noted below.
+FridgeMatch implements the full backend request flow, Drizzle schema, Better Auth session layer (with Resend email verification and per-IP rate limits), SHA-256 search cache, SSRF-hardened Schema.org JSON-LD enrichment, sliding-window IP rate limiter, daily live-search circuit breaker, and transactional Stripe fulfillment.
 
 > **Incremental Integration Tip:** In `src/env.ts`, `serviceModes` enables each external service independently whenever its credentials are set—even while `MOCK_MODE=true`. You can wire up **Phase 1 (PostgreSQL) → Phase 2 (Search) → Phase 3 (AI) → Phase 4 (Auth/Email) → Phase 5 (Stripe)** one by one and test each in isolation before flipping `MOCK_MODE=false`.
 
-| Subsystem                  | Mock Mode Behavior (`MOCK_MODE=true`)                                                               | Production Target                                                                                    | Key Files                                                                                                                        |
-| :------------------------- | :-------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------- |
-| **Database**               | Local Docker Compose PostgreSQL 19 (`pnpm db:up`); in-memory PGlite in Vitest                       | Managed PostgreSQL (Neon, Supabase, RDS, or self-hosted) via `pg.Pool`                               | `src/db/index.ts`, `src/db/schema.ts`, `docker-compose.yml`, `drizzle/`                                                          |
-| **Web Search**             | 14-recipe static catalog + synthetic fallback (`MOCK_RECIPE_CATALOG_EN` / `MOCK_RECIPE_CATALOG_ES`) | Live search API via Tavily, Serper, or Brave                                                         | `src/lib/search/web-search.ts`, `src/lib/search/mock-catalog-en.ts`, `src/lib/search/mock-catalog-es.ts`                         |
-| **AI Extraction / Agent**  | Deterministic string overlap matcher (`mockExtractRecipes`)                                         | Vercel AI SDK (`ai` + `@ai-sdk/openai`) structured extraction (and optional multi-step agent)        | `src/lib/search/extract-recipes.ts`                                                                                              |
-| **Authentication & Email** | In-memory magic-link preview (`GET /api/auth/mock-magic-link`) + email/password (5 starter credits) | Better Auth with real secret, real SMTP/email provider for magic links, optional GitHub/Google OAuth | `src/lib/auth.ts`, `src/app/api/auth/[...all]/route.ts`, `src/components/auth-modal.tsx`                                         |
-| **Billing & Credits**      | Instant mock fulfillment (`evt_mock_*`) writing to `stripe_events` & `users.credits`                | Stripe Checkout Sessions + signed raw-body webhook fulfillment (`checkout.session.completed`)        | `src/lib/stripe.ts`, `src/app/api/checkout/route.ts`, `src/app/api/webhooks/stripe/route.ts`, `src/components/upgrade-modal.tsx` |
-| **Rate Limiting & Cache**  | Real Postgres SQL against Docker Postgres 19 with hardcoded fallback salt                           | Real Postgres + strong `RATE_LIMIT_SALT` + trusted proxy IP headers + periodic TTL pruning           | `src/lib/rate-limit.ts`, `src/lib/search/cache.ts`, `src/env.ts`                                                                 |
+| Subsystem                  | Mock Mode Behavior (`MOCK_MODE=true`)                                                                         | Production Target                                                                                                          | Key Files                                                                                                                                    |
+| :------------------------- | :------------------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Database**               | Local Docker Compose PostgreSQL 19 (`pnpm db:up`); in-memory PGlite strictly in Vitest                        | Managed PostgreSQL (Neon, Supabase, RDS, or self-hosted) via `pg.Pool`                                                     | `src/db/index.ts`, `src/db/schema.ts`, `docker-compose.yml`, `drizzle/`                                                                      |
+| **Web Search & JSON-LD**   | Curated static catalogs (`14` EN / `12` ES recipes) + synthetic fallback when overlap is 0                    | Live search API (Tavily, Serper, or Brave) + SSRF-safe Schema.org `Recipe` JSON-LD enrichment                              | `src/lib/search/web-search.ts`, `src/lib/search/recipe-jsonld.ts`, `src/lib/search/mock-catalog-en.ts`, `src/lib/search/mock-catalog-es.ts`  |
+| **AI Extraction**          | Deterministic bilingual pantry matcher + 3-bucket herb/spice partitioning (`mockExtractRecipes`)              | Vercel AI SDK (`generateText` + `Output.object` + Zod) with `<untrusted_web_snippets>` isolation and verbatim URL allowlist | `src/lib/search/extract-recipes.ts`, `src/lib/ingredient-match.ts`, `src/lib/recipe-scoring.ts`                                              |
+| **Authentication & Email** | In-memory auth link preview (`GET /api/auth/mock-magic-link`, disabled with `404` when `MOCK_MODE=false`)     | Better Auth + required email verification + Resend email delivery + optional GitHub/Google OAuth + per-IP auth limits      | `src/lib/auth.ts`, `src/app/api/auth/[...all]/route.ts`, `src/app/api/auth/mock-magic-link/route.ts`, `src/components/auth-modal.tsx`        |
+| **Billing & Credits**      | Instant mock fulfillment (`evt_mock_*`, 10 credits one-time cap) via `fulfillCreditPack` (returns `503` when `MOCK_MODE=false`) | Stripe Checkout Sessions (`10` credits one-time in `sk_test_`; `50` credits in `sk_live_`) + signed raw-body webhooks      | `src/lib/stripe.ts`, `src/app/api/checkout/route.ts`, `src/app/api/webhooks/stripe/route.ts`, `src/components/upgrade-modal.tsx`             |
+| **Rate Limiting & Cache**  | Real Postgres SQL against Docker Postgres 19 with fallback dev salt (`DAILY_LIVE_SEARCH_LIMIT` bypassed on mock) | Real Postgres + strong `RATE_LIMIT_SALT` + edge-trusted IP headers + daily live-search circuit breaker (`30/24h` default)  | `src/lib/rate-limit.ts`, `src/lib/search/cache.ts`, `src/env.ts`                                                                             |
 
 ---
 
@@ -27,52 +27,48 @@ FridgeMatch already implements the full backend request flow, Drizzle schema, Be
 
 - [x] **Provision a PostgreSQL database** — Neon project `fridgematch` (`little-dew-21793880`, branch `production`) linked via `.neon` and `neon.ts`; local dev uses Docker Compose PostgreSQL 19 (`pnpm db:up`).
 - [x] **Configure `DATABASE_URL`** — Neon production credentials pulled into gitignored `.env.neon` (pooled `DATABASE_URL` + direct `DATABASE_URL_UNPOOLED`); `.env.local` stays pointed at `localhost:5432` for local dev.
-- [x] **Run Drizzle migrations** against the live Neon database (`drizzle.config.ts` now prefers `DATABASE_URL_UNPOOLED` when present) — all 8 tables created and verified.
+- [x] **Run Drizzle migrations** against the live Neon database (`drizzle.config.ts` prefers `DATABASE_URL_UNPOOLED` when present) — all 8 tables created and verified (`drizzle/0000_tired_cassandra_nova.sql` + `drizzle/0001_drop_users_is_demo.sql`).
 - [x] **Verify connectivity** — verified live query against Neon returning all 8 public tables (`accounts`, `rate_limits`, `saved_recipes`, `search_cache`, `sessions`, `stripe_events`, `users`, `verifications`).
 
-### Known Code Gaps & Considerations
+### Considerations
 
-- **Serverless connection pooling:** `src/db/index.ts` creates a standard `pg.Pool` with `max: 10`. If deploying to Vercel/serverless with Neon or Supabase, use the provider's pooled connection string (PgBouncer/transaction pooler) for runtime `DATABASE_URL` and a direct connection string for `pnpm db:migrate`.
+- **Serverless connection pooling:** `src/db/index.ts` creates a `pg.Pool` with `max: 10`. On Vercel/serverless with Neon or Supabase, use the provider's pooled connection string (PgBouncer/transaction pooler) for runtime `DATABASE_URL` and a direct `DATABASE_URL_UNPOOLED` connection string for `pnpm db:migrate`.
 
 ---
 
-## Phase 2: Live Web Search Provider (Retrieval Layer)
+## Phase 2: Live Web Search Provider & JSON-LD Enrichment (Retrieval Layer)
 
-FridgeMatch prevents recipe hallucinations by fetching real web results first and restricting the AI extractor strictly to returned URLs.
+FridgeMatch prevents recipe hallucinations by fetching real web results first, enriching candidate pages with structured Schema.org metadata, and restricting the AI extractor strictly to retrieved URLs.
 
 ### Tasks
 
-- [x] **Choose a search provider** — configured `SEARCH_PROVIDER=tavily` with `TAVILY_API_KEY` in `.env.local` (`searchTavily` excludes `pinterest.com`, `youtube.com`, `tiktok.com`, and `instagram.com`).
-- [x] **Verify live retrieval:** Verified live Tavily search against `POST /api/search` and `GET /api/health` (`services.search: "tavily"`).
-- [x] **Set provider spend limits / alerts** — on Tavily free tier (1,000 credits/month, recurring; 7-day Postgres `search_cache` serves repeat queries at `$0`).
+- [x] **Choose a search provider** — configured `SEARCH_PROVIDER=tavily` with `TAVILY_API_KEY` (`searchTavily` requests `include_raw_content: true`, targets the recipe `Ingredients` section via `extractRecipeExcerpt`, and excludes `pinterest.com`, `youtube.com`, `tiktok.com`, and `instagram.com`).
+- [x] **Add SSRF-safe Schema.org JSON-LD recipe enrichment** — `src/lib/search/recipe-jsonld.ts` fetches up to 8 candidate URLs over HTTPS:443 with pre-resolved non-private DNS validation, max 1 validated redirect, 512 KB HTML cap, and 3-second timeout to recover full ingredient lists, ratings, review counts, and cook times.
+- [x] **Verify live retrieval:** Verified live Tavily search against `POST /api/search` and `GET /api/health` (`services.search: "tavily"` in non-prod).
+- [x] **Set provider spend limits / alerts** — on Tavily free tier (1,000 credits/month; 7-day Postgres `search_cache` serves repeat queries at `$0`) plus `DAILY_LIVE_SEARCH_LIMIT` (default `30/24h`) circuit breaker.
 
 ### Optional Improvements
 
 - Add domain exclusions or recipe-focused query tuning for `serper` and `brave` (currently only `searchTavily` applies `exclude_domains`).
-- Add retry/backoff or circuit-breaking around the 12-second `AbortSignal.timeout(12_000)` in `src/lib/search/web-search.ts`.
+- Add retry/backoff around provider `AbortSignal.timeout` calls (`15_000` ms for Tavily, `12_000` ms for Serper/Brave in `src/lib/search/web-search.ts`).
 
 ---
 
-## Phase 3: AI Extraction Engine & Agent Integration
+## Phase 3: AI Extraction Engine
 
-### Tasks (Minimum for Production Launch)
+### Tasks (Completed for Production Launch)
 
-- [x] **Provision an OpenAI API key** — configured `OPENAI_API_KEY` and `OPENAI_MODEL=gpt-4o-mini` in `.env.local` ($5 prepaid with auto-recharge OFF).
-- [x] **Test live extraction & hallucination guard:** Verified live Tavily + OpenAI extraction end-to-end (`provider: "tavily"`, `aiProvider: "openai"`, verbatim URL allowlist check, and confirmed credit refund on upstream failure).
+- [x] **Provision an OpenAI API key** — configured `OPENAI_API_KEY` and `OPENAI_MODEL=gpt-4o-mini` ($5 prepaid with auto-recharge OFF).
+- [x] **Migrated off deprecated `generateObject`:** Updated `src/lib/search/extract-recipes.ts` to `generateText` with `Output.object({ schema: aiExtractedRecipesSchema })` using an OpenAI-strict-compatible schema.
+- [x] **3-bucket ingredient partitioning & prompt isolation:** Wrapped untrusted web text in `<untrusted_web_snippets>`, partitioned missing items into `missingIngredients` vs. `missingHerbsAndSpices`, verified matched items via `isIngredientInPantry`, and enforced verbatim `allowedUrls` + `isSafeHttpUrl` filtering.
+- [x] **Test live extraction & credit refund guard:** Verified live Tavily + OpenAI extraction end-to-end and confirmed atomic credit deduction + refund on upstream failure without caching empty results.
 
-### Code Modernization Completed
+### Optional Agentic Enhancements (Future Iteration)
 
-- [x] **Migrated off deprecated `generateObject`:** Updated `src/lib/search/extract-recipes.ts` to `generateText` with `Output.object({ schema: aiExtractedRecipesSchema })` using an OpenAI-strict-compatible schema (resolving OpenAI's rejection of Zod 4's `"format": "uri"`).
+Right now the AI layer is a **single-shot structured extractor** over JSON-LD-enriched search snippets rather than a multi-step autonomous agent. Future upgrades if needed:
 
-### Optional Agentic Enhancements (Next Iteration)
-
-Right now the AI layer is a **single-shot structured extractor** over search snippets, not a multi-step autonomous agent. If you plan to evolve it into a recipe agent:
-
-- [ ] **Multi-step search & page-fetch agent:** Use Vercel AI SDK tool calling (`generateText` with `tools` / `ToolLoopAgent`) so the agent can:
-  1. Reformulate queries if the first search returns too few recipes matching strict dietary filters (e.g., `Low-FODMAP` + `Vegan`).
-  2. Fetch candidate recipe URLs and parse Schema.org `application/ld+json` (`@type: "Recipe"`) for exact ingredient lists, ratings, and cook times instead of relying solely on 800-char search snippets.
-  3. Suggest ingredient substitutions for missing items.
-- [ ] **Streaming status feedback:** Stream intermediate agent steps (searching → reading recipes → ranking) to the frontend so users see real-time progress instead of static skeletons.
+- [ ] **Multi-step query reformulation & substitutions:** Use Vercel AI SDK tool calling (`generateText` with `tools` / `ToolLoopAgent`) to reformulate queries when strict dietary filter combinations (e.g., `Low-FODMAP` + `Vegan`) yield few matches, and optionally suggest ingredient substitutions.
+- [ ] **Server-sent streaming progress:** Replace the client-side timed loading stages (`SearchLoadingState` in `src/components/search-results-column.tsx`) with streamed server progress events (searching → reading JSON-LD → extracting).
 - [ ] **Token & cost observability:** Log `usage` (prompt/completion tokens) from the AI SDK response via `pino` in `src/lib/search/extract-recipes.ts`.
 
 ---
@@ -82,64 +78,67 @@ Right now the AI layer is a **single-shot structured extractor** over search sni
 ### Tasks
 
 - [x] **Generate strong `BETTER_AUTH_SECRET` & `RATE_LIMIT_SALT`** — automated via `node scripts/generate-secrets.mjs` (writes 32-byte random values directly to `.env.local` without printing them).
-
-- [ ] **Set public URLs** to match your deployed origin:
+- [x] **Wire up real email delivery & verification gate:** Integrated Resend REST API (`POST https://api.resend.com/emails`) in `src/lib/auth.ts` using `RESEND_API_KEY` and `EMAIL_FROM`, enabled `requireEmailVerification: true`, added Better Auth per-IP rate limits (`3 / 10m` on signup, magic link, and verification email; `10 / m` on email sign-in), and gated `GET /api/auth/mock-magic-link` to return `404` when `MOCK_MODE=false`.
+- [ ] **Set public URLs per deployment** to match your deployed origin:
   - `BETTER_AUTH_URL=https://<your-domain>`
   - `NEXT_PUBLIC_APP_URL=https://<your-domain>`
-- [x] **Wire up real Magic Link email delivery:** Integrated Resend REST API (`POST https://api.resend.com/emails`) in `src/lib/auth.ts` using `RESEND_API_KEY` and `EMAIL_FROM` (falls back to mock preview when `RESEND_API_KEY` is unset). Remember to verify a custom domain in Resend before sending to external users in production.
-- [ ] **TODO BEFORE DEPLOYMENT — Configure OAuth providers (optional, remind before Vercel go-live):**
+- [ ] **Verify Resend sending domain & configure OAuth providers per deployment:**
+  - Verify your custom sending domain in Resend for `EMAIL_FROM`.
   - **GitHub:** Create an OAuth App with callback `https://<your-domain>/api/auth/callback/github`; set `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`.
   - **Google:** Create OAuth 2.0 credentials with callback `https://<your-domain>/api/auth/callback/google`; set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
-  - The Auth modal (`src/components/auth-modal.tsx`) automatically renders GitHub/Google buttons once these env vars are populated.
+  - `src/components/auth-modal.tsx` automatically renders GitHub/Google buttons once these env vars are populated.
 
 ---
 
 ## Phase 5: Stripe Billing & Webhooks
 
-### Tasks
+### Code Hardening Completed
 
-- [ ] **Configure Stripe Test Mode first** before switching to Live Mode:
-  - `STRIPE_SECRET_KEY=sk_test_...`
-  - `STRIPE_WEBHOOK_SECRET=whsec_...`
-- [ ] **Test webhooks locally using the Stripe CLI:**
+- [x] **Test-mode vs. live-mode catalog & UI separation:** `src/lib/stripe.ts` (`getActiveCreditPack`) grants `10` credits with a one-time per-account cap (`hasUserClaimedTestTopUp` + transactional `enforceSingleTestTopUp` under `SELECT ... FOR UPDATE`) in mock or `sk_test_` mode, and `50` credits with repeat purchases allowed in `sk_live_` mode. `src/lib/bootstrap.ts` exposes `stripeTestMode`, `testTopUpClaimed`, and `packCredits` so `src/components/upgrade-modal.tsx` only shows the test badge and `4242` test card when actually in mock or Stripe Test Mode.
+- [x] **Fail-closed checkout & async-payment webhook safety:** `POST /api/checkout` returns `503 BILLING_UNAVAILABLE` if Stripe is unconfigured while `MOCK_MODE=false`. `POST /api/webhooks/stripe` verifies raw-body HMAC signatures, defers `checkout.session.completed` when `payment_status === "unpaid"`, handles `checkout.session.async_payment_succeeded`, derives credits strictly from server-side `getActiveCreditPack().credits`, and records `stripe_events` transactionally.
+- [x] **Post-checkout credit refresh polling:** `scheduleCheckoutRefreshPolls` in `src/components/fridgematch-app.tsx` polls `/api/me` at `700ms`, `1800ms`, and `3500ms` after `/?checkout=success` (stopping early once credits update) so credits appear cleanly even if the webhook arrives slightly after redirect.
+
+### Deployment & Verification Tasks
+
+- [ ] **Configure Stripe keys per environment:**
+  - Test/portfolio deployment: `STRIPE_SECRET_KEY=sk_test_...` and `STRIPE_WEBHOOK_SECRET=whsec_...` (`+10` credits, one-time per account).
+  - Live production billing: `STRIPE_SECRET_KEY=sk_live_...` and `STRIPE_WEBHOOK_SECRET=whsec_...` (`+50` credits per purchase).
+- [ ] **Test webhooks locally using Docker Stripe CLI (`pnpm stripe:listen`):**
 
   ```bash
-  stripe listen --forward-to localhost:3000/api/webhooks/stripe
+  pnpm stripe:listen
   ```
 
   Copy the signing secret (`whsec_...`) printed by the CLI into `.env.local` as `STRIPE_WEBHOOK_SECRET`, then run a full checkout from the UI and verify:
-  - `POST /api/webhooks/stripe` returns `200` with `creditsAdded: 50`.
+  - `POST /api/webhooks/stripe` returns `200` with `creditsAdded: 10` (in `sk_test_` mode) or `50` (in `sk_live_` mode).
   - `stripe_events` contains the event ID.
   - Replaying the event (`stripe events resend <evt_id>`) returns `alreadyProcessed: true` and does **not** double-credit the user.
 
 - [ ] **Create the production webhook endpoint** in the Stripe Dashboard:
   - Endpoint URL: `https://<your-domain>/api/webhooks/stripe`
-  - Events to listen for: `checkout.session.completed`
-  - Copy the production webhook signing secret to your deployment's `STRIPE_WEBHOOK_SECRET`.
-- [ ] **Fix Test-Mode UI copy before accepting real payments (CODE GAP):**
-  - In `src/components/upgrade-modal.tsx`, the modal currently hardcodes the `"Stripe Test Mode"` badge and displays the `4242 4242 4242 4242` Reviewer Test Card box whenever `stripeMode === "stripe"`.
-  - **Action:** Expose a boolean (e.g., `stripeTestMode: env.STRIPE_SECRET_KEY?.startsWith("sk_test_") ?? false`) from `/api/me` and only render the test badge & test card box when actually using Stripe test keys.
-- [ ] **Verify post-checkout credit refresh:** After Stripe redirects back to `/?checkout=success`, the webhook may arrive slightly before or after the redirect. Consider polling `/api/me` briefly (1–2 retries) on `?checkout=success` if credits haven't incremented yet.
+  - Events to listen for: `checkout.session.completed` and `checkout.session.async_payment_succeeded`
+  - Copy the endpoint signing secret into your hosting environment as `STRIPE_WEBHOOK_SECRET`.
 
 ---
 
 ## Phase 6: Security, Reliability & Deployment Readiness
 
-### Tasks
+### Completed in Codebase & CI
+
+- [x] **Strong secret generation:** `node scripts/generate-secrets.mjs` populates 32-byte `BETTER_AUTH_SECRET` and `RATE_LIMIT_SALT` in `.env.local` (`0600` permissions).
+- [x] **Edge-trusted proxy IP headers:** Both `src/lib/rate-limit.ts` and `src/lib/auth.ts` prioritize `x-vercel-forwarded-for` → `x-real-ip` → `x-forwarded-for`.
+- [x] **Strict HTTP headers & preview site lock:** `next.config.ts` enforces strict production CSP (no `'unsafe-eval'`), HSTS preload, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, and `poweredByHeader: false`. `src/proxy.ts` provides optional timing-safe Basic Auth (`SITE_LOCK_PASSWORD`) bypassing `/api/webhooks/stripe` and `/api/health`.
+- [x] **Trimmed production `GET /api/health`:** `src/app/api/health/route.ts` strips provider names, `mockMode`, and DB timing details when `NODE_ENV === "production"`, returning only `{ status, checkedAt, database: { connected } }`.
+- [x] **CI quality & security gates (`.github/workflows/ci.yml`):** Pins Node `26.15.0` (`.nvmrc`) and `pnpm@11.24.0`, runs `pnpm check` (`lint`, `typecheck`, `deps:check`, `unused:check`, `format:check`, `test:coverage`, `build`), `pnpm audit --prod --audit-level=high`, `pnpm secrets:scan` (pinned Gitleaks `v8.30.1`), and conditional `pnpm audit:mobile` + `pnpm test:e2e` on UI/i18n changes.
+
+### Operational Tasks (Per Deployment / Future Iteration)
 
 - [ ] **Flip `MOCK_MODE=false`** in production. `src/env.ts` enforces that all required secrets (`DATABASE_URL`, `BETTER_AUTH_SECRET`, `OPENAI_API_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `RATE_LIMIT_SALT`, and the active search provider key) are present and valid at startup.
-- [ ] **Generate a strong `RATE_LIMIT_SALT`** (`openssl rand -hex 32`) so stored IP hashes in `rate_limits` cannot be rainbow-table reversed.
-- [ ] **Verify trusted reverse-proxy headers:** `src/lib/rate-limit.ts` reads `x-forwarded-for` / `x-real-ip`. Confirm your hosting platform (Vercel, Cloudflare, Fly.io, Nginx) overwrites or sanitizes these headers so attackers cannot bypass the 3/24h anonymous rate limit by spoofing `X-Forwarded-For`.
 - [ ] **Add periodic database cleanup (cron):**
-  - Expired `search_cache` rows (`expires_at < NOW()`) are ignored on read but never deleted.
-  - Expired `rate_limits` rows are only pruned per-IP when that same IP searches again.
+  - Expired `search_cache` rows (`expires_at < NOW()`) are ignored on read but not deleted in the background.
+  - Expired `rate_limits` rows are pruned per-IP when that same IP searches again.
   - Expired `sessions` and `verifications` accumulate over time.
-  - Schedule a daily cleanup job (Vercel Cron, GitHub Actions, or `pg_cron`) to delete expired rows.
-- [ ] **Review `GET /api/health` exposure:** `src/app/api/health/route.ts` currently returns `mockMode` and the full `services` map (including which search/OAuth providers are enabled). Trim this payload in production if you only want to expose `{ status, checkedAt, database: { connected } }`.
-- [ ] **Match runtime versions in CI & hosting:**
-  - Node.js is pinned to **`26.15.0` LTS** in `.nvmrc` and `>=26.15.0 <27` in `package.json`.
-  - Package manager is **`pnpm@11.24.0`** (`pnpm-lock.yaml` + `pnpm-workspace.yaml`).
-  - Run `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm build`, and `pnpm audit` in CI before every deploy.
+  - Schedule a periodic cleanup job (Vercel Cron, GitHub Actions, or `pg_cron`) to delete expired rows.
 - [ ] **Track `drizzle-kit` 1.0 stable release:** `pnpm-workspace.yaml` currently overrides `esbuild: ">=0.25.0"` to remediate `GHSA-67mh-4wv8-2f99` pulled in by `drizzle-kit@0.31.11` (`@esbuild-kit/esm-loader`). Once `drizzle-orm` + `drizzle-kit` 1.0 GA lands and drops `@esbuild-kit/*`, upgrade both and remove the override.
 
 ---
@@ -147,11 +146,11 @@ Right now the AI layer is a **single-shot structured extractor** over search sni
 ## Final Go-Live Verification Checklist
 
 - [ ] `MOCK_MODE=false` in production environment; app starts without `src/env.ts` validation errors
-- [ ] `GET /api/health` returns `200` with `database.driver: "postgres"`
+- [ ] `GET /api/health` returns `200` with `{ status: "ok", database: { connected: true } }` (no provider leakage in production)
 - [ ] Anonymous user can run 3 searches and receives `429` with `Retry-After` on the 4th
 - [ ] Repeat search with reordered/recased ingredients hits `search_cache` (`cacheHit: true`, `0` credits deducted)
-- [ ] New user signup grants 5 credits; email/password, magic link email delivery, and configured OAuth flows all succeed
-- [ ] Uncached live search invokes real search provider + OpenAI extraction and returns only verified URLs
-- [ ] Bookmarking & removing recipes persists across reloads and enforces `(user_id, recipe_url)` uniqueness
-- [ ] Stripe Checkout + signed webhook adds 50 credits once and ignores duplicate webhook deliveries
-- [ ] `pnpm audit` reports 0 vulnerabilities
+- [ ] New user signup requires email verification, grants 5 credits, and email/password, magic link, and configured OAuth flows succeed
+- [ ] Uncached live search invokes real search provider + JSON-LD enrichment + OpenAI extraction and returns only verified URLs
+- [ ] Bookmarking & removing recipes persists across reloads, enforces `(user_id, recipe_url)` uniqueness (`409`), and caps at 200 per user
+- [ ] Stripe Checkout + signed webhook adds `10` credits (one-time in `sk_test_` mode) or `50` credits (in `sk_live_` mode), defers `unpaid` async sessions, and ignores duplicate webhook deliveries
+- [ ] `pnpm check && pnpm audit --prod --audit-level=high && pnpm secrets:scan` passes cleanly
