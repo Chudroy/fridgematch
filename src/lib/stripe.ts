@@ -83,6 +83,39 @@ export async function fulfillCreditPack(params: {
   await ensureDbReady();
 
   return db.transaction(async (tx) => {
+    // Lock the user row (when present) so concurrent top-ups for the same user
+    // serialize cleanly, and avoid FK violations if the account was deleted.
+    const [existingUser] = await tx
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.id, params.userId))
+      .for("update")
+      .limit(1);
+
+    if (!existingUser) {
+      const insertedOrphan = await tx
+        .insert(stripeEvents)
+        .values({
+          eventId: params.eventId,
+          eventType: params.eventType,
+          userId: null,
+          creditsAdded: 0,
+        })
+        .onConflictDoNothing({ target: stripeEvents.eventId })
+        .returning({ eventId: stripeEvents.eventId });
+
+      logger.warn(
+        { eventId: params.eventId, userId: params.userId },
+        "Stripe fulfillment target user not found; recorded event without granting credits"
+      );
+
+      return {
+        alreadyProcessed: insertedOrphan.length === 0,
+        creditsAdded: 0,
+        creditsRemaining: null,
+      };
+    }
+
     if (params.enforceSingleTestTopUp) {
       const [priorClaim] = await tx
         .select({ eventId: stripeEvents.eventId })

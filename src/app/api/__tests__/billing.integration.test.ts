@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import Stripe from "stripe";
 import { db, ensureDbReady } from "@/db";
-import { users } from "@/db/schema";
+import { stripeEvents, users } from "@/db/schema";
 import * as stripeLib from "@/lib/stripe";
 import { POST as postCheckout } from "@/app/api/checkout/route";
 import { POST as postWebhook } from "@/app/api/webhooks/stripe/route";
@@ -65,6 +65,7 @@ describe("Billing, Checkout, and Stripe Webhook API integration", () => {
       new Request("http://localhost:3000/api/checkout", { method: "POST" })
     );
     expect(unauth.status).toBe(401);
+    expect((await unauth.json()).error.code).toBe("UNAUTHORIZED");
   });
 
   it("POST /api/checkout fulfills mock credits transactionally once and blocks repeat demo top-up (409)", async () => {
@@ -530,15 +531,16 @@ describe("Billing, Checkout, and Stripe Webhook API integration", () => {
     );
   });
 
-  it("POST /api/webhooks/stripe rejects missing userId metadata (400) and ignores unhandled event types (200)", async () => {
+  it("POST /api/webhooks/stripe rejects missing userId metadata (400) and records unknown-user events idempotently with 0 credits", async () => {
     const realStripe = createTestStripeInstance();
     vi.spyOn(stripeLib, "getStripeClient").mockReturnValue(realStripe);
 
     await withEnvOverrides(
       { STRIPE_WEBHOOK_SECRET: TEST_WEBHOOK_SECRET },
       async () => {
+        const missingEventId = `evt_missing_${crypto.randomUUID()}`;
         const missingMetaPayload = JSON.stringify({
-          id: `evt_missing_${crypto.randomUUID()}`,
+          id: missingEventId,
           type: "checkout.session.completed",
           data: { object: { id: "cs_test_missing", metadata: {} } },
         });
@@ -546,19 +548,55 @@ describe("Billing, Checkout, and Stripe Webhook API integration", () => {
           buildSignedWebhookRequest(realStripe, missingMetaPayload)
         );
         expect(missingMetaRes.status).toBe(400);
+        expect((await missingMetaRes.json()).error.code).toBe("BAD_REQUEST");
 
-        const unhandledPayload = JSON.stringify({
-          id: `evt_other_${crypto.randomUUID()}`,
-          type: "payment_intent.created",
-          data: { object: {} },
+        const missingEventRows = await db
+          .select({ eventId: stripeEvents.eventId })
+          .from(stripeEvents)
+          .where(eq(stripeEvents.eventId, missingEventId));
+        expect(missingEventRows).toEqual([]);
+
+        const orphanEventId = `evt_orphan_${crypto.randomUUID()}`;
+        const orphanPayload = JSON.stringify({
+          id: orphanEventId,
+          type: "checkout.session.completed",
+          data: {
+            object: {
+              id: "cs_test_orphan",
+              payment_status: "paid",
+              metadata: { userId: "deleted-user-id" },
+            },
+          },
         });
-        const ignoredRes = await postWebhook(
-          buildSignedWebhookRequest(realStripe, unhandledPayload)
+        const orphanRes = await postWebhook(
+          buildSignedWebhookRequest(realStripe, orphanPayload)
         );
-        expect(ignoredRes.status).toBe(200);
-        expect(await ignoredRes.json()).toEqual({
+        expect(orphanRes.status).toBe(200);
+        expect(await orphanRes.json()).toEqual({
           received: true,
-          ignored: true,
+          eventId: orphanEventId,
+          alreadyProcessed: false,
+          creditsAdded: 0,
+        });
+
+        const [recorded] = await db
+          .select({
+            userId: stripeEvents.userId,
+            creditsAdded: stripeEvents.creditsAdded,
+          })
+          .from(stripeEvents)
+          .where(eq(stripeEvents.eventId, orphanEventId));
+        expect(recorded).toEqual({ userId: null, creditsAdded: 0 });
+
+        const replayOrphanRes = await postWebhook(
+          buildSignedWebhookRequest(realStripe, orphanPayload)
+        );
+        expect(replayOrphanRes.status).toBe(200);
+        expect(await replayOrphanRes.json()).toEqual({
+          received: true,
+          eventId: orphanEventId,
+          alreadyProcessed: true,
+          creditsAdded: 0,
         });
       }
     );
