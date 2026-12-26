@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { MockInstance } from "vitest";
 import { UpstreamServiceError } from "@/lib/errors";
 import * as recipeJsonLdModule from "@/lib/search/recipe-jsonld";
 import {
@@ -141,16 +142,26 @@ describe("searchWebRecipes (live providers)", () => {
     reviewCount: 42,
     cookTime: "22 mins",
   };
+  let enrichSpy: MockInstance<
+    typeof recipeJsonLdModule.enrichSnippetsWithJsonLd
+  >;
 
   beforeEach(() => {
-    vi.spyOn(recipeJsonLdModule, "enrichSnippetsWithJsonLd").mockImplementation(
-      async (items) =>
+    enrichSpy = vi
+      .spyOn(recipeJsonLdModule, "enrichSnippetsWithJsonLd")
+      .mockImplementation(async (items) =>
         items.map((item) => ({ ...item, structuredMeta: ENRICHED_MARKER }))
-    );
+      );
   });
 
-  it("sends the expected Tavily payload, extracts raw_content excerpts, enriches with locale, and maps errors", async () => {
+  it("sends the expected Tavily payload, extracts raw_content excerpts, forwards locale to JSON-LD enrichment, and maps HTTP/network/JSON errors", async () => {
     await withServiceModes({ search: "tavily" }, async () => {
+      await withEnvOverrides({ TAVILY_API_KEY: undefined }, async () => {
+        await expect(searchWebRecipes(["spinach"], [])).rejects.toBeInstanceOf(
+          UpstreamServiceError
+        );
+      });
+
       await withEnvOverrides(
         { TAVILY_API_KEY: "test-tavily-key" },
         async () => {
@@ -187,6 +198,7 @@ describe("searchWebRecipes (live providers)", () => {
           expect(ok.results[0]?.sourceDomain).toBe("example.com");
           expect(ok.results[0]?.snippet).toContain("200 gramos de espinacas");
           expect(ok.results[0]?.structuredMeta).toEqual(ENRICHED_MARKER);
+          expect(enrichSpy).toHaveBeenCalledWith(expect.any(Array), "es");
 
           const [calledUrl, calledInit] = fetchMock.mock.calls[0] ?? [];
           expect(calledUrl).toBe("https://api.tavily.com/search");
@@ -211,12 +223,28 @@ describe("searchWebRecipes (live providers)", () => {
           await expect(
             searchWebRecipes(["spinach"], [])
           ).rejects.toBeInstanceOf(UpstreamServiceError);
+
+          globalThis.fetch = vi
+            .fn()
+            .mockRejectedValueOnce(new DOMException("Timed out", "AbortError"));
+          await expect(
+            searchWebRecipes(["spinach"], [])
+          ).rejects.toBeInstanceOf(UpstreamServiceError);
+
+          globalThis.fetch = vi
+            .fn()
+            .mockResolvedValueOnce(
+              new Response("{invalid json", { status: 200 })
+            );
+          await expect(
+            searchWebRecipes(["spinach"], [])
+          ).rejects.toBeInstanceOf(UpstreamServiceError);
         }
       );
     });
   });
 
-  it("sends Serper auth/locale params, parses ratings, and handles missing key or HTTP failures", async () => {
+  it("sends Serper auth/locale params, parses ratings, and handles missing key, HTTP, and timeout failures", async () => {
     await withServiceModes({ search: "serper" }, async () => {
       await withEnvOverrides({ SERPER_API_KEY: undefined }, async () => {
         await expect(searchWebRecipes(["tomatoes"], [])).rejects.toBeInstanceOf(
@@ -252,6 +280,7 @@ describe("searchWebRecipes (live providers)", () => {
             "Rating: 4.8/5 (120 reviews)"
           );
           expect(ok.results[0]?.structuredMeta).toEqual(ENRICHED_MARKER);
+          expect(enrichSpy).toHaveBeenCalledWith(expect.any(Array), "es");
 
           const [calledUrl, calledInit] = fetchMock.mock.calls[0] ?? [];
           expect(calledUrl).toBe("https://google.serper.dev/search");
@@ -270,12 +299,19 @@ describe("searchWebRecipes (live providers)", () => {
           await expect(
             searchWebRecipes(["tomatoes"], [])
           ).rejects.toBeInstanceOf(UpstreamServiceError);
+
+          globalThis.fetch = vi
+            .fn()
+            .mockRejectedValueOnce(new TypeError("fetch failed"));
+          await expect(
+            searchWebRecipes(["tomatoes"], [])
+          ).rejects.toBeInstanceOf(UpstreamServiceError);
         }
       );
     });
   });
 
-  it("sends Brave auth/locale query params, parses results, and handles missing key or HTTP failures", async () => {
+  it("sends Brave auth/locale query params, parses results, and handles missing key, HTTP, and timeout failures", async () => {
     await withServiceModes({ search: "brave" }, async () => {
       await withEnvOverrides({ BRAVE_SEARCH_API_KEY: undefined }, async () => {
         await expect(searchWebRecipes(["eggs"], [])).rejects.toBeInstanceOf(
@@ -313,6 +349,7 @@ describe("searchWebRecipes (live providers)", () => {
             snippet: "Quick 5-minute eggs",
             structuredMeta: ENRICHED_MARKER,
           });
+          expect(enrichSpy).toHaveBeenCalledWith(expect.any(Array), "es");
 
           const [calledUrl, calledInit] = fetchMock.mock.calls[0] ?? [];
           const parsedUrl = new URL(String(calledUrl));
@@ -331,6 +368,13 @@ describe("searchWebRecipes (live providers)", () => {
           globalThis.fetch = vi
             .fn()
             .mockResolvedValueOnce(new Response("error", { status: 503 }));
+          await expect(searchWebRecipes(["eggs"], [])).rejects.toBeInstanceOf(
+            UpstreamServiceError
+          );
+
+          globalThis.fetch = vi
+            .fn()
+            .mockRejectedValueOnce(new DOMException("Timed out", "AbortError"));
           await expect(searchWebRecipes(["eggs"], [])).rejects.toBeInstanceOf(
             UpstreamServiceError
           );

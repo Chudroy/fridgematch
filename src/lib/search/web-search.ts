@@ -174,12 +174,59 @@ export function extractRecipeExcerpt(
   return (fallbackSnippet || cleanedRaw).slice(0, 1_400);
 }
 
+async function fetchUpstreamJson<T>(
+  serviceName: string,
+  url: string,
+  init: RequestInit
+): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(url, init);
+  } catch (err) {
+    logger.error(
+      { err, service: serviceName },
+      "Upstream search network or timeout error"
+    );
+    throw new UpstreamServiceError(serviceName);
+  }
+
+  if (!response.ok) {
+    logger.error(
+      { status: response.status, service: serviceName },
+      "Upstream search request failed"
+    );
+    throw new UpstreamServiceError(serviceName);
+  }
+
+  try {
+    return (await response.json()) as T;
+  } catch (err) {
+    logger.error(
+      { err, service: serviceName },
+      "Upstream search returned invalid JSON"
+    );
+    throw new UpstreamServiceError(serviceName);
+  }
+}
+
 async function searchTavily(query: string): Promise<WebSearchSnippet[]> {
-  const response = await fetch("https://api.tavily.com/search", {
+  const apiKey = env.TAVILY_API_KEY;
+  if (!apiKey) {
+    throw new UpstreamServiceError("Tavily Search");
+  }
+
+  const data = await fetchUpstreamJson<{
+    results?: Array<{
+      title?: string;
+      url?: string;
+      content?: string;
+      raw_content?: string | null;
+    }>;
+  }>("Tavily Search", "https://api.tavily.com/search", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      api_key: env.TAVILY_API_KEY,
+      api_key: apiKey,
       query,
       search_depth: "basic",
       max_results: 10,
@@ -194,20 +241,6 @@ async function searchTavily(query: string): Promise<WebSearchSnippet[]> {
     }),
     signal: AbortSignal.timeout(15_000),
   });
-
-  if (!response.ok) {
-    logger.error({ status: response.status }, "Tavily search request failed");
-    throw new UpstreamServiceError("Tavily Search");
-  }
-
-  const data = (await response.json()) as {
-    results?: Array<{
-      title?: string;
-      url?: string;
-      content?: string;
-      raw_content?: string | null;
-    }>;
-  };
 
   return (data.results ?? [])
     .filter(
@@ -237,7 +270,16 @@ async function searchSerper(
   if (!apiKey) {
     throw new UpstreamServiceError("Serper Search");
   }
-  const response = await fetch("https://google.serper.dev/search", {
+
+  const data = await fetchUpstreamJson<{
+    organic?: Array<{
+      title?: string;
+      link?: string;
+      snippet?: string;
+      rating?: number;
+      ratingCount?: number;
+    }>;
+  }>("Serper Search", "https://google.serper.dev/search", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -250,21 +292,6 @@ async function searchSerper(
     }),
     signal: AbortSignal.timeout(12_000),
   });
-
-  if (!response.ok) {
-    logger.error({ status: response.status }, "Serper search request failed");
-    throw new UpstreamServiceError("Serper Search");
-  }
-
-  const data = (await response.json()) as {
-    organic?: Array<{
-      title?: string;
-      link?: string;
-      snippet?: string;
-      rating?: number;
-      ratingCount?: number;
-    }>;
-  };
 
   return (data.organic ?? [])
     .filter(
@@ -309,24 +336,17 @@ async function searchBrave(
     throw new UpstreamServiceError("Brave Search");
   }
 
-  const response = await fetch(url.toString(), {
+  const data = await fetchUpstreamJson<{
+    web?: {
+      results?: Array<{ title?: string; url?: string; description?: string }>;
+    };
+  }>("Brave Search", url.toString(), {
     headers: {
       Accept: "application/json",
       "X-Subscription-Token": apiKey,
     },
     signal: AbortSignal.timeout(12_000),
   });
-
-  if (!response.ok) {
-    logger.error({ status: response.status }, "Brave search request failed");
-    throw new UpstreamServiceError("Brave Search");
-  }
-
-  const data = (await response.json()) as {
-    web?: {
-      results?: Array<{ title?: string; url?: string; description?: string }>;
-    };
-  };
 
   return (data.web?.results ?? [])
     .filter((r): r is { title: string; url: string; description: string } =>
