@@ -47,7 +47,7 @@ export function resolveLocaleFromAcceptLanguage(
   }
 
   let bestLocale: Locale | null = null;
-  let bestWeight = -1;
+  let bestWeight = 0;
 
   for (const rawEntry of headerValue.split(",")) {
     const { locale, weight } = parseAcceptLanguageEntry(rawEntry);

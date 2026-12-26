@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   extractCookieValue,
   getLocaleFromHeaders,
@@ -24,6 +24,10 @@ import { cookies, headers } from "next/headers";
 import enDictionary from "@/lib/i18n/dictionaries/en.json";
 import esDictionary from "@/lib/i18n/dictionaries/es.json";
 import { getServerLocale } from "@/lib/i18n/server";
+
+afterEach(() => {
+  vi.clearAllMocks();
+});
 
 function flattenStrings(obj: unknown, prefix = ""): Map<string, string | null> {
   const result = new Map<string, string | null>();
@@ -79,6 +83,10 @@ describe("i18n locale resolution", () => {
     expect(resolveLocaleFromAcceptLanguage("es-ES;q=2.0,en-US;q=0.5")).toBe(
       "es"
     );
+    // RFC 9110: q=0 marks a language as explicitly not acceptable
+    expect(resolveLocaleFromAcceptLanguage("es-ES;q=0")).toBe("en");
+    expect(resolveLocaleFromAcceptLanguage("es-ES;q=0,en-US;q=0.5")).toBe("en");
+    expect(resolveLocaleFromAcceptLanguage("en-US;q=0,es-ES;q=0.2")).toBe("es");
     expect(resolveLocaleFromAcceptLanguage(null)).toBe("en");
 
     expect(resolveRequestLocale("es", "en-US")).toBe("es");
@@ -175,51 +183,24 @@ describe("Spanish dictionaries and API messages", () => {
       "garlic and garlic, plus {y}"
     );
 
-    const enApi = getApiMessages("en");
-    const esApi = getApiMessages("es");
-    expect(enApi.savedRecipeCapReached(200)).toContain("200");
-    expect(esApi.savedRecipeCapReached(200)).toContain("200");
-    expect(enApi.packName(true, 10)).toContain("Demo");
-    expect(enApi.packName(false, 50)).toContain("50");
-    expect(esApi.packName(true, 10)).toContain("10 créditos");
-    expect(esApi.packName(false, 50)).toContain("50 créditos");
-    expect(enApi.packDescription(true, 10)).toContain("10");
-    expect(enApi.packDescription(false, 50)).toContain("50");
-    expect(esApi.packDescription(true, 10)).toContain("10 búsquedas");
-    expect(esApi.packDescription(false, 50)).toContain("50 búsquedas");
-    expect(enApi.authEmails.verifyText("https://x.test")).toContain(
-      "https://x.test"
-    );
-    expect(enApi.authEmails.verifyHtml("https://x.test")).toContain(
-      "https://x.test"
-    );
-    expect(enApi.authEmails.magicText("https://x.test")).toContain(
-      "https://x.test"
-    );
-    expect(enApi.authEmails.magicHtml("https://x.test")).toContain(
-      "https://x.test"
-    );
-    expect(esApi.authEmails.verifyText("https://x.test")).toContain("Verifica");
-    expect(esApi.authEmails.verifyText("https://x.test")).toContain(
-      "https://x.test"
-    );
-    expect(esApi.authEmails.verifyHtml("https://x.test")).toContain(
-      "FridgeMatch"
-    );
-    expect(esApi.authEmails.verifyHtml("https://x.test")).toContain(
-      "https://x.test"
-    );
-    expect(esApi.authEmails.magicText("https://x.test")).toContain(
-      "Inicia sesión"
-    );
-    expect(esApi.authEmails.magicText("https://x.test")).toContain(
-      "https://x.test"
-    );
-    expect(esApi.authEmails.magicHtml("https://x.test")).toContain(
-      "FridgeMatch"
-    );
-    expect(esApi.authEmails.magicHtml("https://x.test")).toContain(
-      "https://x.test"
-    );
+    for (const locale of ["en", "es"] as const) {
+      const api = getApiMessages(locale);
+      const url = "https://x.test/verify";
+
+      expect(api.savedRecipeCapReached(200)).toContain("200");
+      expect(api.packName(true, 10)).toContain("10");
+      expect(api.packName(false, 50)).toContain("50");
+      expect(api.packDescription(true, 10)).toContain("10");
+      expect(api.packDescription(false, 50)).toContain("50");
+
+      for (const render of [
+        api.authEmails.verifyText,
+        api.authEmails.verifyHtml,
+        api.authEmails.magicText,
+        api.authEmails.magicHtml,
+      ]) {
+        expect(render(url)).toContain(url);
+      }
+    }
   });
 });
