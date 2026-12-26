@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { db, ensureDbReady } from "@/db";
 import { searchCache, users } from "@/db/schema";
 import { deductSearchCredit, refundSearchCredit } from "@/lib/credits";
@@ -159,6 +159,12 @@ describe("credits and cache", () => {
     const mockRecent = normalizeSearchInput([`mock-recent-${prefix}`], []);
     const liveExpired = normalizeSearchInput([`live-old-${prefix}`], []);
 
+    const insertedKeys = [
+      liveRecent.cacheKey,
+      mockRecent.cacheKey,
+      liveExpired.cacheKey,
+    ];
+
     await db.insert(searchCache).values([
       {
         cacheKey: liveRecent.cacheKey,
@@ -195,7 +201,13 @@ describe("credits and cache", () => {
       },
     ]);
 
-    const after = await countRecentLiveSearches();
-    expect(after - before).toBe(1);
+    try {
+      const after = await countRecentLiveSearches();
+      expect(after - before).toBe(1);
+    } finally {
+      await db
+        .delete(searchCache)
+        .where(inArray(searchCache.cacheKey, insertedKeys));
+    }
   });
 });

@@ -315,6 +315,22 @@ describe("enrichSnippetsWithJsonLd", () => {
 
     expect(enriched[2]?.structuredMeta).toBeUndefined();
     expect(enriched[2]?.snippet).toBe("Timeout fallback");
+
+    // Spanish locale propagates localized labels and duration formatting
+    globalThis.fetch = vi.fn().mockResolvedValueOnce(
+      new Response(htmlWithLd, {
+        status: 200,
+        headers: { "content-type": "text/html; charset=utf-8" },
+      })
+    );
+    const enrichedEs = await enrichSnippetsWithJsonLd(
+      [{ url: "https://example.com/receta-es", snippet: "Resumen breve" }],
+      "es"
+    );
+    expect(enrichedEs[0]?.structuredMeta?.cookTime).toBe("30 min");
+    expect(enrichedEs[0]?.snippet).toContain("Valoración: 4.7/5 (88 reseñas)");
+    expect(enrichedEs[0]?.snippet).toContain("Tiempo de cocción: 30 min");
+    expect(enrichedEs[0]?.snippet).toContain("Ingredientes:");
   });
 
   it("handles relative/single redirects, rejects 2-hop chains, missing Location, HTTP downgrade, private DNS/IP redirects, and non-HTML", async () => {
@@ -337,9 +353,11 @@ describe("enrichSnippetsWithJsonLd", () => {
     )}</script></head></html>`;
 
     const fetchedUrls: string[] = [];
-    globalThis.fetch = vi.fn().mockImplementation(async (input) => {
+    const redirectModes: Array<RequestRedirect | undefined> = [];
+    globalThis.fetch = vi.fn().mockImplementation(async (input, init) => {
       const url = String(input);
       fetchedUrls.push(url);
+      redirectModes.push(init?.redirect);
       if (url === "https://recipes.example.com/old") {
         return new Response(null, {
           status: 301,
@@ -430,6 +448,8 @@ describe("enrichSnippetsWithJsonLd", () => {
     expect(fetchedUrls).not.toContain(
       "https://169.254.169.254/latest/meta-data"
     );
+    expect(redirectModes.length).toBeGreaterThan(0);
+    expect(redirectModes.every((mode) => mode === "manual")).toBe(true);
   });
 
   it("enforces the 512KB HTML byte cap and the 8-URL enrichment cap", async () => {
@@ -437,25 +457,31 @@ describe("enrichSnippetsWithJsonLd", () => {
       { address: "93.184.216.34", family: 4 },
     ] as never);
 
-    // Stream >512KB in 64KB chunks followed by valid JSON-LD -> stops at byte cap before script block
+    // Stream >1MB in 64KB chunks followed by valid JSON-LD -> cancels stream at 512KB byte cap before reading tail
     const encoder = new TextEncoder();
     const chunk = encoder.encode("a".repeat(64 * 1024));
     const scriptChunk = encoder.encode(
       `<script type="application/ld+json">{"@type":"Recipe","cookTime":"PT10M"}</script></body></html>`
     );
     let sentChunks = 0;
+    let scriptChunkSent = false;
+    let streamCancelled = false;
     const stream = new ReadableStream<Uint8Array>({
       pull(controller) {
         if (sentChunks === 0) {
           controller.enqueue(encoder.encode("<html><body>"));
         }
-        if (sentChunks < 9) {
+        if (sentChunks < 20) {
           sentChunks += 1;
           controller.enqueue(chunk);
           return;
         }
+        scriptChunkSent = true;
         controller.enqueue(scriptChunk);
         controller.close();
+      },
+      cancel() {
+        streamCancelled = true;
       },
     });
 
@@ -477,6 +503,9 @@ describe("enrichSnippetsWithJsonLd", () => {
       { url: "https://recipes.example.com/huge", snippet: "Fallback" },
     ]);
     expect(hugeResult[0]?.structuredMeta).toBeUndefined();
+    expect(sentChunks).toBeLessThanOrEqual(10);
+    expect(scriptChunkSent).toBe(false);
+    expect(streamCancelled).toBe(true);
 
     vi.mocked(globalThis.fetch).mockClear();
     const tenSnippets = Array.from({ length: 10 }, (_, idx) => ({

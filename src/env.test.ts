@@ -55,7 +55,29 @@ describe("env configuration validation", () => {
     vi.resetModules();
 
     await expect(import("@/env")).rejects.toThrow(
-      /Invalid environment configuration/
+      /DATABASE_URL is required[\s\S]*BETTER_AUTH_SECRET is required[\s\S]*OPENAI_API_KEY is required[\s\S]*STRIPE_SECRET_KEY is required[\s\S]*STRIPE_WEBHOOK_SECRET is required[\s\S]*RATE_LIMIT_SALT is required/
+    );
+  });
+
+  it.each([
+    "DATABASE_URL",
+    "BETTER_AUTH_SECRET",
+    "OPENAI_API_KEY",
+    "STRIPE_SECRET_KEY",
+    "STRIPE_WEBHOOK_SECRET",
+    "RATE_LIMIT_SALT",
+  ] as const)("rejects missing %s when MOCK_MODE=false", async (missingKey) => {
+    const envWithoutKey: Record<string, string | undefined> = {
+      ...BASE_PROD_ENV,
+      SEARCH_PROVIDER: "tavily",
+      TAVILY_API_KEY: "tvly-123",
+    };
+    delete envWithoutKey[missingKey];
+    setTestEnv(envWithoutKey);
+    vi.resetModules();
+
+    await expect(import("@/env")).rejects.toThrow(
+      new RegExp(`${missingKey} is required when MOCK_MODE is false`)
     );
   });
 
@@ -127,5 +149,21 @@ describe("env configuration validation", () => {
       oauthGoogle: true,
       email: "resend",
     });
+
+    setTestEnv({
+      ...BASE_PROD_ENV,
+      SEARCH_PROVIDER: "serper",
+      SERPER_API_KEY: "serper-123",
+    });
+    vi.resetModules();
+    expect((await import("@/env")).serviceModes.search).toBe("serper");
+
+    setTestEnv({
+      ...BASE_PROD_ENV,
+      SEARCH_PROVIDER: "brave",
+      BRAVE_SEARCH_API_KEY: "brave-123",
+    });
+    vi.resetModules();
+    expect((await import("@/env")).serviceModes.search).toBe("brave");
   });
 });

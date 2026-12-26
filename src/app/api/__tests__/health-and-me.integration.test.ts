@@ -1,13 +1,11 @@
-import crypto from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as dbModule from "@/db";
-import { auth } from "@/lib/auth";
+import * as bootstrapModule from "@/lib/bootstrap";
 import { GET as getHealth } from "@/app/api/health/route";
 import { GET as getMe } from "@/app/api/me/route";
 import {
   createAuthenticatedTestUser,
   createUniqueTestIp,
-  extractCookieHeader,
   withEnvOverrides,
 } from "./test-helpers";
 
@@ -49,26 +47,7 @@ describe("Health and Me API integration", () => {
     });
   });
 
-  it("blocks email+password sign-in until the user verifies their email address", async () => {
-    await dbModule.ensureDbReady();
-    const email = `unverified-${crypto.randomUUID().slice(0, 8)}@example.com`;
-    const password = "TestPassword123!";
-
-    const signUpRes = await auth.api.signUpEmail({
-      body: { email, password, name: "Unverified User" },
-      asResponse: true,
-    });
-    expect(signUpRes.ok).toBe(true);
-    expect(extractCookieHeader(signUpRes)).toBe("");
-
-    const signInRes = await auth.api.signInEmail({
-      body: { email, password },
-      asResponse: true,
-    });
-    expect(signInRes.status).toBe(403);
-  });
-
-  it("GET /api/me returns anonymous rate limit when unauthenticated and user profile when signed in", async () => {
+  it("GET /api/me returns full anonymous/authenticated MeResponse contract and maps load failures to 500", async () => {
     const anonRes = await getMe(
       new Request("http://localhost:3000/api/me", {
         headers: { "x-forwarded-for": createUniqueTestIp() },
@@ -77,10 +56,19 @@ describe("Health and Me API integration", () => {
     const anonBody = await anonRes.json();
 
     expect(anonRes.status).toBe(200);
-    expect(anonBody.user).toBeNull();
-    expect(anonBody.rateLimit).toMatchObject({
-      limit: 3,
-      remaining: 3,
+    expect(anonBody).toMatchObject({
+      user: null,
+      rateLimit: { limit: 3, remaining: 3, resetAt: null },
+      mockMode: true,
+      stripeTestMode: false,
+      testTopUpClaimed: false,
+      packCredits: 10,
+      services: {
+        database: "pglite-test",
+        search: "mock",
+        ai: "mock",
+        stripe: "mock",
+      },
     });
 
     const user = await createAuthenticatedTestUser("me");
@@ -94,12 +82,27 @@ describe("Health and Me API integration", () => {
     const authBody = await authRes.json();
 
     expect(authRes.status).toBe(200);
-    expect(authBody.user).toMatchObject({
-      id: user.userId,
-      email: user.email,
-      credits: 5,
+    expect(authBody).toMatchObject({
+      user: {
+        id: user.userId,
+        email: user.email,
+        credits: 5,
+      },
+      rateLimit: null,
+      mockMode: true,
+      stripeTestMode: false,
+      testTopUpClaimed: false,
+      packCredits: 10,
     });
-    expect(authBody.rateLimit).toBeNull();
+
+    vi.spyOn(bootstrapModule, "loadMePayload").mockRejectedValueOnce(
+      new Error("DB connection lost")
+    );
+    const errRes = await getMe(new Request("http://localhost:3000/api/me"));
+    const errBody = await errRes.json();
+    expect(errRes.status).toBe(500);
+    expect(errBody.error.code).toBe("INTERNAL_ERROR");
+    expect(errBody.error.message).not.toContain("DB connection lost");
   });
 
   it("GET /api/health returns 503 degraded in dev and production when DB check fails or reports ok: false", async () => {

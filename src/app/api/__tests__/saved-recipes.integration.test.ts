@@ -1,7 +1,8 @@
 import crypto from "node:crypto";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { db, ensureDbReady } from "@/db";
 import { savedRecipes } from "@/db/schema";
+import * as sessionModule from "@/lib/session";
 import {
   DELETE as deleteSavedByQuery,
   GET as getSaved,
@@ -10,12 +11,17 @@ import {
 import { DELETE as deleteSavedById } from "@/app/api/recipes/saved/[id]/route";
 import { createAuthenticatedTestUser } from "./test-helpers";
 
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
 describe("Saved Recipes API integration", () => {
   it("requires authentication for GET, POST, and DELETE endpoints", async () => {
     const getRes = await getSaved(
       new Request("http://localhost:3000/api/recipes/saved")
     );
     expect(getRes.status).toBe(401);
+    expect((await getRes.json()).error.code).toBe("UNAUTHORIZED");
 
     const postRes = await postSaved(
       new Request("http://localhost:3000/api/recipes/saved", {
@@ -25,6 +31,7 @@ describe("Saved Recipes API integration", () => {
       })
     );
     expect(postRes.status).toBe(401);
+    expect((await postRes.json()).error.code).toBe("UNAUTHORIZED");
 
     const delQueryRes = await deleteSavedByQuery(
       new Request("http://localhost:3000/api/recipes/saved?id=abc", {
@@ -32,6 +39,7 @@ describe("Saved Recipes API integration", () => {
       })
     );
     expect(delQueryRes.status).toBe(401);
+    expect((await delQueryRes.json()).error.code).toBe("UNAUTHORIZED");
 
     const delIdRes = await deleteSavedById(
       new Request("http://localhost:3000/api/recipes/saved/abc", {
@@ -40,6 +48,7 @@ describe("Saved Recipes API integration", () => {
       { params: Promise.resolve({ id: "abc" }) }
     );
     expect(delIdRes.status).toBe(401);
+    expect((await delIdRes.json()).error.code).toBe("UNAUTHORIZED");
   });
 
   it("rejects malformed JSON and non-http(s) recipe URLs with 400 without persisting rows", async () => {
@@ -119,7 +128,26 @@ describe("Saved Recipes API integration", () => {
     );
     expect(dupRes.status).toBe(409);
 
-    // Concurrent duplicate insert -> exactly one 201 and one 409
+    // Concurrent duplicate insert -> align both requests after auth so both pass
+    // the pre-check SELECT and the second hits the real Postgres 23505 unique index.
+    const realGetSessionUser = sessionModule.getSessionUser;
+    let arrived = 0;
+    let releaseBarrier!: () => void;
+    const barrier = new Promise<void>((resolve) => {
+      releaseBarrier = resolve;
+    });
+    const sessionSpy = vi
+      .spyOn(sessionModule, "getSessionUser")
+      .mockImplementation(async (hdrs) => {
+        const user = await realGetSessionUser(hdrs);
+        arrived += 1;
+        if (arrived === 2) {
+          releaseBarrier();
+        }
+        await barrier;
+        return user;
+      });
+
     const raceUrl = `https://example.com/recipes/${crypto.randomUUID()}`;
     const raceBody = JSON.stringify({
       recipeUrl: raceUrl,
@@ -142,9 +170,13 @@ describe("Saved Recipes API integration", () => {
         })
       ),
     ]);
+    sessionSpy.mockRestore();
+
     expect(raceResults.map((r) => r.status).sort((a, b) => a - b)).toEqual([
       201, 409,
     ]);
+    const conflictRes = raceResults.find((r) => r.status === 409);
+    expect((await conflictRes?.json()).error.code).toBe("CONFLICT");
 
     // List includes full persisted fields and only one row per URL
     const listRes = await getSaved(

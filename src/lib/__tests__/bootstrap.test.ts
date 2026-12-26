@@ -12,6 +12,8 @@ import { fulfillCreditPack } from "@/lib/stripe";
 import {
   createAuthenticatedTestUser,
   createUniqueTestIp,
+  withEnvOverrides,
+  withServiceModes,
 } from "@/app/api/__tests__/test-helpers";
 
 afterEach(() => {
@@ -107,6 +109,19 @@ describe("bootstrap helpers", () => {
     const meAfterTopUp = await loadMePayload(hdrs);
     expect(meAfterTopUp.testTopUpClaimed).toBe(true);
     expect(meAfterTopUp.user?.credits).toBe(user.credits + 10);
+
+    // Live Stripe mode never locks repeat purchases even when stripe_events rows exist
+    await withServiceModes({ stripe: "stripe" }, async () => {
+      await withEnvOverrides({ STRIPE_SECRET_KEY: "sk_live_123" }, async () => {
+        const liveInitial = await loadServerInitialData(hdrs);
+        expect(liveInitial.testTopUpClaimed).toBe(false);
+        expect(liveInitial.packCredits).toBe(50);
+
+        const liveMe = await loadMePayload(hdrs);
+        expect(liveMe.testTopUpClaimed).toBe(false);
+        expect(liveMe.packCredits).toBe(50);
+      });
+    });
   });
 
   it("falls back safely when session lookup throws during SSR bootstrap", async () => {

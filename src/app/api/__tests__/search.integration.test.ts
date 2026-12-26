@@ -238,12 +238,13 @@ describe("POST /api/search integration", () => {
     const webFailIng = `artichoke${crypto.randomUUID().slice(0, 6)}`;
     const webFailNorm = normalizeSearchInput([webFailIng], []);
 
-    vi.spyOn(webSearchModule, "searchWebRecipes").mockImplementationOnce(
-      async () => {
-        expect(await getDbCredits(user.userId)).toBe(user.credits - 1);
+    let creditsDuringWebSearch: number | undefined;
+    const webSearchSpy = vi
+      .spyOn(webSearchModule, "searchWebRecipes")
+      .mockImplementationOnce(async () => {
+        creditsDuringWebSearch = await getDbCredits(user.userId);
         throw new UpstreamServiceError("Tavily");
-      }
-    );
+      });
     const webFailRes = await postSearch(
       new Request("http://localhost:3000/api/search", {
         method: "POST",
@@ -256,6 +257,8 @@ describe("POST /api/search integration", () => {
         }),
       })
     );
+    expect(webSearchSpy).toHaveBeenCalledTimes(1);
+    expect(creditsDuringWebSearch).toBe(user.credits - 1);
     expect(webFailRes.status).toBe(502);
     expect((await webFailRes.json()).error.code).toBe("UPSTREAM_ERROR");
     expect(await getDbCredits(user.userId)).toBe(user.credits);
@@ -264,13 +267,13 @@ describe("POST /api/search integration", () => {
     const aiFailIng = `endive${crypto.randomUUID().slice(0, 6)}`;
     const aiFailNorm = normalizeSearchInput([aiFailIng], []);
 
-    vi.spyOn(
-      extractRecipesModule,
-      "extractAndRankRecipes"
-    ).mockImplementationOnce(async () => {
-      expect(await getDbCredits(user.userId)).toBe(user.credits - 1);
-      throw new UpstreamServiceError("AI Extraction");
-    });
+    let creditsDuringAiExtract: number | undefined;
+    const aiExtractSpy = vi
+      .spyOn(extractRecipesModule, "extractAndRankRecipes")
+      .mockImplementationOnce(async () => {
+        creditsDuringAiExtract = await getDbCredits(user.userId);
+        throw new UpstreamServiceError("AI Extraction");
+      });
     const aiFailRes = await postSearch(
       new Request("http://localhost:3000/api/search", {
         method: "POST",
@@ -283,6 +286,8 @@ describe("POST /api/search integration", () => {
         }),
       })
     );
+    expect(aiExtractSpy).toHaveBeenCalledTimes(1);
+    expect(creditsDuringAiExtract).toBe(user.credits - 1);
     expect(aiFailRes.status).toBe(502);
     expect((await aiFailRes.json()).error.code).toBe("UPSTREAM_ERROR");
     expect(await getDbCredits(user.userId)).toBe(user.credits);

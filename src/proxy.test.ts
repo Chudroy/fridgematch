@@ -61,6 +61,16 @@ describe("SITE_LOCK_PASSWORD proxy gate", () => {
       })
     );
     expect(bad.status).toBe(401);
+
+    const wrongUserCreds = Buffer.from(
+      "wronguser:secret-preview-pass"
+    ).toString("base64");
+    const wrongUser = proxy(
+      new NextRequest("https://fridgematch.ngaritagoitia.com/", {
+        headers: { authorization: `Basic ${wrongUserCreds}` },
+      })
+    );
+    expect(wrongUser.status).toBe(401);
   });
 
   it("allows valid Basic Auth credentials including default admin user and colons in password", () => {

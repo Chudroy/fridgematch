@@ -90,6 +90,21 @@ describe("extractAndRankRecipes", () => {
       missingHerbsAndSpices: ["cumin"],
     });
 
+    const esFallbackSnippet: WebSearchSnippet = {
+      title: "Receta sin mockMeta",
+      url: "https://example.com/sin-meta",
+      sourceDomain: "example.com",
+      snippet: "Garbanzos con espinacas",
+    };
+    const esFallback = await extractAndRankRecipes(
+      ["garbanzos", "espinacas"],
+      [],
+      [esFallbackSnippet],
+      "es"
+    );
+    expect(esFallback.recipes).toHaveLength(1);
+    expect(esFallback.recipes[0]?.cookTime).toBe("25 min");
+
     const esCatalog = await searchWebRecipes(
       ["garbanzos", "espinacas"],
       [],
@@ -101,6 +116,7 @@ describe("extractAndRankRecipes", () => {
       esCatalog.results,
       "es"
     );
+    expect(esExtracted.recipes.length).toBeGreaterThan(0);
     expect(esExtracted.recipes[0]?.cookTime).toMatch(/min$/);
   });
 

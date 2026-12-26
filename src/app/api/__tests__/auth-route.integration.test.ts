@@ -72,9 +72,15 @@ describe("Auth catch-all route and email delivery", () => {
     } | null;
     expect(sessionBody?.user.email).toBe(email.toLowerCase());
 
-    // Advance clock past 10-minute preview TTL -> link purged and returns null
+    // Advance clock past 10-minute preview TTL -> HTTP preview endpoint purges and returns null
     vi.setSystemTime(baseNow + 10 * 60 * 1000 + 1);
-    expect(getLatestMockMagicLink(email)).toBeNull();
+    const expiredRes = await getMockMagicLink(
+      new Request(
+        `http://localhost:3000/api/auth/mock-magic-link?email=${encodeURIComponent(email)}`
+      )
+    );
+    expect(expiredRes.status).toBe(200);
+    expect(await expiredRes.json()).toEqual({ url: null });
   });
 
   it("GET /api/auth/mock-magic-link returns null when missing/unknown and returns 404 when MOCK_MODE=false", async () => {
@@ -124,8 +130,9 @@ describe("Auth catch-all route and email delivery", () => {
     });
   });
 
-  it("sends localized verification emails via Resend and stores preview links in mock mode on sign-up", async () => {
+  it("blocks email+password sign-in until the verification link is followed, and sends localized verification emails via Resend", async () => {
     const mockEmail = `verify-mock-${crypto.randomUUID().slice(0, 8)}@example.com`;
+    const password = "TestPassword123!";
     const mockSignUpRes = await postAuthHandler(
       new Request("http://localhost:3000/api/auth/sign-up/email", {
         method: "POST",
@@ -135,15 +142,51 @@ describe("Auth catch-all route and email delivery", () => {
         },
         body: JSON.stringify({
           email: mockEmail,
-          password: "TestPassword123!",
+          password,
           name: "Mock Verify",
         }),
       })
     );
     expect(mockSignUpRes.status).toBe(200);
-    expect(getLatestMockMagicLink(mockEmail)).toContain(
-      "/api/auth/verify-email"
+    expect(extractCookieHeader(mockSignUpRes)).toBe("");
+
+    // Unverified user cannot sign in yet (403)
+    const blockedSignInRes = await postAuthHandler(
+      new Request("http://localhost:3000/api/auth/sign-in/email", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          origin: "http://localhost:3000",
+        },
+        body: JSON.stringify({ email: mockEmail, password }),
+      })
     );
+    expect(blockedSignInRes.status).toBe(403);
+
+    // Following the preview verification link activates the account and allows sign-in
+    const previewRes = await getMockMagicLink(
+      new Request(
+        `http://localhost:3000/api/auth/mock-magic-link?email=${encodeURIComponent(mockEmail)}`
+      )
+    );
+    const verifyUrl = ((await previewRes.json()) as { url: string | null }).url;
+    expect(verifyUrl).toContain("/api/auth/verify-email");
+
+    const verifyRes = await getAuthHandler(new Request(String(verifyUrl)));
+    expect(verifyRes.status).toBeLessThan(400);
+
+    const verifiedSignInRes = await postAuthHandler(
+      new Request("http://localhost:3000/api/auth/sign-in/email", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          origin: "http://localhost:3000",
+        },
+        body: JSON.stringify({ email: mockEmail, password }),
+      })
+    );
+    expect(verifiedSignInRes.status).toBe(200);
+    expect(extractCookieHeader(verifiedSignInRes)).toBeTruthy();
 
     const resendEmail = `verify-es-${crypto.randomUUID().slice(0, 8)}@example.com`;
     await withEnvOverrides(
@@ -245,7 +288,7 @@ describe("Auth catch-all route and email delivery", () => {
             body: JSON.stringify({ email: emailFail, callbackURL: "/" }),
           })
         );
-        expect(failRes.status).toBeGreaterThanOrEqual(500);
+        expect(failRes.status).toBe(500);
         expect(getLatestMockMagicLink(emailFail)).toBeNull();
       }
     );
@@ -266,7 +309,7 @@ describe("Auth catch-all route and email delivery", () => {
             body: JSON.stringify({ email, callbackURL: "/" }),
           })
         );
-        expect(res.status).toBeGreaterThanOrEqual(500);
+        expect(res.status).toBe(500);
         expect(getLatestMockMagicLink(email)).toBeNull();
       }
     );

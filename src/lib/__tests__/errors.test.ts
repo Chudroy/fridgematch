@@ -17,55 +17,6 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("AppError hierarchy", () => {
-  it("constructs default and custom error types with expected HTTP status codes", () => {
-    expect(new AppError("boom")).toMatchObject({
-      statusCode: 500,
-      code: "INTERNAL_ERROR",
-      message: "boom",
-    });
-    expect(new BadRequestError("bad", { field: "x" })).toMatchObject({
-      statusCode: 400,
-      code: "BAD_REQUEST",
-      details: { field: "x" },
-    });
-    expect(new UnauthorizedError()).toMatchObject({
-      statusCode: 401,
-      code: "UNAUTHORIZED",
-    });
-    expect(new PaymentRequiredError()).toMatchObject({
-      statusCode: 402,
-      code: "INSUFFICIENT_CREDITS",
-    });
-    expect(new NotFoundError()).toMatchObject({
-      statusCode: 404,
-      code: "NOT_FOUND",
-    });
-    expect(new ConflictError()).toMatchObject({
-      statusCode: 409,
-      code: "CONFLICT",
-    });
-    expect(new UpstreamServiceError("Tavily")).toMatchObject({
-      statusCode: 502,
-      code: "UPSTREAM_ERROR",
-      details: { service: "Tavily" },
-    });
-  });
-
-  it("captures resetAt ISO timestamp on RateLimitError", () => {
-    const resetDate = new Date("2026-12-23T12:00:00.000Z");
-    const err = new RateLimitError(resetDate, 3);
-
-    expect(err.statusCode).toBe(429);
-    expect(err.code).toBe("RATE_LIMIT_EXCEEDED");
-    expect(err.resetAt).toBe("2026-12-23T12:00:00.000Z");
-    expect(err.details).toEqual({
-      resetAt: "2026-12-23T12:00:00.000Z",
-      limit: 3,
-    });
-  });
-});
-
 describe("handleApiError", () => {
   it("formats ZodError as 400 VALIDATION_ERROR with field list", async () => {
     const schema = z.object({ count: z.number().min(1) });
@@ -82,7 +33,7 @@ describe("handleApiError", () => {
     expect(body.error.requestId).toBeTruthy();
   });
 
-  it("formats RateLimitError as 429 with exact Retry-After seconds and clamps past timestamps to 1", async () => {
+  it("formats RateLimitError as 429 with exact Retry-After seconds, reset metadata, and clamps past timestamps to 1", async () => {
     const frozenNow = Date.parse("2026-12-25T12:00:00.000Z");
     vi.spyOn(Date, "now").mockReturnValue(frozenNow);
 
@@ -95,6 +46,10 @@ describe("handleApiError", () => {
     expect(res.headers.get("Retry-After")).toBe("60");
     expect(body.error.code).toBe("RATE_LIMIT_EXCEEDED");
     expect(body.error.resetAt).toBe(future.toISOString());
+    expect(body.error.details).toEqual({
+      resetAt: future.toISOString(),
+      limit: 3,
+    });
 
     const past = new Date(frozenNow - 10_000);
     const pastRes = handleApiError(new RateLimitError(past, 3));
@@ -102,117 +57,137 @@ describe("handleApiError", () => {
     expect(pastRes.headers.get("Retry-After")).toBe("1");
   });
 
-  it("formats AppError subclasses with optional details", async () => {
-    const withDetails = handleApiError(
-      new UpstreamServiceError("OpenAI", "Timeout")
-    );
-    const bodyWithDetails = await withDetails.json();
-    expect(withDetails.status).toBe(502);
-    expect(bodyWithDetails.error.code).toBe("UPSTREAM_ERROR");
-    expect(bodyWithDetails.error.details).toEqual({ service: "OpenAI" });
+  it.each([
+    {
+      label: "BadRequestError with details",
+      err: new BadRequestError("bad", { field: "x" }),
+      status: 400,
+      code: "BAD_REQUEST",
+      details: { field: "x" },
+    },
+    {
+      label: "UnauthorizedError",
+      err: new UnauthorizedError(),
+      status: 401,
+      code: "UNAUTHORIZED",
+      details: undefined,
+    },
+    {
+      label: "PaymentRequiredError",
+      err: new PaymentRequiredError(),
+      status: 402,
+      code: "INSUFFICIENT_CREDITS",
+      details: undefined,
+    },
+    {
+      label: "NotFoundError",
+      err: new NotFoundError("Missing recipe"),
+      status: 404,
+      code: "NOT_FOUND",
+      details: undefined,
+    },
+    {
+      label: "ConflictError",
+      err: new ConflictError(),
+      status: 409,
+      code: "CONFLICT",
+      details: undefined,
+    },
+    {
+      label: "AppError default 500",
+      err: new AppError("boom"),
+      status: 500,
+      code: "INTERNAL_ERROR",
+      details: undefined,
+    },
+    {
+      label: "UpstreamServiceError",
+      err: new UpstreamServiceError("OpenAI", "Timeout"),
+      status: 502,
+      code: "UPSTREAM_ERROR",
+      details: { service: "OpenAI" },
+    },
+  ])(
+    "maps $label to its HTTP status, code, and optional details",
+    async ({ err, status, code, details }) => {
+      const res = handleApiError(err);
+      const body = await res.json();
+      expect(res.status).toBe(status);
+      expect(body.error.code).toBe(code);
+      expect(body.error.details).toEqual(details);
+      expect(body.error.requestId).toBeTruthy();
+    }
+  );
 
-    const withoutDetails = handleApiError(new NotFoundError("Missing recipe"));
-    const bodyWithoutDetails = await withoutDetails.json();
-    expect(withoutDetails.status).toBe(404);
-    expect(bodyWithoutDetails.error.details).toBeUndefined();
-  });
+  it.each([
+    {
+      label: "empty ingredients list",
+      parse: () => searchRequestSchema.safeParse({ ingredients: [] }),
+      expectedSubstring: "nevera",
+    },
+    {
+      label: "too many ingredients (>15)",
+      parse: () =>
+        searchRequestSchema.safeParse({
+          ingredients: Array.from({ length: 16 }, (_, i) => `item${i}`),
+        }),
+      expectedSubstring: "15 ingredientes",
+    },
+    {
+      label: "empty ingredient string",
+      parse: () => searchRequestSchema.safeParse({ ingredients: ["   "] }),
+      expectedSubstring: "vacío",
+    },
+    {
+      label: "ingredient longer than 40 chars",
+      parse: () =>
+        searchRequestSchema.safeParse({ ingredients: ["a".repeat(41)] }),
+      expectedSubstring: "40 caracteres",
+    },
+    {
+      label: "ingredient with invalid characters",
+      parse: () =>
+        searchRequestSchema.safeParse({ ingredients: ["pollo; drop"] }),
+      expectedSubstring: "letras, números",
+    },
+    {
+      label: "invalid recipe URL",
+      parse: () =>
+        saveRecipeSchema.safeParse({
+          recipeUrl: "not-a-url",
+          title: "Soup",
+          sourceDomain: "example.com",
+        }),
+      expectedSubstring: "URL de receta válida",
+    },
+    {
+      label: "non-http(s) recipe URL",
+      parse: () =>
+        saveRecipeSchema.safeParse({
+          recipeUrl: "javascript:alert(1)",
+          title: "Soup",
+          sourceDomain: "example.com",
+        }),
+      expectedSubstring: "http o https",
+    },
+  ])(
+    "localizes Spanish schema validation error for $label",
+    async ({ parse, expectedSubstring }) => {
+      const parsed = parse();
+      expect(parsed.success).toBe(false);
+      if (parsed.success) {
+        return;
+      }
 
-  it("localizes API errors in Spanish including real schema Zod errors and unmapped messages while preserving error codes", async () => {
-    const schemaCases: Array<{
-      label: string;
-      parse: () => { success: false; error: ZodError };
-      expectedSubstring: string;
-    }> = [
-      {
-        label: "empty ingredients list",
-        parse: () => {
-          const r = searchRequestSchema.safeParse({ ingredients: [] });
-          expect(r.success).toBe(false);
-          return r as { success: false; error: ZodError };
-        },
-        expectedSubstring: "nevera",
-      },
-      {
-        label: "too many ingredients (>15)",
-        parse: () => {
-          const r = searchRequestSchema.safeParse({
-            ingredients: Array.from({ length: 16 }, (_, i) => `item${i}`),
-          });
-          expect(r.success).toBe(false);
-          return r as { success: false; error: ZodError };
-        },
-        expectedSubstring: "15 ingredientes",
-      },
-      {
-        label: "empty ingredient string",
-        parse: () => {
-          const r = searchRequestSchema.safeParse({ ingredients: ["   "] });
-          expect(r.success).toBe(false);
-          return r as { success: false; error: ZodError };
-        },
-        expectedSubstring: "vacío",
-      },
-      {
-        label: "ingredient longer than 40 chars",
-        parse: () => {
-          const r = searchRequestSchema.safeParse({
-            ingredients: ["a".repeat(41)],
-          });
-          expect(r.success).toBe(false);
-          return r as { success: false; error: ZodError };
-        },
-        expectedSubstring: "40 caracteres",
-      },
-      {
-        label: "ingredient with invalid characters",
-        parse: () => {
-          const r = searchRequestSchema.safeParse({
-            ingredients: ["pollo; drop"],
-          });
-          expect(r.success).toBe(false);
-          return r as { success: false; error: ZodError };
-        },
-        expectedSubstring: "letras, números",
-      },
-      {
-        label: "invalid recipe URL",
-        parse: () => {
-          const r = saveRecipeSchema.safeParse({
-            recipeUrl: "not-a-url",
-            title: "Soup",
-            sourceDomain: "example.com",
-          });
-          expect(r.success).toBe(false);
-          return r as { success: false; error: ZodError };
-        },
-        expectedSubstring: "URL de receta válida",
-      },
-      {
-        label: "non-http(s) recipe URL",
-        parse: () => {
-          const r = saveRecipeSchema.safeParse({
-            recipeUrl: "javascript:alert(1)",
-            title: "Soup",
-            sourceDomain: "example.com",
-          });
-          expect(r.success).toBe(false);
-          return r as { success: false; error: ZodError };
-        },
-        expectedSubstring: "http o https",
-      },
-    ];
-
-    for (const testCase of schemaCases) {
-      const parsed = testCase.parse();
       const res = handleApiError(parsed.error, {}, "es");
       const body = await res.json();
-      expect(res.status, testCase.label).toBe(400);
-      expect(body.error.code, testCase.label).toBe("VALIDATION_ERROR");
-      expect(body.error.message, testCase.label).toContain(
-        testCase.expectedSubstring
-      );
+      expect(res.status).toBe(400);
+      expect(body.error.code).toBe("VALIDATION_ERROR");
+      expect(body.error.message).toContain(expectedSubstring);
     }
+  );
 
+  it("localizes unmapped ZodError, AppError subclasses, RateLimitError, and unknown errors in Spanish", async () => {
     const unmappedZodErr = new ZodError([
       {
         code: "custom",

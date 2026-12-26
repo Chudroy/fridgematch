@@ -28,6 +28,7 @@ function createApiMockState(overrides = {}) {
   return {
     signedIn: false,
     searchMode: "ok",
+    anonSearchesUsed: 0,
     savedRecipes: [],
     nextSavedId: 1,
     ...overrides,
@@ -64,6 +65,19 @@ function buildMePayload(signedIn) {
 async function handleSavedRecipesRoute(route, state) {
   const req = route.request();
   const method = req.method();
+  if (!state.signedIn) {
+    await route.fulfill({
+      status: 401,
+      contentType: "application/json",
+      body: JSON.stringify({
+        error: {
+          code: "UNAUTHORIZED",
+          message: "Inicia sesión para gestionar tus recetas guardadas.",
+        },
+      }),
+    });
+    return;
+  }
   if (method === "GET") {
     await route.fulfill({
       status: 200,
@@ -82,6 +96,19 @@ async function handleSavedRecipesRoute(route, state) {
           error: {
             code: "VALIDATION_ERROR",
             message: "Missing required saved recipe fields.",
+          },
+        }),
+      });
+      return;
+    }
+    if (state.savedRecipes.some((item) => item.recipeUrl === body.recipeUrl)) {
+      await route.fulfill({
+        status: 409,
+        contentType: "application/json",
+        body: JSON.stringify({
+          error: {
+            code: "CONFLICT",
+            message: "Esta receta ya está en tu lista de guardadas.",
           },
         }),
       });
@@ -113,17 +140,16 @@ async function handleSavedRecipesRoute(route, state) {
         ? parsed.pathname.split("/").pop()
         : null;
     const targetId = idParam ?? pathId;
-    const beforeLen = state.savedRecipes.length;
-    state.savedRecipes = state.savedRecipes.filter((item) => {
+    const removed = state.savedRecipes.find((item) => {
       if (targetId) {
-        return item.id !== targetId;
+        return item.id === targetId;
       }
       if (urlParam) {
-        return item.recipeUrl !== urlParam;
+        return item.recipeUrl === urlParam;
       }
-      return true;
+      return false;
     });
-    if (state.savedRecipes.length === beforeLen) {
+    if (!removed) {
       await route.fulfill({
         status: 404,
         contentType: "application/json",
@@ -133,10 +159,13 @@ async function handleSavedRecipesRoute(route, state) {
       });
       return;
     }
+    state.savedRecipes = state.savedRecipes.filter(
+      (item) => item.id !== removed.id
+    );
     await route.fulfill({
       status: 200,
       contentType: "application/json",
-      body: JSON.stringify({ deleted: true, id: targetId ?? urlParam }),
+      body: JSON.stringify({ deleted: true, id: removed.id }),
     });
   }
 }
@@ -158,10 +187,23 @@ async function installMockRoutes(context, state) {
       });
       return;
     }
+    if (!state.signedIn) {
+      state.anonSearchesUsed += 1;
+    }
+    const responseBody = {
+      ...MOCK_SEARCH_RESPONSE,
+      rateLimit: state.signedIn
+        ? null
+        : {
+            limit: 3,
+            remaining: Math.max(0, 3 - state.anonSearchesUsed),
+            resetAt: new Date(Date.now() + 86_400_000).toISOString(),
+          },
+    };
     await route.fulfill({
       status: 200,
       contentType: "application/json",
-      body: JSON.stringify(MOCK_SEARCH_RESPONSE),
+      body: JSON.stringify(responseBody),
     });
   });
 
