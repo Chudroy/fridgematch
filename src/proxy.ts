@@ -1,7 +1,11 @@
 import crypto from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 
-const BYPASS_PATHS = ["/api/webhooks/stripe", "/api/health"];
+const BYPASS_PATHS = [
+  "/api/webhooks/stripe",
+  "/api/health",
+  "/_vercel/insights",
+];
 
 function timingSafeMatch(actual: string, expected: string): boolean {
   const actualHash = crypto.createHash("sha256").update(actual).digest();
@@ -51,5 +55,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|_vercel/insights).*)"],
 };

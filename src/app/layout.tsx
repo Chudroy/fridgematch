@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { DM_Sans, JetBrains_Mono } from "next/font/google";
 import { Toaster } from "sonner";
 import { LocaleProvider } from "@/components/locale-provider";
+import { VercelAnalytics } from "@/components/vercel-analytics";
 import { env } from "@/env";
 import { toHtmlLang, toOpenGraphLocale } from "@/lib/i18n/locale";
 import { getMessages } from "@/lib/i18n/messages";
@@ -70,6 +71,7 @@ export default async function RootLayout({
             }}
           />
         </LocaleProvider>
+        <VercelAnalytics />
       </body>
     </html>
   );

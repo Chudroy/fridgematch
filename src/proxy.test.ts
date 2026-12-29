@@ -139,4 +139,31 @@ describe("SITE_LOCK_PASSWORD proxy gate", () => {
       ).status
     ).toBe(401);
   });
+
+  it("bypasses /_vercel/insights subpaths while blocking prefix-confusion paths", () => {
+    process.env.SITE_LOCK_PASSWORD = "secret-preview-pass";
+
+    expect(
+      proxy(
+        new NextRequest(
+          "https://fridgematch.ngaritagoitia.com/_vercel/insights/script.js"
+        )
+      ).status
+    ).toBe(200);
+    expect(
+      proxy(
+        new NextRequest(
+          "https://fridgematch.ngaritagoitia.com/_vercel/insights/view",
+          { method: "POST" }
+        )
+      ).status
+    ).toBe(200);
+    expect(
+      proxy(
+        new NextRequest(
+          "https://fridgematch.ngaritagoitia.com/_vercel/insights-evil"
+        )
+      ).status
+    ).toBe(401);
+  });
 });

@@ -76,7 +76,7 @@ const processEnvRestrictedSyntaxSelector = {
 const redundantUseClientSelector = {
   selector: 'ExpressionStatement[directive="use client"]',
   message:
-    'Only Server-to-Client boundary entrypoints (src/components/fridgematch-app.tsx, src/components/locale-provider.tsx) may declare "use client". Child modules imported by client components are already in the client graph.',
+    'Only Server-to-Client boundary entrypoints (src/components/fridgematch-app.tsx, src/components/locale-provider.tsx, src/components/vercel-analytics.tsx) may declare "use client". Child modules imported by client components are already in the client graph.',
 };
 
 const maxFunctionLinesRule = [
@@ -152,6 +152,7 @@ const eslintConfig = defineConfig([
       "src/components/ui/**",
       "src/components/fridgematch-app.tsx",
       "src/components/locale-provider.tsx",
+      "src/components/vercel-analytics.tsx",
       "src/env.ts",
       "src/proxy.ts",
       "src/**/*.test.ts",
@@ -173,6 +174,7 @@ const eslintConfig = defineConfig([
     files: [
       "src/components/fridgematch-app.tsx",
       "src/components/locale-provider.tsx",
+      "src/components/vercel-analytics.tsx",
     ],
     rules: {
       "no-restricted-syntax": [
